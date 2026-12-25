@@ -65,8 +65,11 @@ const monterLeServeur = async () => {
     return true
   }
   console.log('  démarrage de vite preview sur 4173…')
-  serveur = spawn('npx', ['vite', 'preview', '--outDir', PAQUET, '--port', '4173', '--strictPort'],
-    { stdio: 'ignore', detached: false })
+  // Sans `npx` : il recevait l'arrêt à la place de Vite, qui restait sur le port et
+  // servait l'ancien paquet au passage suivant.
+  serveur = spawn(process.execPath,
+    ['node_modules/vite/bin/vite.js', 'preview', '--outDir', PAQUET, '--port', '4173', '--strictPort'],
+    { stdio: 'ignore' })
   const debout = await attendreLeServeur('http://localhost:4173/')
   if (!debout) console.error('  ✗ le serveur n\'est pas monté — les essais vont tous échouer')
   return debout
@@ -82,11 +85,18 @@ const DEMANDES = process.argv.slice(2)
 
 const BOUT_EN_BOUT = [
   'fumee', 'fumee-hors-ligne', 'fumee-chargement', 'fumee-accueil', 'fumee-conseil', 'fumee-cout', 'fumee-instruments',
-  'fumee-confirmation', 'fumee-journee', 'fumee-chute', 'fumee-video', 'fumee-tenue', 'fumee-preparation', 'fumee-a-venir', 'fumee-photo', 'fumee-coffre', 'fumee-recap', 'fumee-circuit', 'fumee-circuit-fiche', 'fumee-emport', 'fumee-portrait', 'fumee-atelier', 'fumee-budget', 'fumee-machine', 'fumee-legal', 'fumee-vide-saisonnier', 'fumee-courbe', 'fumee-usure', 'fumee-chantier', 'fumee-checklist', 'fumee-saison', 'fumee-analyse', 'fumee-cercle', 'fumee-destructif',
+  'fumee-confirmation', 'fumee-journee', 'fumee-plan', 'fumee-chute', 'fumee-video', 'fumee-tenue', 'fumee-preparation', 'fumee-a-venir', 'fumee-photo', 'fumee-coffre', 'fumee-recap', 'fumee-circuit', 'fumee-circuit-fiche', 'fumee-emport', 'fumee-portrait', 'fumee-atelier', 'fumee-budget', 'fumee-machine', 'fumee-legal', 'fumee-vide-saisonnier', 'fumee-courbe', 'fumee-usure', 'fumee-chantier', 'fumee-checklist', 'fumee-saison', 'fumee-analyse', 'fumee-cercle', 'fumee-destructif',
 ].filter((t) => !DEMANDES.length || DEMANDES.includes(t))
 
 console.log('\n═══ essais unitaires ═══')
-let rates = await lancer('node', ['banc-rendu/unite.mjs']) ? ['unitaires'] : []
+// Deux fois : la porte du plan fermée (production d'aujourd'hui), puis ouverte
+// (AD-22). La table synchronisée doit tenir AVANT qu'on ouvre, pas après.
+const rates = []
+for (const [nom, porte] of [['porte fermée', ''], ['porte ouverte', 'oui']]) {
+  console.log(`\n  — ${nom}`)
+  if (await lancer('node', ['banc-rendu/unite.mjs'], { ...process.env, VITE_PLAN_SYNCHRONISE: porte }))
+    rates.push(`unitaires, ${nom}`)
+}
 
 console.log('\n═══ paquet du banc ═══')
 if (await lancer('npx', ['vite', 'build', '--outDir', PAQUET, '--logLevel', 'warn'], REGLAGES)) {
@@ -144,5 +154,5 @@ await Promise.all(Array.from({ length: ENSEMBLE }, async () => {
 descendreLeServeur()
 console.log(rates.length
   ? `\n✗ ${rates.length} en échec : ${rates.join(', ')}`
-  : `\n✓ ${BOUT_EN_BOUT.length + 2} essais verts`)
+  : `\n✓ ${BOUT_EN_BOUT.length + 3} essais verts`)
 process.exit(rates.length ? 1 : 0)

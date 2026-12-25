@@ -23,6 +23,10 @@ export const lireProvenance = (recherche: string): Provenance | null => {
   return de ? { de, quoi: mot(p.get('quoi')) } : null
 }
 
+/** Les deux mots tels qu'ils sont rangés. Rien n'est traduit : ce qu'on montre est
+ *  exactement ce qui partirait. */
+export const direLaProvenance = (p: Provenance): string => p.quoi ? `${p.de} · ${p.quoi}` : p.de
+
 type Magasin = Pick<Storage, 'getItem' | 'setItem'>
 
 export const provenanceRetenue = (m: Magasin): Provenance | null => {

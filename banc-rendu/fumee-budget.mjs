@@ -28,6 +28,7 @@
 // démarrage, qui est réel), une fois avec (l'état où la tentation existe).
 import { chromium } from 'playwright-core'
 import { ouvrirTousLesPlis } from './plis.mjs'
+import { enFrancais } from './dates.mjs'
 const nav = await chromium.launch({
   executablePath: process.env.CHROME
     ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -264,7 +265,7 @@ await page.click('.preparation .tache:has-text("L\'engagement")')
 await page.waitForSelector('section.depense', { timeout: 20_000 })
 const saisie = (await page.textContent('section.depense')).replace(/\s+/g, ' ')
 verifier('④ la journée visée est dite comme CIBLE, pas comme jour',
-  saisie.includes(dansQuaranteJours) && /pas le jour où tu l'as payée/.test(saisie),
+  saisie.includes(enFrancais(dansQuaranteJours)) && /pas le jour où tu l'as payée/.test(saisie),
   saisie.slice(0, 200))
 // ⚠ LE CŒUR DU RÉCIT : le champ jour arrive rempli à AUJOURD'HUI, jamais à la
 // date de la journée. C'est là que le défaut se voyait, avant même d'écrire.

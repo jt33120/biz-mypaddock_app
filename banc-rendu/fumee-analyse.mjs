@@ -433,7 +433,7 @@ await page.waitForSelector('.glissable', { timeout: 20_000 })
 // sous le pli, et le lien qui l'ouvre COMPTE ce qu'il révèle (lot 3).
 const resteRoulages = page.locator('.groupe-roulages .lien:has-text("Voir les")')
 if (await resteRoulages.count()) await resteRoulages.first().click()
-await page.getByRole('button', { name: /Ouvrir .*2026-04-18/ }).click()
+await page.locator('[data-jour="2026-04-18"] .glissable').click()
 await page.waitForSelector('.courbe', { timeout: 30_000 })
 await page.click('.lien:has-text("Tes chronos, circuit par circuit")')
 await arriveeSur('PERFORMANCE', 'Circuit', [SAISON])

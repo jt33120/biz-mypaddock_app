@@ -6,11 +6,11 @@
  * se compterait deux fois, le lien coupé en route et l'agenda accentué.
  */
 import {
-  dejaConnue, direCeQuiManque, direLePack, direLePrix, memeJour, montantDe, prixAu, reunir,
+  dejaConnue, direCeQuiManque, direCeQuiSePartage, direLaDate, direLePack, enDates, direLePrix, memeJour, montantDe, prixAu, reunir,
   sommer, totaliser, verifierPack, type DatePlan, type JourneeDuCarnet,
 } from '../../src/plan/calcul'
 import {
-  ajouterJours, estUnJour, joursDe, jourDuMois, jourLisible, plageLisible,
+  ajouterJours, anneeAPreparer, enCentimes, enSaisie, estUnJour, joursDe, jourDuMois, jourLisible, plageLisible,
 } from '../../src/plan/ecrit'
 import {
   adresseSure, aPartager, ecrireFichier, ecrireFragment, lireFichier, lireFragment, DATES_MAX,
@@ -32,6 +32,8 @@ const journee = (x: Partial<JourneeDuCarnet> = {}): JourneeDuCarnet => ({
   id: 'r1', date: '2027-04-10', circuit: 'Nogaro', engagementCentimes: null, autresCentimes: null, ...x,
 })
 const AVANT = '2026-12-25'
+/** Les insécables se comparent comme des espaces : c'est la phrase qu'on éprouve. */
+const lisse = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ')
 
 export const essaisSaison = [
 
@@ -43,6 +45,14 @@ export const essaisSaison = [
     egal(plageLisible('2027-04-10', 2, 2027), 'sam. 10 et dim. 11 avril')
     egal(plageLisible('2027-04-30', 2, 2027), 'ven. 30 avril et sam. 1er mai')
     egal(plageLisible('2027-04-09', 3, 2027), 'du ven. 9 au dim. 11 avril')
+  }),
+  doit('24.1 — un montant enregistré revient à l\'identique dans son champ', () => {
+    for (const c of [0, 5, 13500, 13550, 129999])
+      egal(enCentimes(enSaisie(c)), c, `${c} centimes`)
+    egal(enSaisie(null), '')
+  }),
+  doit('26.4 — sans date posée, la saison est celle d\'une place prise aujourd\'hui', () => {
+    egal([anneeAPreparer('2026-07-14'), anneeAPreparer('2026-12-25'), anneeAPreparer('2027-01-02')], [2026, 2027, 2027])
   }),
   doit('24.1 — un jour qui n\'existe pas est refusé, et les jours s\'additionnent sans fuseau', () => {
     for (const j of ['2027-04-31', '2027-02-29', '2027-13-01', '2027-4-1', '', null, 20270410])
@@ -59,8 +69,8 @@ export const essaisSaison = [
     const d = date({ prixCentimes: 13000, prixJusquau: '2027-02-26', prixEnsuiteCentimes: 16000 })
     egal(montantDe(prixAu(d, '2027-02-26')), 13000, 'le dernier jour')
     egal(montantDe(prixAu(d, '2027-02-27')), 16000, 'le lendemain')
-    egal(direLePrix(prixAu(d, '2027-02-26'), 2027), '130 € jusqu’au 26 février, puis 160 €.')
-    egal(direLePrix(prixAu(d, '2027-02-27'), 2027), '130 € jusqu’au 26 février, 160 € depuis.')
+    egal(lisse(direLePrix(prixAu(d, '2027-02-26'), 2027)), '130 € jusqu’au 26 février, puis 160 €.')
+    egal(lisse(direLePrix(prixAu(d, '2027-02-27'), 2027)), '130 € jusqu’au 26 février, 160 € depuis.')
   }),
   doit('24.1 — un tarif périmé dont on ignore la suite n\'est plus un prix', () => {
     const d = date({ prixCentimes: 13000, prixJusquau: '2027-02-26' })
@@ -115,6 +125,26 @@ export const essaisSaison = [
     egal(e.find((x) => x.cle === 'a')?.carnet.length, 0)
     egal(memeJour(e.find((x) => x.cle === 'a')!, e).map((x) => x.cle), ['b'])
   }),
+  doit('24.3 — ce que le total compte deux fois se dit', () => {
+    const deux = [date({ id: 'a' }), date({ id: 'b', circuit: 'Lédenon' })]
+    egal(direCeQuiSePartage(reunir(deux.slice(0, 1), [], AVANT)), null)
+    egal(direCeQuiSePartage(reunir(deux, [], AVANT)),
+      'Deux dates tombent le même jour : le total compte les deux.')
+    egal(direCeQuiSePartage(reunir([...deux, date({ id: 'c', circuit: 'Albi' })], [], AVANT)),
+      '3 dates partagent un jour avec une autre : le total les compte toutes.')
+  }),
+  doit('24.3 — une ligne s\'écoute en entier, chaque montant avec son objet', () => {
+    const e = reunir([date({ etat: 'retenue', prixCentimes: 13500, prixJusquau: '2027-02-26' })], [], AVANT)
+    egal(lisse(direLaDate(e[0], 2027)),
+      'samedi 10 avril, Nogaro, retenue, inscription : 135 € jusqu’au 26 février.')
+  }),
+  doit('24.5 — ce qui sort suit le carnet, et une journée du carnet seule sort réservée', () => {
+    const l = enDates(reunir(
+      [date({ prixCentimes: 13000, organisateur: 'Club', note: 'box 3' })],
+      [journee({ circuit: 'Lédenon', engagementCentimes: 15000 }), journee({ id: 'r2', date: '2027-06-01' })], AVANT))
+    egal(l.map((d) => [d.circuit, d.etat, d.prixCentimes, d.note]),
+      [['Lédenon', 'reservee', 15000, 'box 3'], ['Nogaro', 'reservee', null, null]])
+  }),
   doit('24.3 — une date passée jamais roulée reste dans la liste et sort du total', () => {
     const e = reunir([
       date({ id: 'a', prixCentimes: 13000 }),
@@ -144,7 +174,7 @@ export const essaisSaison = [
     const pack = { prixCentimes: 78000, journees: 12 }
     const v = verifierPack(pack, cinq)!
     egal([v.journees, v.uniteCentimes, v.avecPackCentimes, v.seuil], [5, 65000, 78000, 6])
-    egal(direLePack(v, pack), [
+    egal(direLePack(v, pack).map(lisse), [
       'À l’unité, tes 5 journées coûtent 650 €. Avec le pack, 780 €.',
       'Il devient gagnant à partir de 6 journées ; tu en as 5.',
     ])

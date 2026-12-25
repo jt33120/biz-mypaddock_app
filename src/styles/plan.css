@@ -1,0 +1,66 @@
+/* MA SAISON — épique 24.
+
+   Une saison se lit d'un trait : le jour, le lieu, le prix, l'état. Aucune
+   couleur ne porte un sens seule — l'état est un MOT dans un cadre dont le trait
+   change — et aucune ne dit qu'un total est trop haut : le plafond se lit à côté,
+   le produit n'a rien à en dire. */
+.plan, .plan-fiche {
+  display: flex; flex-direction: column; gap: var(--space-5);
+  width: 100%; max-width: var(--reading-width); margin-inline: auto;
+}
+.plan-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.plan-tete nav { display: flex; gap: var(--space-2); }
+.plan-tete .lien { display: grid; place-items: center; width: var(--cible-min); padding: 0; }
+.plan-tete svg { width: var(--icon-size); height: var(--icon-size); }
+
+/* ─── LE TOTAL ─────────────────────────────────────────────────────────────── */
+.plan-manque { color: var(--encre-faible); }
+/* L'objet au-dessus, le montant dessous : côte à côte, un total à quatre chiffres
+   sortait de sa carte sur un téléphone. */
+.plan-somme { display: flex; flex-direction: column; gap: var(--space-1); }
+.plan-somme .chiffre { white-space: nowrap; }
+.plan-groupes { margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--filet); display: flex; flex-direction: column; gap: var(--space-2); }
+.plan-groupes dd { margin: 0; }
+.plan-plafond { align-items: center; }
+.plan-plafond .lien { flex-shrink: 0; }
+
+/* ─── LES DATES ────────────────────────────────────────────────────────────── */
+.plan-dates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.plan-date { padding: 0; }
+.plan-ouvrir {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3);
+  align-items: center; width: 100%; padding: var(--space-4) var(--space-5);
+  background: none; border: 0; border-radius: inherit; color: var(--encre);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.plan-quand { font-size: var(--text-sm); color: var(--encre-faible); }
+.plan-ou { font-size: var(--text-lg); font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.plan-prix { justify-self: end; font-size: var(--text-lg); white-space: nowrap; }
+.plan-ouvrir .note { grid-column: 1 / -1; }
+.plan-date > .lien { margin: 0 var(--space-5) var(--space-2); min-height: var(--target-small); }
+
+/* L'état : le mot le dit, le trait le répète. Pointillé tant que ce n'est qu'une
+   idée, plein quand c'est décidé, rempli quand la place est prise. */
+.plan-etat {
+  justify-self: end; padding: .125rem var(--space-3); border: 1px dashed var(--filet-vif);
+  border-radius: var(--radius-pill); font-size: var(--text-xs); color: var(--encre-faible); white-space: nowrap;
+}
+.plan-date[data-etat='retenue'] .plan-etat { border-style: solid; color: var(--encre); }
+.plan-date[data-etat='reservee'] .plan-etat { border-style: solid; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+
+/* Passée sans avoir été roulée : elle se lit, elle ne compte plus. */
+.plan-date[data-passee] { background: transparent; }
+.plan-date[data-passee] :is(.plan-ou, .plan-prix) { color: var(--encre-tenue); font-weight: 500; }
+
+.plan-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* ─── LA FICHE D'UNE DATE ──────────────────────────────────────────────────── */
+.plan-jours { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plan-fiche textarea.champ { resize: vertical; padding: var(--space-3); font-family: var(--face); }
+
+/* La phrase de l'accueil d'un inconnu est plus longue que le slogan : elle
+   descend d'un cran pour tenir en trois lignes sur un téléphone. */
+.night-hero h2.phrase { font-size: var(--text-3xl); line-height: 1.12; letter-spacing: -.035em; max-width: 20ch; }
+.night-hero-portes { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+.night-hero-portes .bouton { margin-top: 0; }
+@media (max-width: 599px) { .night-hero h2.phrase { font-size: var(--text-2xl); } }

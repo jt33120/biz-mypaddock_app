@@ -88,8 +88,9 @@ prêts. Il en corrige un, en jette un, envoie les autres. Aucun message ne part 
 - **FR-80. Une journée à venir ne demande rien de ce qui n'a pas eu lieu** : ni crash, ni session, ni
   récapitulatif, ni visibilité du chrono.
 - **FR-81. Les dates se lisent en français** partout où un pilote les lit.
-- **FR-82. La saison affichée est celle de la prochaine date**, à défaut l'année en cours. C'est un
-  état des données, jamais un test sur le mois (FR-53).
+- **FR-82. La saison affichée est celle de la prochaine date**, à défaut celle où tomberait une place
+  réservée aujourd'hui, soixante jours plus loin. C'est un état des données puis un délai de
+  réservation, jamais un test sur le mois (FR-53).
 
 ### 3.4 D'où viennent les gens
 

@@ -15,6 +15,7 @@ import {
 import { Usure } from './Usure'
 import { useGeste } from './geste'
 import { aujourdhui } from '../db/vecu'
+import { anneeDe, jourLisible } from '../plan/ecrit'
 
 /**
  * UN POSTE D'ATELIER, EN PAGE ENTIÈRE — retour de Julian du 19 août 2026.
@@ -380,7 +381,7 @@ function Geste({ db, i, onEcrit }: {
       <div className="pile" style={{ gap: 2 }}>
         <span className="texte">{i.libelle}</span>
         <span className="libelle faible">
-          {i.date_jour ?? 'en attente'}
+          {i.date_jour ? jourLisible(i.date_jour, anneeDe(aujourdhui())) : 'en attente'}
           {i.compteur_km !== null ? ` · ${formaterKm(i.compteur_km)}` : ''}
           {i.cout_centimes ? ` · ${formaterEuros(i.cout_centimes)}` : ''}
         </span>

@@ -6,6 +6,7 @@ import {
 import { ecartJours } from '../db/accueil'
 import { repereMensuel } from '../db/budget'
 import { formaterChrono, formaterEuros } from '../db/depot'
+import { jourDuMois } from '../plan/ecrit'
 
 /**
  * LE BILAN DE SAISON — FR-52, FR-55, FR-56.
@@ -110,7 +111,7 @@ export function Saison({ db, onArgentParPoste }: {
           saisi. Aucune plage de dates, aucun réglage, aucune bascule. */}
       {b.du && b.au && (
         <p className="note">
-          Du {b.du} au {b.au}
+          Du {jourDuMois(b.du, annee ?? undefined)} au {jourDuMois(b.au, annee ?? undefined)}
           {jours > 0 ? ` · ${jours} jours` : ''} — c'est ce que tu as saisi qui la borne,
           pas un calendrier.
         </p>

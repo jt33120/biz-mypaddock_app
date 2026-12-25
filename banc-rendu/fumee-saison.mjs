@@ -54,7 +54,7 @@ const iChiffres = t.indexOf('circuits')
 console.log('   elle vient AVANT les chiffres :', iComplet >= 0 && iComplet < iChiffres ? 'oui' : 'NON')
 
 // ── ② FR-52 : la saison est bornée par ce qui est SAISI, pas par un calendrier.
-console.log('② bornes dérivées :', /Du \d{4}-\d{2}-\d{2} au \d{4}-\d{2}-\d{2}/.test(t) ? 'oui' : 'NON')
+console.log('② bornes dérivées :', /Du \d+(er)? [a-zéû]+ au \d+(er)? [a-zéû]+/.test(t) ? 'oui' : 'NON')
 console.log('   et le dit :', t.includes('pas un calendrier') ? 'oui' : 'NON')
 
 // ── ③ AUCUNE MOYENNE. C'est une absence, donc elle se vérifie par la négative.

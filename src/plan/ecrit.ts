@@ -37,6 +37,14 @@ export const formaterEuros = (centimes: number) => {
     { minimumFractionDigits: d, maximumFractionDigits: d }) + ' €'
 }
 
+/** Le même montant au milieu d'une phrase : le signe ne passe pas seul à la ligne. */
+export const dansLaPhrase = (centimes: number): string => formaterEuros(centimes).replace(' ', '\u00a0')
+
+/** Le même montant, prêt à être corrigé dans un champ : « 135 », « 135,50 ». */
+export const enSaisie = (centimes: number | null): string =>
+  centimes == null ? ''
+    : centimes % 100 === 0 ? String(centimes / 100) : (centimes / 100).toFixed(2).replace('.', ',')
+
 /* ─── LES JOURS ────────────────────────────────────────────────────────────
    Un jour est une chaîne `AAAA-MM-JJ`. Aucun fuseau n'entre ici : le passage de
    l'instant au jour vécu se fait une fois, dans `src/db/vecu.ts`, et le jour
@@ -67,6 +75,16 @@ export const joursDe = (date: string, jours: number): string[] =>
   Array.from({ length: Math.max(1, jours) }, (_, i) => ajouterJours(date, i))
 
 export const anneeDe = (jour: string): number => Number(jour.slice(0, 4))
+
+/**
+ * SANS AUCUNE DATE POSÉE, QUELLE SAISON PRÉPARE-T-ON ? — FR-82.
+ *
+ * Celle où tomberait une place réservée aujourd'hui, deux mois plus loin. « Pose
+ * ta première date » sous le titre « Ma saison 2026 », un 25 décembre, invitait à
+ * remplir une année finie. ⚠ Aucun mois n'est testé (FR-53) : c'est un délai de
+ * réservation, et la première date posée prend aussitôt le relais.
+ */
+export const anneeAPreparer = (jour: string): number => anneeDe(ajouterJours(jour, 60))
 
 const quantieme = (d: Date) => d.getUTCDate() === 1 ? '1er' : String(d.getUTCDate())
 

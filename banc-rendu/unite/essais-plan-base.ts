@@ -1,0 +1,196 @@
+/**
+ * LE PLAN DE SAISON SUR UNE VRAIE BASE — épique 24.
+ *
+ * Les autres essais donnent une fausse base aux fonctions. Ici c'est le vrai
+ * SQLite du produit, sur un fichier à part : ce qu'on veut savoir — combien de
+ * journées, combien de dépenses, ce qui part en file d'envoi — se lit dans les
+ * tables, pas dans une imitation.
+ */
+import type { PowerSyncDatabase } from '@powersync/web'
+import { composer } from '../../src/db/emporter'
+import { creerDepense, creerRoulage, modifierRoulage } from '../../src/db/depot'
+import { ouvrirBase } from '../../src/db/powersync'
+import {
+  anneeAffichee, changerDate, demenager, dernierACote, lireDate, lireDates, lireSaison, poserDate,
+  garderDates, prochaineAuPlan, reserver, retirerDate, suivreLaJournee, type SaisieDate,
+} from '../../src/db/plan'
+import { sourceAccueil } from '../../src/db/accueil'
+import { PLAN_SYNCHRONISE } from '../../src/product'
+import { doit, egal, vrai } from './outils'
+
+const TABLE = PLAN_SYNCHRONISE ? 'plan_journee' : 'plan_journee_local'
+const JOUR = '2027-01-10'
+
+let base: PowerSyncDatabase | null = null
+/** La même base pour tous, vidée avant chacun : l'ouvrir coûte plus que l'essai. */
+const vide = async (): Promise<PowerSyncDatabase> => {
+  if (!base) { base = ouvrirBase('banc-unitaire.db'); await base.init() }
+  await base.disconnectAndClear()
+  return base
+}
+
+const saisie = (x: Partial<SaisieDate> = {}): SaisieDate => ({
+  date: '2027-04-10', jours: 1, circuit: 'Nogaro', organisateur: null, etat: 'etude',
+  prixCentimes: null, prixJusquau: null, prixEnsuiteCentimes: null, aCoteCentimes: null,
+  lien: null, note: null, ...x,
+})
+const compter = async (db: PowerSyncDatabase, table: string, ou = '1 = 1') =>
+  (await db.get<{ n: number }>(`SELECT count(*) AS n FROM ${table} WHERE ${ou}`)).n
+const journee = (db: PowerSyncDatabase, circuit: string, date: string) =>
+  creerRoulage(db, { circuit, date, groupeNom: null, rang: null, total: null, machineId: null })
+
+export const essaisPlanEnBase = [
+  doit('24.3 — trois champs suffisent, et le total dit d\'abord ce qui lui manque', async () => {
+    const db = await vide()
+    await poserDate(db, saisie())
+    const s = await lireSaison(db, 2027, JOUR)
+    egal([s.entrees.length, s.totaux.tout.journees, s.totaux.tout.sansPrix, s.totaux.tout.totalCentimes],
+      [1, 1, 1, 0])
+    egal(s.entrees[0].groupe, 'etude')
+    egal((await lireSaison(db, 2026, JOUR)).entrees.length, 0, 'une autre année')
+  }),
+
+  doit('24.4 — « réservé et payé » : deux journées, une dépense, et recommencer ne double rien', async () => {
+    const db = await vide()
+    const id = await poserDate(db, saisie({
+      date: '2027-04-17', jours: 2, etat: 'retenue', prixCentimes: 27000,
+      prixJusquau: '2027-02-26', prixEnsuiteCentimes: 32000,
+    }))
+    const un = await reserver(db, id, { prixCentimes: 27000, paye: true }, JOUR)
+    egal(un?.creees, 2)
+    const deux = await reserver(db, id, { prixCentimes: 27000, paye: true }, JOUR)
+    egal(deux?.creees, 0)
+    egal(deux?.journees, un?.journees, 'les mêmes journées')
+    egal([await compter(db, 'roulage'), await compter(db, 'depense')], [2, 1])
+    const d = await db.get<{ montant_centimes: number; date_jour: string; poste: string }>(
+      `SELECT montant_centimes, date_jour, poste FROM depense`)
+    egal([d.montant_centimes, d.date_jour, d.poste], [27000, JOUR, 'engagement'],
+      'la dépense porte le jour du paiement')
+
+    // Le tarif est figé : passé le 26 février, il ne bouge plus.
+    const s = await lireSaison(db, 2027, '2027-03-01')
+    egal([s.entrees.length, s.totaux.tout.inscriptionsCentimes, s.totaux.acquise.journees], [1, 27000, 2])
+  }),
+
+  doit('24.4 — une journée déjà au carnet n\'est pas doublée, une réservation non payée n\'invente pas de dépense', async () => {
+    const db = await vide()
+    const deja = await journee(db, 'Nogaro', '2027-04-10')
+    const id = await poserDate(db, saisie({ prixCentimes: 13000 }))
+    const r = await reserver(db, id, { prixCentimes: 13000, paye: false }, JOUR)
+    egal(r, { journees: [deja], creees: 0 })
+    egal([await compter(db, 'roulage'), await compter(db, 'depense')], [1, 0])
+    egal((await lireDate(db, id))?.etat, 'reservee')
+    egal((await lireSaison(db, 2027, JOUR)).totaux.tout.inscriptionsCentimes, 13000)
+    egal(await reserver(db, 'inconnue', { prixCentimes: null, paye: false }, JOUR), null)
+  }),
+
+  doit('24.4 — une journée déplacée au carnet emmène sa date, et ne se compte qu\'une fois', async () => {
+    const db = await vide()
+    const id = await poserDate(db, saisie({ prixCentimes: 13000 }))
+    const { journees } = (await reserver(db, id, { prixCentimes: 13000, paye: true }, JOUR))!
+    await modifierRoulage(db, journees[0], {
+      circuit: 'Nogaro', date: '2027-04-24', groupeNom: null, rang: null, total: null, machineId: null,
+    })
+    await suivreLaJournee(db, { date: '2027-04-10', circuit: 'Nogaro' }, { date: '2027-04-24', circuit: 'Nogaro' })
+    const s = await lireSaison(db, 2027, JOUR)
+    egal(s.entrees.map((e) => [e.date, e.inscriptionCentimes]), [['2027-04-24', 13000]])
+
+    // Une date d'un autre circuit, encore à l'étude le même jour, ne bouge pas.
+    const autre = await poserDate(db, saisie({ date: '2027-05-08', circuit: 'Lédenon' }))
+    await suivreLaJournee(db, { date: '2027-05-08', circuit: 'Albi' }, { date: '2027-05-15', circuit: 'Albi' })
+    egal((await lireDate(db, autre))?.date, '2027-05-08')
+  }),
+
+  doit('24.1 — retirer une date du plan laisse le carnet entier', async () => {
+    const db = await vide()
+    const id = await poserDate(db, saisie({ prixCentimes: 13000 }))
+    await reserver(db, id, { prixCentimes: 13000, paye: true }, JOUR)
+    await retirerDate(db, id)
+    egal([await compter(db, TABLE), await compter(db, 'roulage'), await compter(db, 'depense')], [0, 1, 1])
+  }),
+
+  doit('24.1 — une moitié de prix ne se garde pas', async () => {
+    const db = await vide()
+    const id = await poserDate(db, saisie({ prixJusquau: '2027-02-26', prixEnsuiteCentimes: 16000 }))
+    egal((await lireDate(db, id))?.prixJusquau, null, 'une fin de tarif sans tarif')
+    await changerDate(db, id, saisie({ prixCentimes: 13000, prixEnsuiteCentimes: 16000 }))
+    egal((await lireDate(db, id))?.prixEnsuiteCentimes, null, 'une suite sans date de fin')
+  }),
+
+  doit('24.3 — ce qui vient à côté se reporte de la dernière journée vécue là, et la nomme', async () => {
+    const db = await vide()
+    const depenser = (roulageId: string, centimes: number, poste: 'engagement' | 'essence') =>
+      creerDepense(db, { cible: 'roulage', roulageId, machineId: null, centimes, libelle: '', date: JOUR, poste })
+    await depenser(await journee(db, 'Pau-Arnos', '2026-06-01'), 5000, 'essence')
+    const juillet = await journee(db, 'pau arnos', '2026-07-01')
+    await depenser(juillet, 13000, 'engagement'); await depenser(juillet, 8400, 'essence')
+    await depenser(await journee(db, 'Pau-Arnos', '2026-08-01'), 13000, 'engagement')
+    await depenser(await journee(db, 'Pau-Arnos', '2027-08-01'), 9900, 'essence')
+    egal(await dernierACote(db, 'Pau-Arnos', JOUR), { date: '2026-07-01', centimes: 8400 },
+      'ni l\'inscription, ni une journée à venir')
+    egal(await dernierACote(db, 'Nogaro', JOUR), null)
+  }),
+
+  doit('26.4 — la saison affichée est celle de la prochaine date, sans regarder le mois', async () => {
+    const db = await vide()
+    egal(await anneeAffichee(db, '2026-07-14'), 2026, 'rien de prévu, en pleine saison')
+    egal(await anneeAffichee(db, '2026-12-25'), 2027, 'rien de prévu : une place prise aujourd\'hui tomberait l\'an prochain')
+    await journee(db, 'Nogaro', '2026-09-01')
+    await poserDate(db, saisie())
+    egal(await anneeAffichee(db, '2026-12-25'), 2027)
+    await journee(db, 'Jerez', '2026-12-28')
+    egal(await anneeAffichee(db, '2026-12-25'), 2026, 'il roule encore cette année')
+  }),
+
+  doit('26.1 — sans journée au carnet, l\'accueil montre la prochaine date du plan', async () => {
+    const db = await vide()
+    egal((await sourceAccueil(db, JOUR)).genre, 'vide')
+    await poserDate(db, saisie({ circuit: 'Lédenon' }))
+    await poserDate(db, saisie({ etat: 'retenue' }))
+    egal((await prochaineAuPlan(db, JOUR))?.circuit, 'Nogaro', 'la plus engagée du même jour')
+    const s = await sourceAccueil(db, JOUR)
+    vrai(s.genre === 'plan' && s.date.circuit === 'Nogaro', `accueil : ${JSON.stringify(s)}`)
+    await journee(db, 'Albi', '2027-06-01')
+    egal((await sourceAccueil(db, JOUR)).genre, 'a_venir', 'une journée réservée passe devant')
+  }),
+
+  doit('25.4 — un fichier de saison ramène ses états, et ce qui est réservé entre au carnet sans dépense', async () => {
+    const db = await vide()
+    await garderDates(db, [
+      saisie({ etat: 'retenue', prixCentimes: 13000 }),
+      saisie({ date: '2027-06-05', jours: 2, circuit: 'Lédenon', etat: 'reservee', prixCentimes: 29900 }),
+    ], 'fichier', JOUR)
+    egal((await lireDates(db, 2027)).map((d) => d.etat), ['retenue', 'reservee'])
+    egal([await compter(db, 'roulage'), await compter(db, 'depense')], [2, 0])
+    egal((await lireSaison(db, 2027, JOUR)).totaux.tout.inscriptionsCentimes, 42900)
+  }),
+
+  doit('24.2 — le plan s\'emporte, et un effacement l\'emporte aussi', async () => {
+    const db = await vide()
+    await garderDates(db, [saisie(), saisie({ date: '2027-05-01' })], 'lien', JOUR)
+    const fichier = JSON.parse(await (await composer(db, false)).text()) as Record<string, { vient_de: string }[]>
+    egal(fichier[TABLE].map((l) => l.vient_de), ['lien', 'lien'])
+    await db.disconnectAndClear()
+    egal(await compter(db, TABLE), 0, 'dates restantes après effacement')
+  }),
+
+  doit('24.2 — porte fermée, une date n\'entre jamais dans la file d\'envoi ; ouverte, elle y entre', async () => {
+    const db = await vide()
+    await poserDate(db, saisie())
+    egal(await compter(db, 'ps_crud'), PLAN_SYNCHRONISE ? 1 : 0)
+  }),
+
+  doit('24.2 — à l\'ouverture de la porte, chaque date déménage une fois et une seule', async () => {
+    const db = await vide()
+    egal(await demenager(db, false), 0)
+    if (!PLAN_SYNCHRONISE) return
+    await db.execute(
+      `INSERT INTO plan_journee_local (id, date_jour, jours, circuit_nom, etat, prix_centimes, note)
+       VALUES ('a', '2027-04-10', 1, 'Nogaro', 'retenue', 13000, 'boxes à l''ombre'),
+              ('b', '2027-05-08', 2, 'Lédenon', 'etude', NULL, NULL)`)
+    egal([await demenager(db), await demenager(db)], [2, 0])
+    egal((await lireDates(db, 2027)).map((d) => [d.id, d.jours, d.etat, d.prixCentimes, d.note]),
+      [['a', 1, 'retenue', 13000, 'boxes à l\'ombre'], ['b', 2, 'etude', null, null]])
+    egal([await compter(db, 'plan_journee_local'), await compter(db, 'ps_crud')], [0, 2])
+  }),
+]

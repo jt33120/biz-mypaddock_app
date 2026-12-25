@@ -50,7 +50,7 @@ import { ecrireDepenseUneFois } from '../../src/ecrans/ecriture-depense'
 // synchronisation : rien ne les relie au schéma local, et c'est le problème.
 const MIGRATIONS = import.meta.glob('../../supabase/migrations/*.sql',
   { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-import { AppSchema, REFERENTIEL } from '../../src/db/schema'
+import { AppSchema, LOCALES, REFERENTIEL } from '../../src/db/schema'
 // Le fichier de règles tel qu'il est déployé, lu à la lettre. C'est un YAML et
 // non du code : rien ne le relie au schéma, et c'est précisément le problème.
 import REGLES_DE_SYNCHRO from '../../powersync/sync-config.yaml?raw'
@@ -177,6 +177,7 @@ import GITIGNORE from '../../.gitignore?raw'
 
 import { doit, egal, resultats, vrai } from './outils'
 import { essaisSaison } from './essais-saison'
+import { essaisPlanEnBase } from './essais-plan-base'
 
 /**
  * ─── LIRE LES BOUTONS D'UN ÉCRAN, ET RIEN QUE LES BOUTONS ──────────────────
@@ -361,6 +362,7 @@ const blobDEssai = () => new Blob([new Uint8Array(OCTETS_ESSAI)], { type: 'image
 
 const essais = [
   ...essaisSaison,
+  ...essaisPlanEnBase,
 
   /* ─── L'ARGENT — jamais un flottant sur de la monnaie ─────────────────── */
   doit("l'argent se lit en centimes entiers, virgule ou point", () => {
@@ -783,12 +785,24 @@ const essais = [
   // DÉFINITIVEMENT, et le pilote ne l'apprend pas. Une relecture attentive n'a
   // pas suffi quatre fois de suite ; une assertion, si.
   doit("l'envoi n'oublie aucune table du pilote", () => {
-    const duSchema = AppSchema.tables.map((t) => t.name).filter((n) => !REFERENTIEL.has(n))
+    const duSchema = AppSchema.tables.map((t) => t.name)
+      .filter((n) => !REFERENTIEL.has(n) && !LOCALES.has(n))
     const envoyees = new Set<string>(ORDRE)
     for (const t of duSchema)
       vrai(envoyees.has(t), `${t} est écrite par le pilote et ne part jamais`)
     for (const t of ORDRE)
       vrai(duSchema.includes(t), `${t} part à l'envoi mais n'existe pas au schéma`)
+  }),
+  doit('24.2 — ce qui reste sur le téléphone le déclare au schéma, et ne part pas', () => {
+    // Une table dite locale mais déclarée synchronisée remplirait la file
+    // d'envoi de lignes que le serveur refuse ; l'inverse la perdrait sans un mot.
+    egal(AppSchema.tables.filter((t) => t.localOnly).map((t) => t.name).sort(), [...LOCALES].sort(),
+      'les tables locales du schéma et celles que le produit croit locales')
+    for (const t of LOCALES) {
+      vrai(!(ORDRE as readonly string[]).includes(t), `${t} est locale et part à l'envoi`)
+      vrai(!REFERENTIEL.has(t), `${t} est au pilote, pas au référentiel`)
+      vrai(TABLES_EMPORTEES.includes(t), `${t} ne vit que sur ce téléphone et ne s'emporte pas`)
+    }
   }),
   doit("chaque table part après ce qu'elle référence", () => {
     const rang = new Map<string, number>(ORDRE.map((t, i) => [t, i]))
@@ -826,7 +840,7 @@ const essais = [
       'bareme',
     ])
     for (const t of AppSchema.tables.map((x) => x.name)) {
-      if (absentesAssumees.has(t)) continue
+      if (absentesAssumees.has(t) || LOCALES.has(t)) continue
       vrai(lues.has(t), `${t} est au schéma local mais ne descend jamais`)
     }
   }),
@@ -934,7 +948,7 @@ const essais = [
   // ce que porte ce téléphone est ici ». Un filet qui ment sur ses trous est
   // pire qu'un filet troué : on ne va pas chercher ailleurs ce qu'on croit tenir.
   doit("l'emport sort exactement ce que la sauvegarde envoie", () => {
-    egal([...TABLES_EMPORTEES], [...ORDRE])
+    egal([...TABLES_EMPORTEES], [...ORDRE, ...LOCALES])
   }),
 
   /* ─── LE CRASH — UN ÉTAT EXPLICITE, JAMAIS DÉDUIT DU SILENCE ─────────── */
@@ -2909,8 +2923,16 @@ const essais = [
     const balise = app.slice(app.indexOf('<Journee'), app.indexOf('/>', app.indexOf('<Journee')))
     vrai(balise.length > 0, '<Journee> introuvable dans App.tsx')
 
-    for (const porte of ['photos', 'chutes', 'cout', 'visibilite']) {
-      vrai(new RegExp(`\\{\\s*${porte}\\s*\\}`).test(source),
+    /* ⚠ DEUX DE CES PORTES ATTENDENT LE JOUR DIT — FR-80, 25 décembre 2026.
+       « As-tu chuté ? » trois mois avant la journée n'est pas une porte ouverte,
+       c'est une question absurde. Elles reviennent LE MATIN MÊME (`jours <= 0`),
+       et c'est ce bord-là que cet essai garde désormais : un `< 0` les rendrait
+       le lendemain, donc jamais au paddock. */
+    vrai(/const leJourVenu = jours <= 0\b/.test(source), 'le jour même n\'ouvre plus les portes')
+    for (const [porte, attend] of [
+      ['photos', false], ['cout', false], ['chutes', true], ['visibilite', true],
+    ] as const) {
+      vrai(new RegExp(`\\{\\s*${attend ? 'leJourVenu && ' : ''}${porte}\\s*\\}`).test(source),
         `la porte « ${porte} » n'est plus rendue sur l'écran de préparation`)
       vrai(new RegExp(`\\b${porte}=`).test(balise),
         `la porte « ${porte} » n'est plus donnée à <Journee> par App.tsx`)

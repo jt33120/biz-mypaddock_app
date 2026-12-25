@@ -9,7 +9,9 @@
  * ⚠ CE N'EST PAS UNE PRÉVISION. Un total additionne des montants SAISIS. Ce qui
  * manque se compte et se dit ; ça ne se devine jamais.
  */
-import { aplati, enJournees, formaterEuros, joursDe, jourDuMois, ajouterJours } from './ecrit.ts'
+import {
+  ajouterJours, aplati, dansLaPhrase, enJournees, jourComplet, jourDuMois, joursDe,
+} from './ecrit.ts'
 
 /** Les trois états, DÉCLARÉS par le pilote. Le produit n'en déduit aucun. */
 export const ETATS = ['etude', 'retenue', 'reservee'] as const
@@ -86,12 +88,12 @@ export const montantDe = (p: Prix): number | null =>
 export const direLePrix = (p: Prix, annee?: number): string => {
   switch (p.genre) {
     case 'absent': return 'sans prix'
-    case 'fixe': return formaterEuros(p.centimes)
-    case 'avant': return `${formaterEuros(p.centimes)} jusqu’au ${jourDuMois(p.jusquau, annee)}`
-      + (p.ensuite == null ? '.' : `, puis ${formaterEuros(p.ensuite)}.`)
-    case 'depuis': return `${formaterEuros(p.avant)} jusqu’au ${jourDuMois(p.jusquau, annee)}, `
-      + `${formaterEuros(p.centimes)} depuis.`
-    case 'perime': return `${formaterEuros(p.avant)} jusqu’au ${jourDuMois(p.jusquau, annee)}. Prix à revoir.`
+    case 'fixe': return dansLaPhrase(p.centimes)
+    case 'avant': return `${dansLaPhrase(p.centimes)} jusqu’au ${jourDuMois(p.jusquau, annee)}`
+      + (p.ensuite == null ? '.' : `, puis ${dansLaPhrase(p.ensuite)}.`)
+    case 'depuis': return `${dansLaPhrase(p.avant)} jusqu’au ${jourDuMois(p.jusquau, annee)}, `
+      + `${dansLaPhrase(p.centimes)} depuis.`
+    case 'perime': return `${dansLaPhrase(p.avant)} jusqu’au ${jourDuMois(p.jusquau, annee)}. Prix à revoir.`
   }
 }
 
@@ -193,6 +195,29 @@ export const memeJour = (e: Entree, toutes: readonly Entree[]): Entree[] => {
   return toutes.filter((x) => x.cle !== e.cle && joursDe(x.date, x.jours).some((j) => siens.has(j)))
 }
 
+/** Le mot d'état d'une ligne. Une journée passée n'est plus « réservée ». */
+export const direLEtat = (e: Entree): string =>
+  e.carnet.length ? (e.passee ? 'au carnet' : NOM_ETAT.reservee) : NOM_ETAT[e.plan?.etat ?? 'reservee']
+
+/** La ligne entière, pour qui l'écoute : chaque montant avec son objet. */
+export const direLaDate = (e: Entree, annee?: number): string => [
+  joursDe(e.date, e.jours).map((j) => jourComplet(j, annee)).join(' et '),
+  e.circuit, e.organisateur, direLEtat(e), `inscription : ${direLePrix(e.prix, annee)}`,
+].filter(Boolean).join(', ')
+
+/**
+ * La saison telle qu'elle sort d'ici — vers un lien, un agenda ou un fichier.
+ * Le carnet y parle à la place du plan : c'est lui qui sait où l'on va vraiment.
+ */
+export const enDates = (entrees: readonly Entree[]): DatePlan[] => entrees.map((e) => ({
+  id: e.plan?.id ?? e.carnet[0].id, date: e.date, jours: e.jours, circuit: e.circuit,
+  organisateur: e.organisateur, etat: e.carnet.length ? 'reservee' : e.plan!.etat,
+  ...(e.plan && !e.carnet.length
+    ? { prixCentimes: e.plan.prixCentimes, prixJusquau: e.plan.prixJusquau, prixEnsuiteCentimes: e.plan.prixEnsuiteCentimes }
+    : { prixCentimes: e.inscriptionCentimes, prixJusquau: null, prixEnsuiteCentimes: null }),
+  aCoteCentimes: e.aCoteCentimes, lien: e.plan?.lien ?? null, note: e.plan?.note ?? null,
+}))
+
 /* ─── LE TOTAL, ET D'ABORD CE QUI LUI MANQUE — FR-67 ───────────────────────── */
 
 export type Somme = {
@@ -234,6 +259,16 @@ export const totaliser = (entrees: readonly Entree[]): Totaux => ({
 /** Ce qui manque au total, à lire AVANT lui. `null` quand il ne manque rien. */
 export const direCeQuiManque = (s: Somme): string | null =>
   s.sansPrix ? `${s.sansPrix} date${s.sansPrix > 1 ? 's' : ''} sans prix` : null
+
+/** Et ce qu'il compte deux fois : deux circuits envisagés pour un même samedi
+ *  sont deux lignes, et le total les additionne. On le dit, on ne tranche pas. */
+export const direCeQuiSePartage = (entrees: readonly Entree[]): string | null => {
+  const l = entrees.filter(compteAuTotal)
+  const n = l.filter((e) => memeJour(e, l).length).length
+  return n === 0 ? null
+    : n === 2 ? 'Deux dates tombent le même jour : le total compte les deux.'
+    : `${n} dates partagent un jour avec une autre : le total les compte toutes.`
+}
 
 /* ─── LE PACK ──────────────────────────────────────────────────────────────
    Douze journées à moitié prix, ça se juge sur SES dates. L'écran donne le coût
@@ -278,8 +313,8 @@ export const verifierPack = (
 /** Trois phrases au plus, et aucune ne dit quoi faire. */
 export const direLePack = (v: VerdictPack, pack: Pack): string[] => {
   const qui = v.journees > 1 ? `tes ${enJournees(v.journees)} coûtent` : 'ta journée coûte'
-  const phrases = [`À l’unité, ${qui} ${formaterEuros(v.uniteCentimes)}. `
-    + `Avec le pack, ${formaterEuros(v.avecPackCentimes)}.`]
+  const phrases = [`À l’unité, ${qui} ${dansLaPhrase(v.uniteCentimes)}. `
+    + `Avec le pack, ${dansLaPhrase(v.avecPackCentimes)}.`]
   phrases.push(v.seuil == null
     ? `À ces prix il ne devient jamais gagnant, même en roulant ses ${enJournees(pack.journees)}.`
     : `Il devient gagnant à partir de ${enJournees(v.seuil)} ; tu en as ${v.journees}.`)

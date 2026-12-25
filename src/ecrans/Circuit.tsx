@@ -5,6 +5,8 @@ import { formaterChrono, formaterEcart } from '../db/depot'
 import { courbeDuCircuit, type Courbe as DonneesCourbe } from '../db/courbe'
 import { Courbe } from './Courbe'
 import { Trophee } from './Trophee'
+import { aujourdhui } from '../db/vecu'
+import { anneeDe, jourDuMois } from '../plan/ecrit'
 
 /**
  * LA FICHE D'UN CIRCUIT — « le plan du circuit, les virages principaux,
@@ -171,7 +173,7 @@ export function Circuit({ db, nom, onFermer }: {
       {r?.extrait_par_ia && (
         <p className="note">
           Ces informations ont été extraites automatiquement d'une page publique
-          {r.recolte_le ? ` le ${r.recolte_le.slice(0, 10)}` : ''}. Elles peuvent être fausses.
+          {r.recolte_le ? ` le ${jourDuMois(r.recolte_le.slice(0, 10), anneeDe(aujourdhui()))}` : ''}. Elles peuvent être fausses.
           {r.source_url && (
             <> <a href={r.source_url} target="_blank" rel="noreferrer noopener">Voir la source</a>.</>
           )}
