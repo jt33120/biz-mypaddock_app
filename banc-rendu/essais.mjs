@@ -85,7 +85,7 @@ const DEMANDES = process.argv.slice(2)
 
 const BOUT_EN_BOUT = [
   'fumee', 'fumee-hors-ligne', 'fumee-chargement', 'fumee-accueil', 'fumee-conseil', 'fumee-cout', 'fumee-instruments',
-  'fumee-confirmation', 'fumee-journee', 'fumee-plan', 'fumee-chute', 'fumee-video', 'fumee-tenue', 'fumee-preparation', 'fumee-a-venir', 'fumee-photo', 'fumee-coffre', 'fumee-recap', 'fumee-circuit', 'fumee-circuit-fiche', 'fumee-emport', 'fumee-portrait', 'fumee-atelier', 'fumee-budget', 'fumee-machine', 'fumee-legal', 'fumee-vide-saisonnier', 'fumee-courbe', 'fumee-usure', 'fumee-chantier', 'fumee-checklist', 'fumee-saison', 'fumee-analyse', 'fumee-cercle', 'fumee-destructif',
+  'fumee-confirmation', 'fumee-journee', 'fumee-plan', 'fumee-saison-publique', 'fumee-chute', 'fumee-video', 'fumee-tenue', 'fumee-preparation', 'fumee-a-venir', 'fumee-photo', 'fumee-coffre', 'fumee-recap', 'fumee-circuit', 'fumee-circuit-fiche', 'fumee-emport', 'fumee-portrait', 'fumee-atelier', 'fumee-budget', 'fumee-machine', 'fumee-legal', 'fumee-vide-saisonnier', 'fumee-courbe', 'fumee-usure', 'fumee-chantier', 'fumee-checklist', 'fumee-saison', 'fumee-analyse', 'fumee-cercle', 'fumee-destructif',
 ].filter((t) => !DEMANDES.length || DEMANDES.includes(t))
 
 console.log('\n═══ essais unitaires ═══')

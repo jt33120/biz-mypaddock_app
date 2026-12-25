@@ -18,11 +18,13 @@ export const cleDe = (d: DateRecue): string =>
  * Une case par ligne entière, pas un carré de vingt pixels. Le lien de
  * réservation reste à côté, jamais dedans : cocher ne doit pas faire partir.
  */
-export function ChoixDates({ dates, cochees, jour, annee, onBasculer }: {
+export function ChoixDates({ dates, cochees, jour, annee, onBasculer, onOter }: {
   dates: readonly DateACocher[]
   cochees: ReadonlySet<string>
   jour: string; annee: number
   onBasculer: (cle: string) => void
+  /** De quoi retirer une date qu'on a tapée soi-même. Une date reçue se décoche. */
+  onOter?: (d: DateACocher) => (() => void) | null
 }) {
   return (
     <ul className="choix-dates">
@@ -31,6 +33,7 @@ export function ChoixDates({ dates, cochees, jour, annee, onBasculer }: {
         const oui = cochees.has(cle)
         const prix = prixAu(d, jour)
         const montant = montantDe(prix)
+        const oter = onOter?.(d)
         const passee = joursDe(d.date, d.jours).every((j) => j < jour)
         const suite = prix.genre === 'absent' || prix.genre === 'fixe' ? null : direLePrix(prix, annee)
         const dit = [d.organisateur, suite, passee && 'passée', d.connue && 'déjà dans ta saison']
@@ -54,6 +57,10 @@ export function ChoixDates({ dates, cochees, jour, annee, onBasculer }: {
                  aria-label={`Réserver ${d.circuit}, ${jourComplet(d.date, annee)}`}>
                 Réserver
               </a>
+            )}
+            {oter && (
+              <button type="button" className="lien destructif" onClick={oter}
+                      aria-label={`Retirer ${d.circuit}, ${jourComplet(d.date, annee)}`}>Retirer</button>
             )}
           </li>
         )

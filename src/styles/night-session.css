@@ -28,7 +28,7 @@ body { background: var(--nuit); font-family: var(--face); -webkit-font-smoothing
 :where(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--bleu-electrique); outline-offset: 4px; }
 .champ { background: var(--nuit-2); border: 1px solid var(--filet); border-radius: var(--radius-control); font-size: var(--text-base); min-height: var(--cible-min); }
 .champ:focus { box-shadow: none; border-color: var(--bleu-electrique); }
-.puce { min-height: var(--cible-min); border-radius: var(--radius-control); background: var(--surface); border-color: var(--filet); font-size: var(--text-sm); letter-spacing: 0; }
+.puce { min-height: var(--cible-min); font-family: inherit; border-radius: var(--radius-control); background: var(--surface); border-color: var(--filet); font-size: var(--text-sm); letter-spacing: 0; }
 .puce[data-actif='1'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: none; }
 .coche { min-height: var(--cible-min); border-radius: var(--radius-control); }
 .coche::before { border-radius: .2rem; }

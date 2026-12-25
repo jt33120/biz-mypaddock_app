@@ -58,6 +58,9 @@ export default defineConfig(({ mode, command }) => {
     // pré-empaqueter casserait leur résolution.
     optimizeDeps: { exclude: ['@powersync/web', '@journeyapps/wa-sqlite'] },
     worker: { format: 'es' },
+    // DEUX PAGES, UN DÉPÔT (AD-25) : l'application, et la page publique `/saison`
+    // qui n'emporte ni la base, ni le compte.
+    build: { rolldownOptions: { input: { index: 'index.html', saison: 'saison.html' } } },
     plugins: [
       react(),
       localNightPortraits(),
@@ -79,7 +82,8 @@ export default defineConfig(({ mode, command }) => {
       // laisserait le marqueur brut dans la page.
       {
         name: 'titre-depuis-la-constante',
-        transformIndexHtml: (html) => html.replace(/<title>.*?<\/title>/, `<title>${name}</title>`).replaceAll('__PRODUCT_NAME__', name),
+        transformIndexHtml: (html, { path }) => path.startsWith('/saison') ? html
+          : html.replace(/<title>.*?<\/title>/, `<title>${name}</title>`).replaceAll('__PRODUCT_NAME__', name),
       },
       VitePWA({
         registerType: 'autoUpdate',
@@ -100,7 +104,13 @@ export default defineConfig(({ mode, command }) => {
           globIgnores: [
             '**/mc-wa-sqlite*', '**/wa-sqlite-async*', '**/IDBBatchAtomicVFS*',
             '**/AccessHandlePoolVFS*', '**/MemoryVFS*', '**/OPFSWriteAheadVFS*',
+            // La page publique a son propre service worker, qui ne garde qu'elle.
+            'saison.html', 'saison-sw.js', 'assets/saison-*',
           ],
+          // ⚠ SANS CETTE LIGNE, un téléphone où l'application est installée ouvrait
+          // l'ACCUEIL à la place du calendrier d'un organisateur : le service worker
+          // rend `index.html` à toute navigation qu'il ne connaît pas.
+          navigateFallbackDenylist: [/^\/saison(?:$|[/?#])/],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         },
         manifest: {
@@ -121,6 +131,19 @@ export default defineConfig(({ mode, command }) => {
           ],
         },
       }),
+      // Le plugin d'installation pose sa balise dans toutes les pages. Sur `/saison`,
+      // il installerait trois mégaoctets chez quelqu'un venu lire un calendrier.
+      {
+        name: 'saison-sans-installation',
+        enforce: 'post',
+        transformIndexHtml: {
+          order: 'post',
+          handler: (html, { path }) => path.startsWith('/saison')
+            ? html.replace(/<link rel="manifest"[^>]*>/, '')
+              .replace(/<script[^>]*registerSW\.js[^>]*><\/script>/, '')
+            : html,
+        },
+      },
     ],
   }
 })

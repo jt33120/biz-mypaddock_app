@@ -21,6 +21,8 @@ import {
   CLE_PROVENANCE, lireProvenance, provenanceRetenue, retenirProvenance,
 } from '../../src/plan/provenance'
 import { estimer, montantsDeDepart, REPERES } from '../../src/plan/reperes'
+import { auDepart, CLE_PAGE, relire } from '../../src/saison/memoire'
+import GARAGE from '../../src/ecrans/Garage.tsx?raw'
 import { doit, egal, vrai } from './outils'
 
 const date = (x: Partial<DatePlan> = {}): DatePlan => ({
@@ -331,5 +333,32 @@ export const essaisSaison = [
     egal(e.totalCentimes, base.totalCentimes - 10000)
     egal(estimer(montantsDeDepart(), 1, [{ jours: 2, centimes: null }]).journees, 2,
       'deux jours posés comptent pour un')
+  }),
+  doit('25.1 — ce que la page a rangé se relit avec méfiance', () => {
+    vrai(CLE_PAGE.startsWith('mypaddock.'), 'la clé échappe à l\'effacement du compte')
+    for (const x of [null, '', 'abc', '[]', '{"montants":null,"dates":7}', '{"journees":0}', '{"journees":1e9}'])
+      egal(relire(x), auDepart(), String(x))
+    const r = relire(JSON.stringify({
+      montants: { inscription: 12000, trajet: -5, essence: '60', inconnu: 4 }, journees: 9,
+      dates: [
+        { date: '2027-04-10', jours: 2, circuit: 'Nogaro', prixCentimes: 27000, lien: 'javascript:alert(1)' },
+        { date: '2027-02-30', jours: 1, circuit: 'Nogaro' }, { date: '2027-05-01', jours: 1, circuit: ' ' }, null,
+      ],
+    }))
+    egal([r.montants.inscription, r.montants.trajet, r.montants.essence, r.journees], [12000, 9000, 6000, 9])
+    egal(Object.keys(r.montants).sort(), REPERES.map((x) => x.cle).sort(), 'un poste inconnu est entré')
+    egal(r.dates.map((d) => [d.date, d.prixCentimes, d.lien]), [['2027-04-10', 27000, null]])
+  }),
+
+  /* ─── CE QUI N'EST PAS À LUI — FR-79 ───────────────────────────────────── */
+  doit('26.2 — la moto et la saison du fondateur ne se proposent que derrière REPRISE_PERSO', () => {
+    // Le banc se construit avec ce réglage ouvert : aucun essai de bout en bout ne
+    // verrait la proposition revenir chez un inconnu.
+    for (const geste of ['importerCbr', 'importerSaison']) {
+      const appels = GARAGE.split(`void ${geste}()`).length - 1
+      const gardes = GARAGE.match(new RegExp(
+        String.raw`\{REPRISE_PERSO && <[^{}]*onClick=\{\(\) => void ${geste}\(\)\}`, 'g'))?.length ?? 0
+      egal([appels, gardes], [1, 1], geste)
+    }
   }),
 ]

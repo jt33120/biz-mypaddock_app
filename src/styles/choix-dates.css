@@ -2,11 +2,11 @@
    page publique : ses styles la suivent, et n'emploient que les jetons. */
 .choix-dates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .choix-dates li {
-  display: flex; align-items: center; gap: var(--space-3);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-3);
   padding: var(--space-1) var(--space-4);
   border: 1px solid var(--filet); border-radius: var(--radius-card); background: var(--surface);
 }
-.choix-dates .coche { gap: var(--space-4); min-width: 0; padding: var(--space-3) 0; font-size: var(--text-base); }
+.choix-dates .coche { flex: 1 1 15rem; gap: var(--space-4); min-width: 0; padding: var(--space-3) 0; font-size: var(--text-base); }
 .choix-dates .coche::before { width: 1.375rem; height: 1.375rem; flex: 0 0 1.375rem; }
 /* La coche est un SIGNE, pas une teinte : le carré plein ne se distinguerait du
    carré vide que par sa couleur. */
@@ -19,4 +19,4 @@
 .choix-ou { font-weight: 600; color: var(--encre); overflow-wrap: anywhere; }
 .choix-dates .note { font-size: var(--text-xs); }
 .choix-dates .chiffre { color: var(--encre); white-space: nowrap; }
-.choix-dates li > .lien { flex-shrink: 0; align-self: center; display: inline-flex; align-items: center; }
+.choix-dates li > .lien { flex-shrink: 0; align-self: center; display: inline-flex; align-items: center; margin-block: var(--space-2); }
