@@ -126,18 +126,22 @@ export type Entree = {
 
 const RANG: Record<Etat, number> = { reservee: 0, retenue: 1, etude: 2 }
 
+const memeLieu = (a: { circuit: string }, b: { circuit: string }) =>
+  aplati(a.circuit) === aplati(b.circuit)
+
 const sommeOuRien = (l: (number | null)[]): number | null =>
   l.every((x) => x == null) ? null : l.reduce<number>((s, x) => s + (x ?? 0), 0)
 
 /**
- * RÉUNIR LE PLAN ET LE CARNET — par le jour, et par rien d'autre.
+ * RÉUNIR LE PLAN ET LE CARNET — par le jour, puis par le circuit.
  *
- * Une journée du carnet absorbe UNE date du plan qui la couvre. S'il y en a
- * plusieurs — deux circuits à l'étude pour le même samedi —, c'est celle du même
- * circuit qui gagne, puis la plus engagée. Les autres restent des projets.
+ * Une journée du carnet absorbe UNE date du plan qui la couvre : celle du même
+ * circuit, et la plus engagée s'il y en a deux. Les autres restent des projets.
  *
- * ⚠ LE CARNET FAIT FOI. Une date prévue à Nogaro et roulée à Pau-Arnos s'affiche
- * à Pau-Arnos : c'est là qu'il est allé.
+ * ⚠ LE CARNET FAIT FOI. Une place RÉSERVÉE à Nogaro et roulée à Pau-Arnos
+ * s'affiche à Pau-Arnos : c'est là qu'il est allé. Mais un simple projet ailleurs
+ * ce jour-là ne s'efface pas, et ne prête pas son prix : Pau-Arnos à l'étude à
+ * 150 € faisait de Nogaro, saisi sans prix, une journée à 150 €.
  */
 export const reunir = (
   plan: readonly DatePlan[], carnet: readonly JourneeDuCarnet[], jour: string,
@@ -145,9 +149,10 @@ export const reunir = (
   const prises = new Map<string, JourneeDuCarnet[]>()
   const seules: JourneeDuCarnet[] = []
   for (const j of carnet) {
-    const candidates = plan.filter((d) => joursDe(d.date, d.jours).includes(j.date))
-      .sort((a, b) =>
-        Number(aplati(b.circuit) === aplati(j.circuit)) - Number(aplati(a.circuit) === aplati(j.circuit))
+    const candidates = plan.filter((d) => joursDe(d.date, d.jours).includes(j.date)
+        && (memeLieu(d, j) || (d.etat === 'reservee'
+          && !carnet.some((x) => x.date === j.date && memeLieu(d, x)))))
+      .sort((a, b) => Number(memeLieu(b, j)) - Number(memeLieu(a, j))
         || RANG[a.etat] - RANG[b.etat] || a.id.localeCompare(b.id))
     if (candidates[0]) prises.set(candidates[0].id, [...(prises.get(candidates[0].id) ?? []), j])
     else seules.push(j)

@@ -36,13 +36,23 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
     if (url.pathname !== PAGE) return
     e.respondWith((async () => {
-      try {
-        const r = await fetch(e.request)
-        e.waitUntil(ranger(r.clone()).catch(() => {}))
+      const copie = await caches.match(PAGE).catch(() => undefined)
+      const neuve = fetch(e.request).then(async (r) => {
+        const rangee = ranger(r.clone())
+        // Une page neuve n'est rendue que ses fichiers arrivés : le réseau qui coupe
+        // entre les deux laissait un écran vide, la copie complète juste à côté.
+        // Un téléphone plein n'est pas une coupure : la page neuve passe quand même.
+        if (copie && r.ok) await rangee.catch((x) => { if (x?.name !== 'QuotaExceededError') throw x })
+        else e.waitUntil(rangee.catch(() => {}))
         return r
-      } catch { return (await caches.match(PAGE)) ?? Response.error() }
+      })
+      if (!copie) return neuve
+      // Une barre de réseau accepte la demande et ne répond jamais.
+      const patience = new Promise((_, non) => setTimeout(() => non(new Error('trop long')), 6000))
+      return Promise.race([neuve, patience]).catch(() => copie)
     })())
     return
   }
-  e.respondWith(caches.open(CASIER).then((c) => c.match(url.pathname)).then((r) => r ?? fetch(e.request)))
+  e.respondWith(caches.open(CASIER).then((c) => c.match(url.pathname)).catch(() => undefined)
+    .then((r) => r ?? fetch(e.request)))
 })

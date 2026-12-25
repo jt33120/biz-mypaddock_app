@@ -6,7 +6,7 @@ import { anneeDe, dansLaPhrase, enJournees, jourDuMois, joursDe } from '../plan/
 import {
   DIRE_LECTURE, lireFichier, lireFragment, type DateDuFichier, type Lecture, type SaisonRecue,
 } from '../plan/lien'
-import { ChoixDates, cleDe, type DateACocher } from '../saison/ChoixDates'
+import { ChoixDates, cleDe, sansDoublon, type DateACocher } from '../saison/ChoixDates'
 import { garderDates, lireSaison } from '../db/plan'
 import { aujourdhui } from '../db/vecu'
 import { useGeste } from './geste'
@@ -125,7 +125,7 @@ function ACocher({ db, matiere, jour, onFini, onAnnuler }: {
       const annees = [...new Set(matiere.dates.map((d) => anneeDe(d.date)))]
       const siennes = (await Promise.all(annees.map((a) => lireSaison(db, a, jour)))).flatMap((s) => s.entrees)
       if (!vivant) return
-      const l = matiere.dates.map((d) => ({ ...d, connue: dejaConnue(d, siennes) }))
+      const l = sansDoublon(matiere.dates).map((d) => ({ ...d, connue: dejaConnue(d, siennes) }))
       setDates(l)
       setCochees(new Set(l.filter((d) => d.propose && !d.connue
         && joursDe(d.date, d.jours).some((j) => j >= jour)).map(cleDe)))

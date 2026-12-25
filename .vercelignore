@@ -54,3 +54,9 @@ graft/
 banc-rendu/.fixtures/
 banc-rendu/photos/
 banc-rendu/sorties/
+
+# La prospection : des adresses et des réponses (même motif que `.gitignore`).
+journal.csv
+opposition.txt
+reglages.json
+brouillons/

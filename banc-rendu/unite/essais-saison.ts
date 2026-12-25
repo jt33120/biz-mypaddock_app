@@ -116,9 +116,13 @@ export const essaisSaison = [
     egal([s.journees, s.totalCentimes, s.sansPrix], [2, 27000, 0])
   }),
   doit('24.4 — le carnet fait foi : le circuit roulé et le prix payé l\'emportent', () => {
-    const e = reunir([date({ prixCentimes: 13000, organisateur: 'Club' })],
+    const e = reunir([date({ prixCentimes: 13000, organisateur: 'Club', etat: 'reservee' })],
       [journee({ circuit: 'Lédenon', engagementCentimes: 15000 })], '2027-06-01')
-    egal([e[0].circuit, e[0].inscriptionCentimes, e[0].organisateur], ['Lédenon', 15000, 'Club'])
+    egal(e.map((x) => [x.circuit, x.inscriptionCentimes, x.organisateur]), [['Lédenon', 15000, 'Club']])
+    // Une place réservée n'est prise qu'une fois : la journée du bon circuit l'emporte.
+    const deux = reunir([date({ prixCentimes: 13000, etat: 'reservee' })],
+      [journee({ circuit: 'Lédenon' }), journee({ id: 'r2' })], '2027-06-01')
+    egal(deux.map((x) => [x.circuit, x.inscriptionCentimes]).sort(), [['Lédenon', null], ['Nogaro', 13000]])
   }),
   doit('24.4 — deux projets le même jour : la journée roulée n\'en absorbe qu\'un, le bon', () => {
     const plan = [date({ id: 'a', circuit: 'Lédenon', etat: 'retenue' }), date({ id: 'b', circuit: 'Nogaro' })]
@@ -142,7 +146,7 @@ export const essaisSaison = [
   }),
   doit('24.5 — ce qui sort suit le carnet, et une journée du carnet seule sort réservée', () => {
     const l = enDates(reunir(
-      [date({ prixCentimes: 13000, organisateur: 'Club', note: 'box 3' })],
+      [date({ prixCentimes: 13000, organisateur: 'Club', note: 'box 3', etat: 'reservee' })],
       [journee({ circuit: 'Lédenon', engagementCentimes: 15000 }), journee({ id: 'r2', date: '2027-06-01' })], AVANT))
     egal(l.map((d) => [d.circuit, d.etat, d.prixCentimes, d.note]),
       [['Lédenon', 'reservee', 15000, 'box 3'], ['Nogaro', 'reservee', null, null]])
@@ -298,6 +302,13 @@ export const essaisSaison = [
     egal(lireAgenda(google, AVANT)!.map((d) => [d.date, d.jours, d.circuit, d.reconnue]),
       [['2027-05-15', 1, 'Lédenon', true], ['2027-06-01', 1, 'Dentiste', false]])
     egal(lireAgenda('{"pas":"un agenda"}', AVANT), null)
+    // Finir à minuit, c'est finir la veille. Et le fuseau d'Outlook contient un deux-points.
+    const autres = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'DTSTART:20270410T000000', 'DTEND:20270411T000000',
+      'SUMMARY:Nogaro', 'END:VEVENT', 'BEGIN:VEVENT',
+      'DTSTART;TZID="(UTC+01:00) Brussels, Paris":20270605T080000',
+      'DTEND;TZID="(UTC+01:00) Brussels, Paris":20270606T180000', 'SUMMARY:Albi', 'END:VEVENT', 'END:VCALENDAR']
+    egal(lireAgenda(autres.join('\n'), AVANT)!.map((d) => [d.date, d.jours, d.circuit]),
+      [['2027-04-10', 1, 'Nogaro'], ['2027-06-05', 2, 'Albi']])
     egal(circuitReconnu('Journée Paul Ricard'), null, 'un alias se fait passer pour un nom')
   }),
 

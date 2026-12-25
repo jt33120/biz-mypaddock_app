@@ -137,7 +137,8 @@ export const lireAgenda = (contenu: string, depuis: string): DateDAgenda[] | nul
   for (const bloc of s.split(/BEGIN:VEVENT/i).slice(1)) {
     const champs = new Map<string, string>()
     for (const l of bloc.split(/END:VEVENT/i)[0].split('\n')) {
-      const m = l.match(/^([A-Za-z-]+)(?:;[^:]*)?:(.*)$/)
+      // Outlook met un deux-points dans ses fuseaux : `TZID="(UTC+01:00) Paris"`.
+      const m = l.match(/^([A-Za-z-]+)(?:;(?:"[^"]*"|[^:"])*)?:(.*)$/)
       if (m && !champs.has(m[1].toUpperCase())) champs.set(m[1].toUpperCase(), m[2].trim())
     }
     if (/^CANCELLED$/i.test(champs.get('STATUS') ?? '')) continue
@@ -145,8 +146,9 @@ export const lireAgenda = (contenu: string, depuis: string): DateDAgenda[] | nul
     if (!date || date < depuis) continue
     const finBrute = champs.get('DTEND') ?? ''
     const fin = jourDe(finBrute)
-    // Une fin sans heure est exclue ; une fin avec heure tombe le jour même.
-    const jours = fin ? ecart(date, fin) + (finBrute.includes('T') ? 1 : 0) : 1
+    // Une fin sans heure est exclue, et finir à minuit revient au même ; une fin
+    // avec heure tombe le jour même.
+    const jours = fin ? ecart(date, fin) + (/T(?!0000)/.test(finBrute) ? 1 : 0) : 1
     const titre = desechapper(champs.get('SUMMARY') ?? ''), lieu = desechapper(champs.get('LOCATION') ?? '')
     const circuit = circuitReconnu(titre, lieu)
     const nom = circuit ?? titre.slice(0, 60)

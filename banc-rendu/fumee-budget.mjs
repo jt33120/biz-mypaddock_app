@@ -419,9 +419,12 @@ verifier('   la confirmation part après avoir quitté l’accueil',
 // SAISI (le 15 janvier, corrigé à la main) survit jusqu'au mois où il tombe — et
 // c'est le mois qui est parti à l'analyse, pas la ligne de poste. Deux mois
 // saisis : la forme est encore une composition, donc chaque mois porte son nom.
+// Joué EN janvier, le banc n'a plus qu'un mois : les 42 € y sont, fondus dans le
+// total de la saison que l'annonce vient de relire.
 const verifie = await moisSelonLAnalyse()
+const attenduEnJanvier = new Date().getMonth() === 0 ? totalAnnonce.trim() : '42'
 verifier('   et elle Y EST — l\'annonce était vraie',
-  new RegExp(`janvier ${anneeEnCours}[^€]*42 €`).test(verifie),
+  new RegExp(`janvier ${anneeEnCours}[^€]*${attenduEnJanvier} €`).test(verifie.replace(/\s/g, ' ')),
   verifie.slice(verifie.indexOf(`janvier ${anneeEnCours}`),
     verifie.indexOf(`janvier ${anneeEnCours}`) + 220))
 

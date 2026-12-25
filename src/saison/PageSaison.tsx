@@ -11,7 +11,7 @@ import {
 } from '../plan/lien'
 import { estimer, RELEVE_LE, REPERES, SAISON_LOISIR, type Repere } from '../plan/reperes'
 import { CONTACT, EDITEUR, PRODUCT_NAME } from '../product'
-import { ChoixDates, cleDe } from './ChoixDates'
+import { ChoixDates, cleDe, sansDoublon } from './ChoixDates'
 import { auDepart, CLE_PAGE, relire, type DateAMoi, type Retenu } from './memoire'
 import { envoyerLien, sortirFichier, type Sortie } from './sortir'
 
@@ -46,9 +46,19 @@ export function PageSaison() {
   const [retenu, setRetenu] = useState<Retenu>(lireRetenu)
   const recue = lecture?.ok ? lecture.saison : null
 
-  const recues = useMemo<DateRecue[]>(() => (recue?.dates ?? []).map((d) => ({
+  const recues = useMemo<DateRecue[]>(() => sansDoublon((recue?.dates ?? []).map((d) => ({
     ...d, organisateur: d.organisateur ?? (recue!.genre === 'organisateur' ? recue!.nom : null),
-  })), [recue])
+  }))), [recue])
+  /** Les dates tapées pendant CETTE visite. */
+  const [posees, setPosees] = useState<ReadonlySet<string>>(new Set())
+  /** ⚠ SES DATES À SOI NE S'AJOUTENT PAS À LA SAISON D'UN AUTRE. La page les garde
+   *  d'une visite à l'autre : rouvrir son propre lien les comptait deux fois, et
+   *  celui d'un copain les additionnait aux siennes. */
+  const miennesParmi = (dates: readonly DateAMoi[], tapees: ReadonlySet<string>) => {
+    const deja = new Set(recues.map(cleDe))
+    return dates.filter((d) => !deja.has(cleDe(d))
+      && (recue?.genre !== 'pilote' || tapees.has(cleDe(d))))
+  }
 
   /** La saison d'un pilote arrive cochée : c'est la sienne. Un calendrier arrive
    *  vide : trente journées cochées d'office annonceraient six mille euros. */
@@ -58,7 +68,7 @@ export function PageSaison() {
       ...miennes,
     ].map(cleDe))
   const [cochees, setCochees] = useState<ReadonlySet<string>>(
-    () => cocheesAuDepart(lecture, recues, retenu.dates))
+    () => cocheesAuDepart(lecture, recues, miennesParmi(retenu.dates, new Set())))
 
   useEffect(() => {
     // Un second lien ouvert dans le même onglet ne recharge pas la page : tout
@@ -71,14 +81,15 @@ export function PageSaison() {
     try { localStorage.setItem(CLE_PAGE, JSON.stringify(retenu)) } catch { /* navigation privée */ }
   }, [retenu])
 
-  const toutes = [...recues, ...retenu.dates].sort((a, b) => a.date.localeCompare(b.date))
+  const miennes = miennesParmi(retenu.dates, posees)
+  const toutes = [...recues, ...miennes].sort((a, b) => a.date.localeCompare(b.date))
   const gardees = toutes.filter((d) => cochees.has(cleDe(d)))
   const annee = recue?.annee ?? (gardees[0] ? anneeDe(gardees[0].date) : anneeAPreparer(jour))
   /** Reçue d'un pilote, la saison est faite : on ne lui ajoute pas de journées. */
   const journees = recue?.genre === 'pilote' ? 0 : retenu.journees
   const e = estimer(retenu.montants, journees,
     gardees.map((d) => ({ jours: d.jours, centimes: montantDe(prixAu(d, jour)) })))
-  const posees = gardees.reduce((s, d) => s + d.jours, 0)
+  const joursGardes = gardees.reduce((s, d) => s + d.jours, 0)
 
   const basculer = (cle: string) => setCochees((c) => {
     const n = new Set(c)
@@ -87,6 +98,7 @@ export function PageSaison() {
   })
   const ajouter = (d: DateAMoi) => {
     setRetenu((r) => ({ ...r, dates: [...r.dates.filter((x) => cleDe(x) !== cleDe(d)), d] }))
+    setPosees((p) => new Set(p).add(cleDe(d)))
     setCochees((c) => new Set(c).add(cleDe(d)))
   }
   const oter = (cle: string) =>
@@ -106,7 +118,7 @@ export function PageSaison() {
       </p>
       {recue?.genre !== 'pilote' && (
         <Compteur nom="Journées" valeur={String(e.journees)}
-                  moins={e.journees > Math.max(1, posees)
+                  moins={e.journees > Math.max(1, joursGardes)
                     ? () => setRetenu((r) => ({ ...r, journees: e.journees - 1 })) : null}
                   plus={e.journees < 60
                     ? () => setRetenu((r) => ({ ...r, journees: e.journees + 1 })) : null}
@@ -137,7 +149,7 @@ export function PageSaison() {
       <h2 id="dates-titre">{recue ? (recue.genre === 'organisateur' ? 'Coche les tiennes' : 'Les dates') : 'Tes dates'}</h2>
       {toutes.length > 0 && (
         <ChoixDates dates={toutes} cochees={cochees} jour={jour} annee={annee} onBasculer={basculer}
-                    onOter={(d) => retenu.dates.some((x) => cleDe(x) === cleDe(d)) ? () => oter(cleDe(d)) : null} />
+                    onOter={(d) => miennes.some((x) => cleDe(x) === cleDe(d)) ? () => oter(cleDe(d)) : null} />
       )}
       {!toutes.length && (
         <p className="note">Pose celles que tu connais : leur vrai tarif remplace le repère.</p>

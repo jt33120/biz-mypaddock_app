@@ -34,13 +34,31 @@ export const lireBrouillon = (contenu) => {
   return { ...champs, corps: m[2].trim() }
 }
 
-export const lireJournal = (contenu) => contenu.split(/\r?\n/).filter((l) => l.trim()).slice(1).map((l) => {
-  const [date, organisation, adresse, cle, genre, reponse, diffuse] = l.split(';').map((c) => c.trim())
-  return { date, organisation, adresse: (adresse ?? '').toLowerCase(), cle, genre, reponse: reponse ?? '', diffuse: diffuse === 'oui' }
-})
+const TITRES = 'date;organisation;adresse;cle;genre;reponse;diffuse'
 
-export const lireOpposition = (contenu) => contenu.split(/\r?\n/)
+/** ⚠ UN JOURNAL MAL LU EST PIRE QU'UN JOURNAL ABSENT : il dit « personne n'a encore
+ *  été contacté ». Tout ce qu'on ne sait pas lire s'arrête ici, avec sa ligne. */
+export const lireJournal = (contenu) => {
+  const lignes = contenu.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim())
+  if (lignes[0]?.replace(/\s/g, '').toLowerCase() !== TITRES)
+    throw new Error(`journal.csv commence par la ligne ${TITRES}`)
+  return lignes.slice(1).map((l, i) => {
+    const [date, organisation, adresse, cle, genre, reponse, diffuse] = l.split(';').map((c) => c.trim())
+    if (!estUnJour(date)) throw new Error(`journal.csv, ligne ${i + 2} : « ${date} », la date s'écrit AAAA-MM-JJ`)
+    return {
+      date, organisation, adresse: (adresse ?? '').toLowerCase(), cle, genre,
+      reponse: (reponse ?? '').toLowerCase(), diffuse: /^oui$/i.test(diffuse ?? ''),
+    }
+  })
+}
+
+/** Une adresse, ou un domaine : `@club.fr` et `club.fr` disent la même chose. */
+export const lireOpposition = (contenu) => contenu.replace(/^\uFEFF/, '').split(/\r?\n/)
   .map((l) => l.replace(/#.*$/, '').trim().toLowerCase()).filter(Boolean)
+  .map((l) => {
+    if (!/^(\S+@)?@?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(l)) throw new Error(`opposition.txt : « ${l} » n'est ni une adresse ni un domaine`)
+    return l.includes('@') ? l : `@${l}`
+  })
 
 /* ─── LES RÈGLES ───────────────────────────────────────────────────────────── */
 
@@ -54,16 +72,26 @@ const GENERIQUE = /^(contact|info|infos|hello|bonjour|accueil|roulages?|pistes?|
 
 const INTERDITS = [
   [/garanti|a coup sur|sans risque/, 'une promesse de résultat'],
-  [/\bn ?1\b|numero un|\bleader\b|revolutionn|\bmeilleure? (app|appli|application|outil|carnet|site)/, 'un superlatif'],
+  [/\bn ?1\b|numero (un|1)\b|\bleaders?\b|revolutionn|\bmeilleure?s? (app|appli|application|outil|carnet|site)/, 'un superlatif'],
   [/trackday|track day/, 'le mot « trackday » : on dit roulage ou journée'],
   [/certifi|homologu|securis/, 'une promesse de sécurité ou de certification'],
   [/partenaire officiel|en partenariat avec/, 'un partenariat qui n\'existe pas'],
   [/\b\d[\d ]*(pilotes|utilisateurs|membres|inscrits|abonnes|telechargements)\b/, 'un chiffre d\'audience'],
   [/urgent|derniere chance|plus que \d|offre limitee/, 'une urgence fabriquée'],
-  [/gratuit a vie|toujours gratuit|gratuit pour toujours/, 'une promesse sur le prix de demain'],
+  [/gratuite?s? (a vie|pour toujours)|toujours gratuite?s?/, 'une promesse sur le prix de demain'],
 ]
 
 export const MOTS_MAX = 170
+
+/** Le domaine d'un club, hors boîtes de particulier : deux adresses du même club
+ *  sont le même destinataire. */
+const maison = (adresse) => BOITES.test(adresse) ? null : (adresse.split('@')[1] ?? null)
+
+/** Tout ce qu'une messagerie rendrait cliquable, écrit avec ou sans `https`. */
+const liensDe = (corps) => [...corps.replace(/[^\s@<>]+@[^\s@<>]+/g, ' ')
+  .matchAll(/(?:https?:\/\/|www\.)[^\s<>"»)]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"»)]*)?/gi)]
+  .map((m) => m[0].replace(/[.,;:!?]+$/, ''))
+  .map((u) => /^https?:/i.test(u) ? u : `https://${u}`)
 
 /** Ce qui arrête tout, avant même de lire un message. */
 export const controlerLeLot = ({ reglages: r, journal }) => {
@@ -92,9 +120,13 @@ export const controler = (b, { reglages: r, journal, opposition, jour }) => {
 
   // ─── À qui
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(adresse)) refus.push('l\'adresse est illisible')
-  if (opposition.some((o) => o === adresse || (o.startsWith('@') && ('@' + domaineAdresse).endsWith(o))))
+  if (opposition.some((o) => o === adresse
+    || (o.startsWith('@') && (`@${domaineAdresse}` === o || domaineAdresse.endsWith(`.${o.slice(1)}`)))))
     refus.push('cette adresse a demandé qu\'on ne lui écrive plus')
-  const passe = journal.filter((l) => l.adresse === adresse || (l.cle && l.cle === b.cle))
+  // Le même club par une autre porte : sa clé, son nom ou son domaine suffisent.
+  const passe = journal.filter((l) => l.adresse === adresse || (l.cle && l.cle === b.cle)
+    || (simple(l.organisation ?? '') && simple(l.organisation) === simple(b.organisation ?? ''))
+    || (maison(l.adresse) && maison(l.adresse) === maison(adresse)))
   if (passe.some((l) => l.reponse === 'refus')) refus.push('cet organisateur a déjà dit non')
   if (!relance && passe.length) refus.push(`déjà écrit le ${passe[0].date}`)
   if (relance) {
@@ -126,13 +158,16 @@ export const controler = (b, { reglages: r, journal, opposition, jour }) => {
   if (!objet || objet.length > 70) refus.push('l\'objet est vide ou trop long')
   if (/^\s*(re|tr|fwd?)\s*:/i.test(objet)) refus.push('l\'objet imite une réponse')
   if (objet.length > 8 && objet === objet.toUpperCase()) refus.push('l\'objet crie')
+  // Une lettre d'un autre alphabet passe sous tous les motifs qui suivent.
+  if (/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(objet + corps))
+    refus.push('il contient une lettre d\'un autre alphabet')
   for (const [motif, quoi] of INTERDITS) if (motif.test(`${simple(objet)} ${dit}`)) refus.push(`il contient ${quoi}`)
   const mots = corps.replace(/https?:\S+/g, '').split(/\s+/).filter(Boolean).length
   if (mots > MOTS_MAX) refus.push(`${mots} mots : ${MOTS_MAX} au plus`)
   if (/\{\{|\}\}|\[[^\]]*\]|XXX/.test(objet + corps)) refus.push('il reste un blanc à remplir')
 
   // ─── Ses liens
-  const adresses = [...corps.matchAll(/https?:\/\/[^\s<>"»)]+/g)].map((m) => m[0])
+  const adresses = liensDe(corps)
   const lesNotres = adresses.filter((u) => r?.domaine && hote(u) === r.domaine.replace(/^www\./, ''))
   for (const u of adresses)
     if (!lesNotres.includes(u) && hote(u) !== siteHote) refus.push(`un lien vers ailleurs : ${hote(u) ?? u}`)
@@ -158,15 +193,23 @@ export const controlerTout = (brouillons, contexte) => {
   const lot = controlerLeLot(contexte)
   const partis = contexte.journal.filter((l) => l.date === contexte.jour).length
   let place = (contexte.reglages?.plafond_du_jour ?? 0) - partis
+  // La règle d'arrêt se compte message par message : à deux du terme, un lot de
+  // cinq la franchirait avant qu'on la relise.
+  const { messages: terme = Infinity, diffusions = 0 } = contexte.reglages?.arret ?? {}
+  const diffusent = new Set(contexte.journal.filter((l) => l.diffuse).map((l) => l.cle)).size
+  let avantTerme = diffusent < diffusions ? terme - contexte.journal.length : Infinity
   const vus = new Set()
   return {
     lot,
     messages: brouillons.map(({ fichier, brouillon }) => {
       const { refus, aRelire } = controler(brouillon, contexte)
-      const adresse = brouillon?.a?.toLowerCase()
-      if (adresse && vus.has(adresse)) refus.push('deux brouillons pour la même adresse')
-      vus.add(adresse)
+      const adresse = brouillon?.a?.toLowerCase() ?? ''
+      const siens = [adresse, maison(adresse), brouillon?.cle && `cle:${brouillon.cle}`,
+        brouillon?.organisation && `nom:${simple(brouillon.organisation)}`].filter(Boolean)
+      if (siens.some((x) => vus.has(x))) refus.push('deux brouillons pour le même organisateur')
+      for (const x of siens) vus.add(x)
       if (!refus.length && --place < 0) refus.push(`plafond du jour atteint (${contexte.reglages?.plafond_du_jour})`)
+      if (!refus.length && --avantTerme < 0) refus.push(`la règle d'arrêt tombe à ${terme} messages : relis les réponses d'abord`)
       return { fichier, a: brouillon?.a ?? '?', refus, aRelire }
     }),
   }
@@ -187,7 +230,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const lire = (nom, defaut) => existsSync(join(racine, nom)) ? readFileSync(join(racine, nom), 'utf8') : defaut
   let reglages
   try { reglages = JSON.parse(lire('reglages.json', '{}')) } catch { arreter('reglages.json est illisible') }
-  const contexte = { reglages, jour, journal: lireJournal(lire('journal.csv', '')), opposition: lireOpposition(lire('opposition.txt', '')) }
+  // Un fichier absent ou mal nommé se lirait « personne n'a dit non ».
+  for (const f of ['journal.csv', 'opposition.txt'])
+    if (!existsSync(join(racine, f))) arreter(`il manque ${f} (vide au départ, avec sa ligne de titres pour le journal)`)
+  let journal, opposition
+  try { journal = lireJournal(lire('journal.csv', '')); opposition = lireOpposition(lire('opposition.txt', '')) }
+  catch (e) { arreter(e.message) }
+  const contexte = { reglages, jour, journal, opposition }
   const dossierBrouillons = join(racine, 'brouillons')
   const brouillons = (existsSync(dossierBrouillons) ? readdirSync(dossierBrouillons) : [])
     .filter((f) => f.endsWith('.md')).sort()

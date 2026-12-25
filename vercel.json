@@ -10,6 +10,10 @@
       "destination": "/saison.html"
     },
     {
+      "source": "/saison/",
+      "destination": "/saison.html"
+    },
+    {
       "source": "/((?!assets/|.*\\..*).*)",
       "destination": "/index.html"
     }

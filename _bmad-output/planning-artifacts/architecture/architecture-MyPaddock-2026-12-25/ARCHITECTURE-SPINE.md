@@ -47,9 +47,10 @@ graph LR
 ### AD-21 — Une date vit à un seul endroit à la fois
 - **Binds:** FR-64, FR-70
 - **Prevents:** Qu'une journée compte deux fois au total.
-- **Rule:** Le plan porte des projets, `roulage` porte des journées. La clé commune est **le jour**. Dès
-qu'un `roulage` existe à ce jour, c'est lui qui fait foi ; la ligne du plan ne fournit plus que son
-prix et son organisateur. Aucune clé étrangère entre les deux.
+- **Rule:** Le plan porte des projets, `roulage` porte des journées. La clé commune est **le jour, puis le
+circuit**. Dès qu'un `roulage` existe à ce jour et à ce circuit, c'est lui qui fait foi ; la ligne du plan
+ne fournit plus que son prix et son organisateur. À un autre circuit, seule une date **réservée** est
+absorbée : un simple projet reste un projet et ne prête pas son prix. Aucune clé étrangère entre les deux.
 
 ### AD-22 — Une table synchronisée neuve naît derrière une porte
 - **Binds:** NFR-22

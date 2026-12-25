@@ -1815,14 +1815,16 @@ function Modifier({ db, r, onFini, onAnnuler }: {
      UPDATE ; il remettrait surtout `circuit_id` à nul une seconde fois, donc
      relancerait la résolution serveur pour rien. */
   const [enregistrer, occupe] = useGeste(async () => {
-    await modifierRoulage(db, r.id, {
-      circuit: circuit.trim(), date,
-      groupeNom: rang ? GROUPES[rang - 1] : null,
-      rang, total: rang ? GROUPES.length : null, machineId,
+    await db.writeTransaction(async (tx) => {
+      await modifierRoulage(tx, r.id, {
+        circuit: circuit.trim(), date,
+        groupeNom: rang ? GROUPES[rang - 1] : null,
+        rang, total: rang ? GROUPES.length : null, machineId,
+      })
+      // Sa date au plan la suit, sinon la saison compterait la journée deux fois.
+      await suivreLaJournee(tx, { date: r.date_jour, circuit: r.circuit_nom ?? '' },
+        { date, circuit: circuit.trim() })
     })
-    // Sa date au plan la suit, sinon la saison compterait la journée deux fois.
-    await suivreLaJournee(db, { date: r.date_jour, circuit: r.circuit_nom ?? '' },
-      { date, circuit: circuit.trim() })
     onFini()
   })
 

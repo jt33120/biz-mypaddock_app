@@ -42,5 +42,12 @@ banc-rendu/sorties/
 # du dépôt.
 banc-rendu/.fixtures/
 
+# Le dossier de prospection vit hors du dépôt, qui est public. Si une copie atterrit
+# ici, elle ne part pas : des adresses, des réponses, des refus.
+journal.csv
+opposition.txt
+reglages.json
+brouillons/
+
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/

@@ -1,6 +1,6 @@
 import type { PowerSyncDatabase } from '@powersync/web'
 import { nouvelId } from './ids'
-import { marquerSaisie } from './mesures'
+import { marquerSaisie, type Ecrivain } from './mesures'
 import { CIRCUITS_EMBARQUES } from './corpus'
 import { aplati } from '../plan/ecrit'
 import { supprimerPhotosEnAttente } from './photos'
@@ -220,7 +220,7 @@ export { aplati, enCentimes, formaterEuros } from '../plan/ecrit'
  *  `circuit_id` par-dessus ; elle n'est pas au noyau. Écrire le nom dans la
  *  référence — ce que faisait la v0 — bloquait toute synchronisation (récit 1.2). */
 export const creerRoulage = async (
-  db: PowerSyncDatabase,
+  db: Ecrivain,
   r: { circuit: string; date: string; groupeNom: string | null; rang: number | null; total: number | null; machineId: string | null },
 ) => {
   const id = nouvelId()
@@ -431,7 +431,7 @@ export const supprimerRoulage = async (db: PowerSyncDatabase, roulageId: string)
  * enregistrement referait tourner la résolution pour rien.
  */
 export const modifierRoulage = async (
-  db: PowerSyncDatabase,
+  db: Ecrivain,
   id: string,
   r: { circuit: string; date: string; groupeNom: string | null; rang: number | null
        total: number | null; machineId: string | null },
@@ -594,7 +594,7 @@ export type Cible = 'roulage' | 'machine' | 'saison'
 export const anneeSaison = (dateIso: string) => Number(dateIso.slice(0, 4))
 
 export const creerDepense = async (
-  db: PowerSyncDatabase,
+  db: Ecrivain,
   d: { cible: Cible; roulageId: string | null; machineId: string | null; centimes: number
        libelle: string; date: string; poste: Poste | null },
 ) => {

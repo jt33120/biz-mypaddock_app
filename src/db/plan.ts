@@ -7,7 +7,7 @@ import { ajouterJours, anneeAPreparer, anneeDe, aplati, joursDe } from '../plan/
 import { PLAN_SYNCHRONISE } from '../product'
 import { budgetDeclare, creerDepense, creerRoulage } from './depot'
 import { nouvelId } from './ids'
-import { marquerSaisie } from './mesures'
+import { marquerSaisie, type Ecrivain } from './mesures'
 import { A_EU_LIEU, TOUTES_JOURNEES } from './vecu'
 
 /**
@@ -77,7 +77,7 @@ export const lireDates = async (db: PowerSyncDatabase, annee: number): Promise<D
     `SELECT * FROM ${TABLE} WHERE date_jour >= ? AND date_jour <= ? ORDER BY date_jour, id`,
     bornesDe(annee))).map(lue)
 
-export const lireDate = async (db: PowerSyncDatabase, id: string): Promise<DatePlan | null> => {
+export const lireDate = async (db: Ecrivain, id: string): Promise<DatePlan | null> => {
   const l = await db.getAll<Ligne>(`SELECT * FROM ${TABLE} WHERE id = ?`, [id])
   return l[0] ? lue(l[0]) : null
 }
@@ -127,12 +127,20 @@ export const anneeAffichee = async (db: PowerSyncDatabase, jour: string): Promis
   return suivantes[0] ? anneeDe(suivantes[0]) : anneeAPreparer(jour)
 }
 
-/** La prochaine date du plan. À égalité de jour, la plus engagée. */
+/** La prochaine date du plan. À égalité de jour, la plus engagée.
+ *
+ *  ⚠ UN JOUR DÉJÀ AU CARNET N'EST PLUS UN PROJET. Le matin du roulage, une fois la
+ *  première session notée, l'accueil annonçait encore « prochaine date · aujourd'hui »
+ *  à la place de la journée en cours et de son chrono. */
 export const prochaineAuPlan = async (
   db: PowerSyncDatabase, jour: string,
 ): Promise<DatePlan | null> => {
+  const auCarnet = new Set((await db.getAll<{ date: string }>(
+    `SELECT date_jour AS date FROM roulage ${TOUTES_JOURNEES} WHERE date_jour >= ?`, [jour]))
+    .map((x) => x.date))
   const l = (await db.getAll<Ligne>(
-    `SELECT * FROM ${TABLE} WHERE date_jour >= ? ORDER BY date_jour, id LIMIT 8`, [jour])).map(lue)
+    `SELECT * FROM ${TABLE} WHERE date_jour >= ? ORDER BY date_jour, id`, [jour])).map(lue)
+    .filter((d) => !joursDe(d.date, d.jours).some((j) => auCarnet.has(j)))
   return l.sort((a, b) => a.date.localeCompare(b.date)
     || ETATS.indexOf(b.etat) - ETATS.indexOf(a.etat))[0] ?? null
 }
@@ -173,8 +181,10 @@ export const poserDate = async (db: PowerSyncDatabase, d: SaisieDate): Promise<s
  * Une saison reprise entre d'un bloc : toutes les dates cochées, ou aucune.
  *
  * Une date marquée « réservée » — il n'y en a que dans un fichier du pilote —
- * entre ensuite au carnet, sans dépense : le fichier dit que la place est prise,
- * il ne dit pas quand elle a été payée.
+ * entre aussi au carnet, sans dépense : le fichier dit que la place est prise,
+ * il ne dit pas quand elle a été payée. ⚠ DANS LA MÊME TRANSACTION : l'écran
+ * répond « rien n'est entré, réessaie » à un échec, et le second essai doublait
+ * toutes les dates quand les journées s'écrivaient à part.
  */
 export const garderDates = async (
   db: PowerSyncDatabase, dates: readonly SaisieDate[], vientDe: 'lien' | 'fichier' | 'agenda', jour: string,
@@ -182,15 +192,15 @@ export const garderDates = async (
   const l = dates.map((d) => ({ id: nouvelId(), d: propre(d) }))
   await db.writeTransaction(async (tx) => {
     for (const { id, d } of l) await tx.execute(INSERER(TABLE), [id, ...valeursDe(d, vientDe)])
+    for (const { id, d } of l)
+      if (d.etat === 'reservee')
+        await reserverDans(tx, id, { prixCentimes: montantDe(prixAu(d, jour)), paye: false }, jour)
   })
   await marquerSaisie(db)
-  for (const { id, d } of l)
-    if (d.etat === 'reservee')
-      await reserver(db, id, { prixCentimes: montantDe(prixAu(d, jour)), paye: false }, jour)
   return l.length
 }
 
-export const changerDate = async (db: PowerSyncDatabase, id: string, d: SaisieDate): Promise<void> => {
+export const changerDate = async (db: Ecrivain, id: string, d: SaisieDate): Promise<void> => {
   // `vient_de` ne bouge pas : corriger une date n'en change pas l'origine.
   const colonnes = COLONNES.filter((c) => c !== 'vient_de')
   await db.execute(
@@ -211,25 +221,35 @@ export const retirerDate = async (db: PowerSyncDatabase, id: string): Promise<vo
  * Une journée à venir par jour roulé, et une seule dépense d'inscription si le
  * pilote dit avoir payé.
  *
- * ⚠ CHAQUE ÉTAPE REGARDE AVANT D'ÉCRIRE, donc recommencer ne double rien : un
- * jour déjà au carnet garde sa journée, une inscription déjà notée garde son
- * montant. C'est ce qui permet de reprendre une réservation coupée au milieu.
+ * ⚠ TOUT OU RIEN, ET RECOMMENCER NE DOUBLE RIEN. Une seule transaction : coupée
+ * au milieu, une réservation laissait un jour sur deux au carnet, sans sa dépense.
+ * Et chaque étape regarde avant d'écrire : une journée déjà au carnet AU MÊME
+ * CIRCUIT est gardée, une inscription déjà notée garde son montant. Un autre
+ * circuit le même jour est une autre journée : lui attacher la dépense de
+ * celle-ci fausserait les deux.
  *
  * ⚠ LA DÉPENSE PORTE LE JOUR DU PAIEMENT, pas celui du roulage : la règle est
  * celle de `Depense.tsx`, tranchée le 26 août. Le total du plan, lui, la compte
  * dans la bonne saison, parce qu'il passe par la journée.
  */
-export const reserver = async (
-  db: PowerSyncDatabase, id: string,
-  r: { prixCentimes: number | null; paye: boolean }, jour: string,
-): Promise<{ journees: string[]; creees: number } | null> => {
+export const reserver = (
+  db: PowerSyncDatabase, id: string, r: Reservation, jour: string,
+): Promise<Reservee | null> => db.writeTransaction((tx) => reserverDans(tx, id, r, jour))
+
+type Reservation = { prixCentimes: number | null; paye: boolean }
+type Reservee = { journees: string[]; creees: number }
+
+const reserverDans = async (
+  db: Ecrivain, id: string, r: Reservation, jour: string,
+): Promise<Reservee | null> => {
   const d = await lireDate(db, id)
   if (!d) return null
 
   const jours = joursDe(d.date, d.jours)
-  const existantes = await db.getAll<{ id: string; date: string }>(
-    `SELECT id, date_jour AS date FROM roulage ${TOUTES_JOURNEES}
-      WHERE date_jour >= ? AND date_jour <= ? ORDER BY date_jour, id`, [jours[0], jours[jours.length - 1]])
+  const existantes = (await db.getAll<{ id: string; date: string; circuit: string | null }>(
+    `SELECT id, date_jour AS date, circuit_nom AS circuit FROM roulage ${TOUTES_JOURNEES}
+      WHERE date_jour >= ? AND date_jour <= ? ORDER BY date_jour, id`, [jours[0], jours[jours.length - 1]]))
+    .filter((x) => aplati(x.circuit ?? '') === aplati(d.circuit))
 
   const journees: string[] = []
   let creees = 0
@@ -267,28 +287,57 @@ export const reserver = async (
  *
  * Sans ça, déplacer un roulage du 17 au 24 laisserait sa date réservée au 17,
  * avec son prix : la saison compterait la journée deux fois. La date suivie est
- * celle que `reunir` aurait appariée — même jour, puis même circuit.
+ * celle que `reunir` aurait appariée — même circuit, puis la plus engagée.
+ *
+ * ⚠ UN WEEK-END NE SE DÉPLACE PAS D'UN BLOC. Corriger le seul dimanche emmenait
+ * les deux jours, et le samedi resté seul avec sa dépense se comptait en plus :
+ * 540 € au lieu de 270. Tant qu'une journée du week-end n'a pas bougé, LA DATE
+ * RESTE AVEC L'ARGENT : elle suit celle qui porte l'inscription, et rend le jour
+ * de l'autre.
+ *
+ * Elle s'appelle APRÈS `modifierRoulage`, dans la même transaction : entre les
+ * deux, la saison est fausse.
  */
 export const suivreLaJournee = async (
-  db: PowerSyncDatabase,
+  db: Ecrivain,
   avant: { date: string; circuit: string }, apres: { date: string; circuit: string },
 ): Promise<void> => {
-  if (avant.date === apres.date && aplati(avant.circuit) === aplati(apres.circuit)) return
+  const ici = (circuit: string | null) => aplati(circuit ?? '') === aplati(avant.circuit)
+  if (avant.date === apres.date && ici(apres.circuit)) return
+  const engagee = (a: DatePlan, b: DatePlan) =>
+    ETATS.indexOf(b.etat) - ETATS.indexOf(a.etat) || a.id.localeCompare(b.id)
   const candidates = (await db.getAll<Ligne>(
-    `SELECT * FROM ${TABLE} WHERE date_jour >= ? AND date_jour <= ? ORDER BY id`,
+    `SELECT * FROM ${TABLE} WHERE date_jour >= ? AND date_jour <= ?`,
     [ajouterJours(avant.date, 1 - JOURS_MAX), avant.date])).map(lue)
-    .filter((d) => joursDe(d.date, d.jours).includes(avant.date))
-  const sienne = candidates.find((d) => aplati(d.circuit) === aplati(avant.circuit))
-    ?? candidates.find((d) => d.etat === 'reservee')
+    .filter((d) => joursDe(d.date, d.jours).includes(avant.date)).sort(engagee)
+  const sienne = candidates.find((d) => ici(d.circuit)) ?? candidates.find((d) => d.etat === 'reservee')
   if (!sienne) return
-  const ecart = Math.round(
-    (Date.parse(apres.date + 'T12:00:00Z') - Date.parse(avant.date + 'T12:00:00Z')) / 86_400_000)
+
+  const jours = joursDe(sienne.date, sienne.jours)
   // Encore dans les jours de cette date : rien à déplacer, on corrige le lieu.
-  const dedans = joursDe(sienne.date, sienne.jours).includes(apres.date)
-  await changerDate(db, sienne.id, {
-    ...sienne, circuit: apres.circuit,
-    date: dedans ? sienne.date : ajouterJours(sienne.date, ecart),
-  })
+  if (jours.includes(apres.date)) return changerDate(db, sienne.id, { ...sienne, circuit: apres.circuit })
+
+  const payees = async (du: string, au: string) => (await db.getAll<{ circuit: string | null; paye: number }>(
+    `SELECT r.circuit_nom AS circuit,
+            (SELECT count(*) FROM depense d WHERE d.cible = 'roulage' AND d.roulage_id = r.id
+                AND d.poste = 'engagement') AS paye
+       FROM roulage r ${TOUTES_JOURNEES} WHERE r.date_jour >= ? AND r.date_jour <= ?`, [du, au]))
+  const restees = (await payees(jours[0], jours[jours.length - 1])).filter((x) => ici(x.circuit))
+
+  if (!restees.length) {
+    const ecart = Math.round(
+      (Date.parse(apres.date + 'T12:00:00Z') - Date.parse(avant.date + 'T12:00:00Z')) / 86_400_000)
+    return changerDate(db, sienne.id,
+      { ...sienne, circuit: apres.circuit, date: ajouterJours(sienne.date, ecart) })
+  }
+  const partie = (await payees(apres.date, apres.date))
+    .filter((x) => aplati(x.circuit ?? '') === aplati(apres.circuit))
+  if (partie.some((x) => x.paye) && !restees.some((x) => x.paye))
+    return changerDate(db, sienne.id, { ...sienne, circuit: apres.circuit, date: apres.date, jours: 1 })
+  // Un jour du MILIEU ne se rend pas : la date ne sait dire que des jours qui se suivent.
+  const rang = jours.indexOf(avant.date)
+  if (rang === 0) return changerDate(db, sienne.id, { ...sienne, date: jours[1], jours: sienne.jours - 1 })
+  if (rang === jours.length - 1) return changerDate(db, sienne.id, { ...sienne, jours: sienne.jours - 1 })
 }
 
 /**

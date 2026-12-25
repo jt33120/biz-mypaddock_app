@@ -98,6 +98,24 @@ console.log('\n── Un inconnu ouvre la page')
   dire('la page se rouvre sans réseau', await page.locator('.somme-totale').waitFor().then(() => true, () => false))
   await contexte.setOffline(false)
 
+  console.log('\n── Ses dates à elle ne s\'ajoutent à rien')
+  // La page retient ce qu'on y tape : rouvrir son propre lien comptait tout deux fois.
+  const onglet2 = await contexte.newPage()
+  await onglet2.goto(lien)
+  await onglet2.locator('.choix-dates li').first().waitFor()
+  dire('elle rouvre son propre lien : une date, pas deux',
+    await onglet2.locator('.choix-dates li').count() === 1 && /pour 2 journées/.test(await total(onglet2)), await total(onglet2))
+  await onglet2.close()
+  const onglet3 = await contexte.newPage()
+  await onglet3.goto(`${URL_BANC}/saison#${ecrireFragment({
+    genre: 'pilote', nom: 'Ana', annee: an, releveLe: jour(1, 2), site: null,
+    dates: [{ date: jour(5, 8), jours: 1, circuit: 'Albi', organisateur: null, prixCentimes: 14000, prixJusquau: null, prixEnsuiteCentimes: null, lien: null }],
+  })}`)
+  await onglet3.locator('.choix-dates li').first().waitFor()
+  dire('la saison d\'une autre ne porte pas ses dates à elle',
+    await onglet3.locator('.choix-dates li').count() === 1 && /pour 1 journée/.test(await total(onglet3)), await total(onglet3))
+  await onglet3.close()
+
   const ami = await visiteur()
   await ami.page.goto(lien)
   await ami.page.locator('.choix-dates li').waitFor()
@@ -125,6 +143,7 @@ dire('il dit de qui, et de quand', t.includes(`Les journées ${an} de Club du ba
 dire('ses dates viennent avant le chiffre', t.indexOf('Lédenon') < t.indexOf('Ce qu’elle coûte'.toUpperCase()) || t.indexOf('Lédenon') < t.indexOf('2 550 €'))
 dire('rien n\'est coché d\'office', await page.locator('[role=checkbox][aria-checked=true]').count() === 0)
 dire('réserver mène chez lui', await page.getByRole('link', { name: /Réserver Nogaro/ }).getAttribute('href') === 'https://exemple.fr/nogaro')
+dire('et le site où l\'on part est écrit', (await page.getByRole('link', { name: /Réserver Nogaro/ }).innerText()).trim() === 'Réserver sur exemple.fr')
 await page.getByRole('checkbox', { name: /Nogaro/ }).click()
 await page.getByRole('checkbox', { name: /Lédenon/ }).click()
 dire('le total suit les cases', (await total(page)) === '2 534 € pour 6 journées', await total(page))

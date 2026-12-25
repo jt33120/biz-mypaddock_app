@@ -10,6 +10,7 @@
 //   node banc-rendu/paquet.mjs [dossier]
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { gzipSync } from 'node:zlib'
 
 const DOSSIER = process.argv[2] ?? 'dist'
@@ -76,6 +77,48 @@ if (existsSync(join(DOSSIER, 'saison.html'))) {
   verifier('   et ne charge rien d\'ailleurs', dehors.length === 0, dehors.join(', '))
   verifier('   ouvrir la page n\'installe pas l\'application',
     !/registerSW|manifest\.webmanifest/.test(html) && !precache.includes('saison.html'))
+}
+
+// ── ④ LE RÉSEAU QUI COUPE AU MAUVAIS MOMENT, sur la page publique. Une version neuve
+//    dont le code n'arrive pas laissait un écran vide, la copie complète juste à côté.
+//    Le vrai fichier, sur un faux casier : une coupure ne se commande pas à un réseau.
+if (existsSync(join(DOSSIER, 'saison-sw.js'))) {
+  const NEUVE = '<script src="/assets/neuf.js"></script>neuve'
+  const rendre = async ({ copie = 'copie', reseau, plein, casse }, chemin = '/saison') => {
+    const range = new Map(copie ? [['/saison', copie]] : [])
+    const cle = (r) => typeof r === 'string' ? r : new URL(r.url).pathname
+    const fetch = async (r) => new Response(await reseau(cle(r)))
+    const casier = {
+      match: async (r) => range.has(cle(r)) ? new Response(range.get(cle(r))) : undefined,
+      addAll: async (l) => {
+        if (plein && l.length) throw new DOMException('plein', 'QuotaExceededError')
+        for (const f of l) range.set(f, await (await fetch(f)).text())
+      },
+      put: async (f, r) => { range.set(cle(f), await r.text()) },
+      keys: async () => [...range.keys()].map((k) => ({ url: `https://banc.example${k}` })),
+      delete: async (r) => range.delete(cle(r)),
+    }
+    const ecoute = {}
+    runInNewContext(lire('saison-sw.js'), {
+      self: { location: { origin: 'https://banc.example' }, addEventListener: (n, f) => { ecoute[n] = f } },
+      caches: { open: async () => { if (casse) throw new Error('casier abîmé'); return casier }, match: casier.match },
+      fetch, URL, Response, setTimeout: (f) => setTimeout(f, 20),
+    })
+    let rendu
+    ecoute.fetch({
+      request: { method: 'GET', url: `https://banc.example${chemin}`, mode: chemin === '/saison' ? 'navigate' : 'no-cors' },
+      respondWith: (p) => { rendu = p }, waitUntil: () => {},
+    })
+    return (await rendu).text()
+  }
+  const tout = (c) => c === '/saison' ? NEUVE : 'code'
+  const coupe = (c) => { if (c !== '/saison') throw new TypeError('coupé'); return NEUVE }
+  verifier('④ la page neuve passe quand tout arrive', await rendre({ reseau: tout }) === NEUVE)
+  verifier('   coupée avant son code, c\'est la copie qui s\'ouvre', await rendre({ reseau: coupe }) === 'copie')
+  verifier('   un réseau qui ne répond jamais aussi', await rendre({ reseau: () => new Promise(() => {}) }) === 'copie')
+  verifier('   un téléphone plein n\'enferme pas dans la vieille page', await rendre({ reseau: tout, plein: true }) === NEUVE)
+  verifier('   sans copie, le réseau fait foi', await rendre({ copie: null, reseau: tout }) === NEUVE)
+  verifier('   un casier abîmé laisse passer le code', await rendre({ reseau: tout, casse: true }, '/assets/neuf.js') === 'code')
 }
 
 if (manques.length) {

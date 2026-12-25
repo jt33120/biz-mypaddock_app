@@ -101,6 +101,101 @@ export const essaisPlanEnBase = [
     egal((await lireDate(db, autre))?.date, '2027-05-08')
   }),
 
+  doit('24.4 — réserver un circuit ne touche pas la journée d\'un autre, le même jour', async () => {
+    const db = await vide()
+    const nogaro = await journee(db, 'Nogaro', '2027-04-10')
+    await creerDepense(db, {
+      cible: 'roulage', roulageId: nogaro, machineId: null, centimes: 13000, libelle: '', date: JOUR,
+      poste: 'engagement',
+    })
+    const id = await poserDate(db, saisie({ circuit: 'Pau-Arnos', prixCentimes: 15000 }))
+    egal((await reserver(db, id, { prixCentimes: 15000, paye: true }, JOUR))?.creees, 1)
+    const s = await lireSaison(db, 2027, JOUR)
+    egal(s.entrees.map((e) => `${e.circuit} ${e.inscriptionCentimes}`).sort(), ['Nogaro 13000', 'Pau-Arnos 15000'])
+  }),
+
+  doit('24.1 — une journée saisie sans prix n\'emprunte pas celui d\'un projet ailleurs', async () => {
+    const db = await vide()
+    await journee(db, 'Nogaro', '2027-04-10')
+    await poserDate(db, saisie({ circuit: 'Pau-Arnos', prixCentimes: 15000 }))
+    const s = await lireSaison(db, 2027, JOUR)
+    egal(s.entrees.map((e) => `${e.circuit} ${e.inscriptionCentimes} ${e.groupe}`).sort(),
+      ['Nogaro null acquise', 'Pau-Arnos 15000 etude'])
+  }),
+
+  doit('24.4 — un week-end corrigé un jour à la fois garde son prix et ses deux journées', async () => {
+    // Quel que soit le jour corrigé en premier, et que l'inscription soit payée ou non.
+    for (const paye of [true, false]) for (const ordre of [[0, 1], [1, 0]]) {
+      const db = await vide()
+      const id = await poserDate(db, saisie({ date: '2027-04-17', jours: 2, prixCentimes: 27000 }))
+      const { journees } = (await reserver(db, id, { prixCentimes: 27000, paye }, JOUR))!
+      for (const i of ordre) {
+        const avant = ['2027-04-17', '2027-04-18'][i], apres = ['2027-04-24', '2027-04-25'][i]
+        await db.writeTransaction(async (tx) => {
+          await modifierRoulage(tx, journees[i], {
+            circuit: 'Nogaro', date: apres, groupeNom: null, rang: null, total: null, machineId: null,
+          })
+          await suivreLaJournee(tx, { date: avant, circuit: 'Nogaro' }, { date: apres, circuit: 'Nogaro' })
+        })
+        const { totaux } = await lireSaison(db, 2027, JOUR)
+        egal([totaux.tout.totalCentimes, totaux.tout.journees], [27000, 2],
+          `payé ${paye}, jour ${i} déplacé (ordre ${ordre})`)
+      }
+    }
+  }),
+
+  doit('24.4 — deux dates le même jour au même circuit : c\'est la réservée qui suit', async () => {
+    const db = await vide()
+    await poserDate(db, saisie({ date: '2027-04-17', prixCentimes: 14500 }))
+    const prise = await poserDate(db, saisie({ date: '2027-04-17', prixCentimes: 13000 }))
+    const { journees } = (await reserver(db, prise, { prixCentimes: 13000, paye: true }, JOUR))!
+    await modifierRoulage(db, journees[0], {
+      circuit: 'Nogaro', date: '2027-04-24', groupeNom: null, rang: null, total: null, machineId: null,
+    })
+    await suivreLaJournee(db, { date: '2027-04-17', circuit: 'Nogaro' }, { date: '2027-04-24', circuit: 'Nogaro' })
+    egal((await lireDate(db, prise))?.date, '2027-04-24')
+    egal((await lireSaison(db, 2027, JOUR)).totaux.tout.totalCentimes, 27500)
+  }),
+
+  doit('24.4 — coupées au milieu, une réservation et une reprise n\'écrivent rien', async () => {
+    /** La même base, dont l'écriture lâche à la `n`-ième journée posée. */
+    const quiLache = (db: PowerSyncDatabase, n: number): PowerSyncDatabase => {
+      const lie = <T extends object>(o: T, k: string | symbol) => {
+        const v = Reflect.get(o, k, o)
+        return typeof v === 'function' ? v.bind(o) : v
+      }
+      return new Proxy(db, {
+        get: (o, k) => k !== 'writeTransaction' ? lie(o, k)
+          : (faire: (tx: object) => Promise<unknown>) => o.writeTransaction((tx) => faire(new Proxy(tx, {
+            get: (t, q) => q !== 'execute' ? lie(t, q) : (sql: string, v?: unknown[]) => {
+              if (/INSERT INTO roulage/.test(sql) && --n < 0) throw new Error('coupé')
+              return t.execute(sql, v)
+            },
+          }))),
+      })
+    }
+    const lache = async (f: () => Promise<unknown>) => { try { await f(); return false } catch { return true } }
+    const db = await vide()
+    const id = await poserDate(db, saisie({ date: '2027-04-17', jours: 2, etat: 'retenue', prixCentimes: 27000 }))
+    vrai(await lache(() => reserver(quiLache(db, 1), id, { prixCentimes: 27000, paye: true }, JOUR)), 'elle échoue')
+    egal([await compter(db, 'roulage'), await compter(db, 'depense'), (await lireDate(db, id))?.etat], [0, 0, 'retenue'])
+
+    const fichier = [saisie({ etat: 'reservee', prixCentimes: 13000 }),
+      saisie({ date: '2027-05-08', etat: 'reservee', prixCentimes: 13000 }), saisie({ date: '2027-06-05', prixCentimes: 14000 })]
+    vrai(await lache(() => garderDates(quiLache(db, 1), fichier, 'fichier', JOUR)), 'elle échoue')
+    egal([await compter(db, TABLE), await compter(db, 'roulage')], [1, 0], 'le second essai ne doublera rien')
+    await garderDates(db, fichier, 'fichier', JOUR)
+    egal([await compter(db, TABLE), await compter(db, 'roulage')], [4, 2])
+  }),
+
+  doit('24.4 — le jour même, l\'accueil montre la journée, pas la date du plan', async () => {
+    const db = await vide()
+    const id = await poserDate(db, saisie({ prixCentimes: 13000 }))
+    egal((await prochaineAuPlan(db, '2027-04-10'))?.id, id)
+    await reserver(db, id, { prixCentimes: 13000, paye: true }, JOUR)
+    egal(await prochaineAuPlan(db, '2027-04-10'), null)
+  }),
+
   doit('24.1 — retirer une date du plan laisse le carnet entier', async () => {
     const db = await vide()
     const id = await poserDate(db, saisie({ prixCentimes: 13000 }))
