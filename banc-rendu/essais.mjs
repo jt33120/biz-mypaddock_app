@@ -105,6 +105,9 @@ if (await lancer('npx', ['vite', 'build', '--outDir', PAQUET, '--logLevel', 'war
 }
 if (await lancer('node', ['banc-rendu/paquet.mjs', PAQUET])) rates.push('paquet')
 
+console.log('\n═══ prospection ═══')
+if (await lancer('node', ['--no-warnings', 'banc-rendu/prospection.mjs'])) rates.push('prospection')
+
 // Les essais de bout en bout attaquent le PAQUET CONSTRUIT, servi par `vite
 // preview` — pas les sources. C'est le seul moyen de voir un défaut que le
 // bundler introduit, et c'est déjà arrivé.
@@ -154,5 +157,5 @@ await Promise.all(Array.from({ length: ENSEMBLE }, async () => {
 descendreLeServeur()
 console.log(rates.length
   ? `\n✗ ${rates.length} en échec : ${rates.join(', ')}`
-  : `\n✓ ${BOUT_EN_BOUT.length + 3} essais verts`)
+  : `\n✓ ${BOUT_EN_BOUT.length + 4} essais verts`)
 process.exit(rates.length ? 1 : 0)

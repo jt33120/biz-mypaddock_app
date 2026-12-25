@@ -12,6 +12,8 @@
     "essais:unite": "node banc-rendu/unite.mjs",
     "types": "tsc -b",
     "design:tokens": "node scripts/build-design-tokens.mjs",
+    "prospection:lien": "node --no-warnings scripts/prospection/lien.mjs",
+    "prospection:verifier": "node --no-warnings scripts/prospection/verifier.mjs",
     "prebuild": "npm run design:tokens"
   },
   "dependencies": {
