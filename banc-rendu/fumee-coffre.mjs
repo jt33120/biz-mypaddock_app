@@ -65,6 +65,13 @@ const FAUX_JETON = [
   'signature-d-essai',
 ].join('.')
 
+// ⚠ RIEN DE CET ESSAI NE SORT DE LA MACHINE. Une fois la session ouverte,
+// l'application interroge aussi le solde de crédits ; laissée à elle-même, cette
+// lecture partait vraiment, avec un faux jeton. Le filet se pose EN PREMIER :
+// Playwright donne la main à la dernière règle posée, donc aux trois du dessous.
+await page.route('https://*.supabase.co/**', r => r.fulfill({
+  status: 200, contentType: 'application/json', body: '[]',
+}))
 await page.route('**/auth/v1/signup*', r => r.fulfill({
   status: 200, contentType: 'application/json',
   body: JSON.stringify({

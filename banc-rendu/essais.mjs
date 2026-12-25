@@ -2,11 +2,39 @@
 // d'abord, parce qu'ils tournent en quelques secondes et qu'un invariant cassé
 // rend inutile de dérouler dix parcours complets pour le découvrir.
 import { spawn } from 'node:child_process'
+import { availableParallelism } from 'node:os'
+import { poserLeNavigateur } from './navigateur.mjs'
 
-const lancer = (cmd, args) => new Promise((res) => {
-  const p = spawn(cmd, args, { stdio: 'inherit' })
+console.log(`  navigateur : ${poserLeNavigateur()}`)
+
+const lancer = (cmd, args, env = process.env) => new Promise((res) => {
+  const p = spawn(cmd, args, { stdio: 'inherit', env })
   p.on('exit', (code) => res(code ?? 1))
 })
+
+/**
+ * ⚠ LE BANC CONSTRUIT SON PROPRE PAQUET, AVEC SES PROPRES RÉGLAGES.
+ *
+ * Il éprouvait `dist/`, c'est-à-dire ce que la dernière construction avait
+ * laissé là. Sans adresse Supabase au moment de construire, l'écran du compte
+ * dit honnêtement « Sauvegarde non configurée » — et deux essais échouaient en
+ * réclamant un formulaire qui n'avait aucune raison d'être affiché.
+ *
+ * L'adresse porte un tiret, et aucun projet Supabase n'en porte : elle ne mène
+ * nulle part, donc aucun essai ne peut toucher la vraie base. Elle reste sous
+ * `supabase.co` parce que la politique de sécurité n'autorise que ce domaine —
+ * un `.invalid` était refusé par le navigateur avant même d'être intercepté.
+ */
+const PAQUET = 'dist-banc'
+const REGLAGES = {
+  ...process.env,
+  VITE_SUPABASE_URL: 'https://banc-sans-projet.supabase.co',
+  VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_banc',
+  VITE_POWERSYNC_URL: 'https://banc-sans-projet.powersync.journeyapps.com',
+  // La reprise de la moto et de la saison de l'essai sert de semence à treize
+  // scénarios. Elle n'existe dans aucun autre paquet (FR-79).
+  VITE_REPRISE_PERSO: 'oui',
+}
 
 /**
  * ⚠ LE BANC MONTE SON PROPRE SERVEUR.
@@ -37,7 +65,7 @@ const monterLeServeur = async () => {
     return true
   }
   console.log('  démarrage de vite preview sur 4173…')
-  serveur = spawn('npx', ['vite', 'preview', '--port', '4173', '--strictPort'],
+  serveur = spawn('npx', ['vite', 'preview', '--outDir', PAQUET, '--port', '4173', '--strictPort'],
     { stdio: 'ignore', detached: false })
   const debout = await attendreLeServeur('http://localhost:4173/')
   if (!debout) console.error('  ✗ le serveur n\'est pas monté — les essais vont tous échouer')
@@ -47,13 +75,25 @@ const descendreLeServeur = () => { if (serveur) serveur.kill() }
 process.on('exit', descendreLeServeur)
 process.on('SIGINT', () => { descendreLeServeur(); process.exit(130) })
 
+/* Un ou plusieurs noms en argument, et le banc ne joue que ceux-là :
+   `npm run essais -- fumee-plan fumee-saison-publique`.
+   `JOUR=2027-03-20 npm run essais` joue tout le banc ce jour-là. */
+const DEMANDES = process.argv.slice(2)
+
 const BOUT_EN_BOUT = [
-  'fumee', 'fumee-chargement', 'fumee-accueil', 'fumee-conseil', 'fumee-cout', 'fumee-instruments',
+  'fumee', 'fumee-hors-ligne', 'fumee-chargement', 'fumee-accueil', 'fumee-conseil', 'fumee-cout', 'fumee-instruments',
   'fumee-confirmation', 'fumee-journee', 'fumee-chute', 'fumee-video', 'fumee-tenue', 'fumee-preparation', 'fumee-a-venir', 'fumee-photo', 'fumee-coffre', 'fumee-recap', 'fumee-circuit', 'fumee-circuit-fiche', 'fumee-emport', 'fumee-portrait', 'fumee-atelier', 'fumee-budget', 'fumee-machine', 'fumee-legal', 'fumee-vide-saisonnier', 'fumee-courbe', 'fumee-usure', 'fumee-chantier', 'fumee-checklist', 'fumee-saison', 'fumee-analyse', 'fumee-cercle', 'fumee-destructif',
-]
+].filter((t) => !DEMANDES.length || DEMANDES.includes(t))
 
 console.log('\n═══ essais unitaires ═══')
 let rates = await lancer('node', ['banc-rendu/unite.mjs']) ? ['unitaires'] : []
+
+console.log('\n═══ paquet du banc ═══')
+if (await lancer('npx', ['vite', 'build', '--outDir', PAQUET, '--logLevel', 'warn'], REGLAGES)) {
+  console.error('\n✗ le paquet du banc ne se construit pas')
+  process.exit(1)
+}
+if (await lancer('node', ['banc-rendu/paquet.mjs', PAQUET])) rates.push('paquet')
 
 // Les essais de bout en bout attaquent le PAQUET CONSTRUIT, servi par `vite
 // preview` — pas les sources. C'est le seul moyen de voir un défaut que le
@@ -69,16 +109,40 @@ if (!await monterLeServeur()) {
   console.error('\n✗ aucun serveur sur 4173 : les essais de bout en bout n\'ont pas tourné.')
   process.exit(1)
 }
-for (const t of BOUT_EN_BOUT) {
-  console.log(`\n─── ${t}`)
+/**
+ * ⚠ LES ESSAIS TOURNENT À PLUSIEURS, ET C'EST SANS DANGER : chacun ouvre son
+ * navigateur, donc sa base. Rien n'est partagé que le serveur, qui ne retient
+ * rien. Un par un, le banc prenait un quart d'heure ; un banc qu'on n'attend pas
+ * est un banc qu'on lance.
+ *
+ * La sortie de chacun se garde et s'imprime D'UN BLOC à la fin : quatre essais
+ * qui parlent en même temps sont quatre essais qu'on ne lit pas.
+ * `ESSAIS_EN_PARALLELE=1` revient à l'ancien rythme.
+ */
+const ENSEMBLE = Math.max(1, Number(process.env.ESSAIS_EN_PARALLELE)
+  || Math.min(4, availableParallelism()))
+const jouer = (t) => new Promise((res) => {
   const args = t === 'fumee'
     ? [`banc-rendu/${t}.mjs`, 'http://localhost:4173', `/tmp/${t}.png`]
     : [`banc-rendu/${t}.mjs`, `/tmp/${t}.png`]
-  if (await lancer('node', args)) rates.push(t)
-}
+  // `autre-jour.mjs` ne fait rien sans `JOUR=AAAA-MM-JJ`.
+  const p = spawn('node', ['--import', './banc-rendu/autre-jour.mjs', ...args],
+    { stdio: ['ignore', 'pipe', 'pipe'] })
+  let dit = ''
+  p.stdout.on('data', (d) => { dit += d }); p.stderr.on('data', (d) => { dit += d })
+  p.on('exit', (code) => {
+    console.log(`\n─── ${t}\n${dit.trimEnd()}`)
+    if (code) rates.push(t)
+    res()
+  })
+})
+const file = [...BOUT_EN_BOUT]
+await Promise.all(Array.from({ length: ENSEMBLE }, async () => {
+  while (file.length) await jouer(file.shift())
+}))
 
 descendreLeServeur()
 console.log(rates.length
   ? `\n✗ ${rates.length} en échec : ${rates.join(', ')}`
-  : `\n✓ ${BOUT_EN_BOUT.length + 1} essais verts`)
+  : `\n✓ ${BOUT_EN_BOUT.length + 2} essais verts`)
 process.exit(rates.length ? 1 : 0)

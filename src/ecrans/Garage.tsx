@@ -20,6 +20,8 @@ import { Refaire } from './Refaire'
 import type { Categorie } from '../db/atelier'
 import { SPRITE_CBR83 } from '../assets/sprite-cbr83'
 import { aujourdhui } from '../db/vecu'
+import { ajouterJours } from '../plan/ecrit'
+import { REPRISE_PERSO } from '../product'
 import { useLocalPortrait } from '../visuals/local-portraits'
 import { estIllustrationImportee, importerIllustration } from '../visuals/import-illustration'
 import { choisirMotoDeChargement } from '../visuals/splash-cache'
@@ -239,9 +241,13 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
     }
     // Le prochain roulage n'a pas de chrono : il n'a pas encore eu lieu. C'est
     // lui qui prend la tête de l'accueil temporel.
+    //
+    // ⚠ SA DATE EST DEVANT, TOUJOURS. Elle était écrite « 2026-09-19 » : le 20,
+    // la semence n'avait plus de prochain roulage, et deux essais se sont mis à
+    // échouer sans qu'une ligne du produit ait changé.
     await creerRoulage(db, {
-      circuit: 'Pau-Arnos', date: '2026-09-19', groupeNom: null, rang: null, total: null,
-      machineId: m?.id ?? null,
+      circuit: 'Pau-Arnos', date: ajouterJours(aujourdhui(), 30), groupeNom: null, rang: null,
+      total: null, machineId: m?.id ?? null,
     })
     await charger(); onEcrit()
   }
@@ -264,9 +270,9 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
             passe adverse sur le parcours d'un premier utilisateur. */}
         <Declarer onValider={async (m) => { await creerMachine(db, { ...m, sprite: null })
           await charger(); onEcrit() }} />
-        <button className="lien" onClick={() => void importerCbr()}>
+        {REPRISE_PERSO && <button className="lien" onClick={() => void importerCbr()}>
           Reprendre la CBR 83 de l'essai
-        </button>
+        </button>}
 
         {/* ⚠ LE BUDGET ET L'ÉQUIPEMENT EXISTENT SANS MACHINE, et les enfermer
             dans la branche « au moins une moto » était une erreur de rangement
@@ -644,11 +650,11 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
           ne change pas de combinaison. */}
       <Equipement db={db} onEcrit={onEcrit} appele={versEquipement} />
 
-      <div className="garage-import">
+      {REPRISE_PERSO && <div className="garage-import">
         <button className="lien" onClick={() => void importerSaison()}>
           Reprendre la saison 2026 · Pau-Arnos
         </button>
-      </div>
+      </div>}
     </section>
   )
 }

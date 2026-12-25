@@ -83,15 +83,25 @@ export default defineConfig(({ mode, command }) => {
       },
       VitePWA({
         registerType: 'autoUpdate',
-        // Rien ne se charge depuis un CDN au paddock : tout est précaché.
-        // `wasm` est OBLIGATOIRE ici — sans lui, la première ouverture hors
-        // réseau après installation échoue au chargement du moteur SQLite, et
-        // on conclurait à tort que PowerSync ne tient pas hors ligne.
-        // La limite Workbox par défaut est de 2 Mio ; wa-sqlite-async.wasm
-        // pèse 2,18 Mo et serait silencieusement écarté.
+        // Rien ne se charge depuis un CDN au paddock : ce que le produit utilise
+        // est précaché. `wasm` est OBLIGATOIRE ici — sans lui, la première
+        // ouverture hors réseau après installation échoue au chargement du
+        // moteur SQLite, et on conclurait à tort que PowerSync ne tient pas hors
+        // ligne.
+        //
+        // ⚠ UN MOTEUR, PAS QUATRE. Le SDK en livre quatre ; `OPFSCoopSyncVFS` sans
+        // chiffrement ne charge que `wa-sqlite` et n'a aucun repli vers les
+        // autres (lu dans `wa-sqlite/vfs.js`, vérifié hors réseau par le banc).
+        // Les trois autres pesaient 6,1 Mo d'installation pour rien. Changer de
+        // VFS dans `src/db/` oblige à revenir ici : `banc-rendu/paquet.mjs` et
+        // `fumee-hors-ligne` rougissent si on l'oublie.
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wasm}'],
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          globIgnores: [
+            '**/mc-wa-sqlite*', '**/wa-sqlite-async*', '**/IDBBatchAtomicVFS*',
+            '**/AccessHandlePoolVFS*', '**/MemoryVFS*', '**/OPFSWriteAheadVFS*',
+          ],
+          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         },
         manifest: {
           name,

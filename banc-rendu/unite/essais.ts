@@ -175,18 +175,8 @@ import {
 import VERCELIGNORE from '../../.vercelignore?raw'
 import GITIGNORE from '../../.gitignore?raw'
 
-type Resultat = { titre: string; ok: boolean; detail: string }
-const resultats: Resultat[] = []
-
-const doit = (titre: string, fn: () => void | Promise<void>) => async () => {
-  try { await fn(); resultats.push({ titre, ok: true, detail: '' }) }
-  catch (e) { resultats.push({ titre, ok: false, detail: (e as Error).message }) }
-}
-const egal = (obtenu: unknown, attendu: unknown, quoi = '') => {
-  const a = JSON.stringify(obtenu), b = JSON.stringify(attendu)
-  if (a !== b) throw new Error(`${quoi}${quoi ? ' : ' : ''}obtenu ${a}, attendu ${b}`)
-}
-const vrai = (c: boolean, quoi: string) => { if (!c) throw new Error(quoi) }
+import { doit, egal, resultats, vrai } from './outils'
+import { essaisSaison } from './essais-saison'
 
 /**
  * ─── LIRE LES BOUTONS D'UN ÉCRAN, ET RIEN QUE LES BOUTONS ──────────────────
@@ -370,6 +360,7 @@ const OCTETS_ESSAI = [0x4d, 0x79, 0x50, 0x00, 0xff, 0x2a]
 const blobDEssai = () => new Blob([new Uint8Array(OCTETS_ESSAI)], { type: 'image/webp' })
 
 const essais = [
+  ...essaisSaison,
 
   /* ─── L'ARGENT — jamais un flottant sur de la monnaie ─────────────────── */
   doit("l'argent se lit en centimes entiers, virgule ou point", () => {
@@ -4550,6 +4541,17 @@ const essais = [
 
   /* ═══ LE BANC ET LE TÉLÉVERSEMENT — deux défauts qu'aucun écran ne montre ══ */
 
+  doit('28.3 — deux migrations ne portent jamais le même numéro', () => {
+    /* ⚠ SUPABASE RETIENT LE NUMÉRO, PAS LE NOM. Deux fichiers du même numéro, et
+       la seconde passe pour déjà appliquée : elle ne tourne jamais, sans un mot.
+       C'est arrivé le 26 août. Ces deux-là sont en base, donc on ne les renomme
+       plus — mais la porte se ferme derrière elles. */
+    const numeros = Object.keys(MIGRATIONS).map((f) => f.split('/').pop()!.split('_')[0])
+    vrai(numeros.length > 30, `seulement ${numeros.length} migrations lues : le témoin est muet`)
+    egal([...new Set(numeros.filter((n, i) => numeros.indexOf(n) !== i))], ['20260826000001'],
+      'numéros portés deux fois')
+  }),
+
   doit('le banc entier démarre ailleurs que sur le poste de Julian', () => {
     /* ⚠ CE DÉFAUT NE FAIT ROUGIR PERSONNE, IL EMPÊCHE DE DÉMARRER. Trente
        fumées clouaient `/Applications/Google Chrome.app/…` : sur le poste de
@@ -4575,6 +4577,16 @@ const essais = [
        factorisation raisonnable de ces trente lignes identiques. */
     const empruntee = (src: string) =>
       /import \{[^}]*\bCHROME\b[^}]*\} from '\.\/photo-essai\.mjs'/.test(src)
+      || /import \{ poserLeNavigateur \} from '\.\/navigateur\.mjs'/.test(src)
+    /* Troisième forme, et désormais la seule qui cherche : `navigateur.mjs` pose
+       `CHROME` pour les deux lanceurs. Il porte donc à lui seul les deux clauses
+       — la variable prime, et le poste de travail reste le premier essayé. */
+    const chercheur = BANC['../navigateur.mjs'] ?? ''
+    vrai(/if \(process\.env\.CHROME\) return process\.env\.CHROME/.test(chercheur),
+      'navigateur.mjs ne laisse plus CHROME primer')
+    vrai(chercheur.indexOf(DEFAUT) > 0
+      && chercheur.indexOf(DEFAUT) < chercheur.indexOf('/opt/pw-browsers'),
+      'navigateur.mjs ne cherche plus d\'abord le Chrome du poste de travail')
     // `unite` et `photo-essai` ne sont pas dans la liste — ils sont lancés à
     // part par le même script — et ils ouvrent Chrome comme les autres.
     for (const nom of [...noms, 'unite', 'photo-essai']) {

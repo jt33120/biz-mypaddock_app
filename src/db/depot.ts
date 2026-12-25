@@ -2,6 +2,7 @@ import type { PowerSyncDatabase } from '@powersync/web'
 import { nouvelId } from './ids'
 import { marquerSaisie } from './mesures'
 import { CIRCUITS_EMBARQUES } from './corpus'
+import { aplati } from '../plan/ecrit'
 import { supprimerPhotosEnAttente } from './photos'
 import { supprimerVideosEnAttente } from './video'
 import { A_EU_LIEU, aujourdhui, TOUTES_JOURNEES } from './vecu'
@@ -210,16 +211,10 @@ export const bilanMachine = async (
   }
 }
 
-/** Comparaison de saisie : sans accent, sans casse, ET SANS SÉPARATEUR.
- *
- *  Le repli des traits d'union n'est pas une coquetterie — il a été trouvé par
- *  l'essai. « pau arnos » tapé un soir ne trouvait pas « Pau-Arnos », et pire :
- *  le bilan du lendemain annonçait « premier chrono sur ce circuit » alors que
- *  le pilote y roulait pour la deuxième fois. Deux noms qui ne diffèrent que par
- *  leur ponctuation désignent le même circuit ; il n'existe aucun contre-exemple. */
-export const aplati = (s: string) =>
-  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ').trim()
+/* Les helpers d'écriture vivent dans `src/plan/ecrit.ts` : la page publique s'en
+   sert aussi, et elle n'a pas le droit d'importer la couche des données (AD-25).
+   Ils se réexportent d'ici, donc aucun écran n'a changé d'adresse. */
+export { aplati, enCentimes, formaterEuros } from '../plan/ecrit'
 
 /** Le circuit est stocké EN CLAIR, dans `circuit_nom`. La récolte viendra poser
  *  `circuit_id` par-dessus ; elle n'est pas au noyau. Écrire le nom dans la
@@ -628,25 +623,6 @@ export const creerDepense = async (
   )
   await marquerSaisie(db)
   return id
-}
-
-/** « 245,50 » comme « 245.5 » comme « 245 » → 24550. Rien d'autre ne passe —
- *  et surtout pas un flottant : 0,1 + 0,2 ne fait pas 0,3, et une saison entière
- *  d'additions finit par le montrer. */
-export const enCentimes = (saisie: string): number | null => {
-  const t = saisie.trim().replace(',', '.')
-  if (!/^\d{1,6}(\.\d{0,2})?$/.test(t)) return null
-  const [e, dec = ''] = t.split('.')
-  return Number(e) * 100 + Number(dec.padEnd(2, '0'))
-}
-
-/** Un montant rond s'écrit sans décimales, un montant à centimes en porte DEUX.
- *  « 180,5 € » n'est pas une somme d'argent, c'est un nombre — et sur une colonne
- *  de dépenses ça saute aux yeux. */
-export const formaterEuros = (centimes: number) => {
-  const d = centimes % 100 === 0 ? 0 : 2
-  return (centimes / 100).toLocaleString('fr-FR',
-    { minimumFractionDigits: d, maximumFractionDigits: d }) + ' €'
 }
 
 /** Ce qui a été DÉPENSÉ sur une saison — toutes cibles confondues, c'est le

@@ -16,6 +16,8 @@ supabase/.temp/
 # ── Construits ────────────────────────────────────────────────────────────
 node_modules/
 dist/
+# Le paquet que le banc construit pour lui, avec des adresses qui n'existent pas.
+dist-banc/
 .DS_Store
 .vercel
 .railway
