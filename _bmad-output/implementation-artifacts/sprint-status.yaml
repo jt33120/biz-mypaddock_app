@@ -1,0 +1,85 @@
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created, ready for development
+#   - in-progress: Developer actively working on implementation
+#   - review: Implementation complete, ready for review
+#   - done: Story completed
+
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when its first story starts (via build's sprint sync)
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates the next story after the previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; the status view surfaces open ones
+generated: 12-25-2026 09:45
+last_updated: 12-25-2026 11:00
+project: MyPaddock
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+development_status:
+  epic-24: backlog
+  24-1-le-cœur-de-calcul: backlog
+  24-2-le-plan-se-garde-derrière-une-porte: backlog
+  24-3-l-écran-du-plan: backlog
+  24-4-réservée-donc-au-carnet: backlog
+  24-5-le-plafond-de-l-année-que-je-regarde: backlog
+  epic-24-retrospective: optional
+
+  epic-25: backlog
+  25-1-un-chiffre-dès-l-ouverture: backlog
+  25-2-le-lien-de-saison: backlog
+  25-3-l-agenda: backlog
+  25-4-la-reprise-dans-le-carnet: backlog
+  epic-25-retrospective: optional
+
+  epic-26: backlog
+  26-1-l-accueil-dit-ce-que-fait-le-produit: backlog
+  26-2-les-données-du-fondateur-restent-chez-lui: backlog
+  26-3-une-journée-à-venir-ne-parle-que-de-l-avenir: backlog
+  26-4-des-dates-et-une-saison-lisibles: backlog
+  26-5-la-provenance-d-un-inscrit: backlog
+  epic-26-retrospective: optional
+
+  epic-27: backlog
+  27-1-la-compétence-et-ses-règles: backlog
+  27-2-le-contrôle-avant-relecture: backlog
+  27-3-la-fabrique-de-liens-d-organisateur: backlog
+  27-4-le-premier-lot-demande-julian: backlog
+  27-5-l-essai-nanocorp-demande-julian: backlog
+  epic-27-retrospective: optional
+
+  epic-28: backlog
+  28-1-le-banc-tourne-partout: backlog
+  28-2-le-banc-ne-périme-plus: backlog
+  28-3-un-seul-moteur-à-télécharger: backlog
+  28-4-des-numéros-de-migration-uniques: backlog
+  epic-28-retrospective: optional
+
+  epic-29: backlog
+  29-1-le-nom-public: backlog
+  29-2-le-domaine-le-courriel-les-mentions: backlog
+  29-3-la-page-devient-trouvable: backlog
+  epic-29-retrospective: optional
+
+  epic-30: backlog
+  30-1-les-journées-publiées-dans-le-plan: backlog
+  30-2-l-assistant-de-saison: backlog
+  epic-30-retrospective: optional
