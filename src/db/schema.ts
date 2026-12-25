@@ -1,4 +1,5 @@
 import { column, Schema, Table } from '@powersync/web'
+import { PLAN_SYNCHRONISE } from '../product'
 
 /**
  * Miroir local du schéma Postgres — récit 1.1.
@@ -537,7 +538,42 @@ const bareme = new Table({
   extrait_par_ia: column.integer,
 })
 
+// ─── LE PLAN DE SAISON — AD-22 ────────────────────────────────────────────
+//
+// Une date au plan n'est pas une journée : c'est un projet, avec son prix, le
+// jour où ce prix change et ce qu'il y a à côté. Elle ne devient un `roulage`
+// que lorsque le pilote dit l'avoir réservée.
+//
+// ⚠ DEUX TABLES, ET C'EST LA MÊME. `plan_journee_local` est TOUJOURS déclarée
+// et ne quitte jamais le téléphone. `plan_journee` n'entre au schéma que si le
+// serveur la connaît (`PLAN_SYNCHRONISE`, voir `product.ts`) : tant qu'il ne la
+// connaît pas, une seule ligne écrite dedans rendrait `PGRST205`, donc bloquerait
+// toute la file d'envoi — les chronos et les dépenses avec elle.
+const colonnesDuPlan = {
+  date_jour: column.text,
+  jours: column.integer,
+  circuit_nom: column.text,
+  organisateur_nom: column.text,
+  /** 'etude' | 'retenue' | 'reservee' — déclaré par le pilote (FR-64). */
+  etat: column.text,
+  /** Pour la date ENTIÈRE, tous jours compris. */
+  prix_centimes: column.integer,
+  /** Le dernier jour où ce prix vaut, compris. */
+  prix_jusquau: column.text,
+  prix_ensuite_centimes: column.integer,
+  /** Route, pneus, nuit, repas. */
+  a_cote_centimes: column.integer,
+  lien: column.text,
+  note: column.text,
+  /** D'où vient la ligne quand elle n'a pas été tapée : 'lien', 'fichier', 'agenda'. */
+  vient_de: column.text,
+}
+const plan_journee_local = new Table(colonnesDuPlan, { localOnly: true })
+const plan_journee = new Table(colonnesDuPlan)
+
 export const AppSchema = new Schema({
+  plan_journee_local,
+  ...(PLAN_SYNCHRONISE ? { plan_journee } : {}),
   machine,
   roulage,
   session,
@@ -591,3 +627,12 @@ export const REFERENTIEL: ReadonlySet<string> = new Set([
   'generation', 'coefficient_usure', 'regle_organisateur', 'conseil', 'cap',
   'circuit', 'virage', 'organisateur', 'roulage_publie', 'bareme',
 ])
+
+/**
+ * CE QUI NE QUITTE JAMAIS LE TÉLÉPHONE — ni envoyé, ni descendu.
+ *
+ * Une table d'ici n'est ni du référentiel ni une table à envoyer, mais elle
+ * porte des lignes DU PILOTE : elle figure donc dans l'emport et dans
+ * l'inventaire de ce qu'un effacement détruit.
+ */
+export const LOCALES: ReadonlySet<string> = new Set(['plan_journee_local'])

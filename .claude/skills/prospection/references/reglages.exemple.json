@@ -1,0 +1,9 @@
+{
+  "nom_public": "",
+  "domaine": "",
+  "expediteur": { "nom": "", "adresse": "" },
+  "plafond_du_jour": 5,
+  "delai_de_relance_jours": 10,
+  "releve_max_jours": 30,
+  "arret": { "messages": 40, "diffusions": 2 }
+}

@@ -3,7 +3,9 @@ import { nouvelId } from './ids'
 import { CONSEILS_EMBARQUES } from './corpus'
 import { marquerSaisie } from './mesures'
 import { aplati } from './depot'
+import { prochaineAuPlan } from './plan'
 import { TOUTES_JOURNEES } from './vecu'
+import type { DatePlan } from '../plan/calcul'
 
 /**
  * L'ACCUEIL TEMPOREL — récit 6.1.
@@ -32,6 +34,9 @@ export type Source =
   // pendant cinq mois est un produit qu'on cesse d'ouvrir.
   | { genre: 'anniversaire'; libelle: string; circuit: string; ans: number }
   | { genre: 'evenement'; libelle: string; jours: number | null; centimes: number | null }
+  /** La prochaine date du PLAN, quand rien n'est encore réservé (FR-78). C'est
+   *  elle qui referme l'hiver : on pose sa saison des mois avant de payer. */
+  | { genre: 'plan'; date: DatePlan; jours: number }
   | { genre: 'piece'; libelle: string; machine: string; n: number }
   | { genre: 'reparations'; n: number; machine: string }
   | { genre: 'vide' }
@@ -143,6 +148,13 @@ export const sourceAccueil = async (db: PowerSyncDatabase, jour: string): Promis
       jours: joursRoulage ?? 0,
       meilleurIci: await meilleurAuCircuit(db, aVenir[0].circuit_nom, aVenir[0].id),
     }
+  }
+  // Une date au plan est plus précise qu'une envie, mais la règle ne change
+  // pas : la plus proche l'emporte. Une envie sans date passe après elle.
+  const auPlan = aVenir[0] ? null : await prochaineAuPlan(db, jour)
+  if (auPlan) {
+    const jours = ecartJours(jour, auPlan.date)
+    if (joursEv === null || jours <= joursEv) return { genre: 'plan', date: auPlan, jours }
   }
   if (ev[0]) {
     return { genre: 'evenement', libelle: ev[0].libelle, jours: joursEv, centimes: ev[0].c }

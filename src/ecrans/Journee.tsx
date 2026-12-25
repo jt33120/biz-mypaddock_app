@@ -84,6 +84,12 @@ export function Journee({
   onRecap: () => void
 }) {
   const jours = ecartJours(aujourdhui(), r.date)
+  /** ⚠ LE JOUR DIT, TOUT EST LÀ ; AVANT, RIEN N'INTERROGE (FR-80). Un crash, un
+   *  chrono, un récapitulatif n'existent pas trois mois avant la journée — et
+   *  « As-tu chuté ? » sous une date d'avril lue en décembre est la seule
+   *  question d'un écran qui devrait n'en poser aucune. Ils reviennent le matin
+   *  même : le défaut de l'épique 17 était de les perdre AU PADDOCK. */
+  const leJourVenu = jours <= 0
 
   return (
     <section className="garage journee-page">
@@ -142,25 +148,27 @@ export function Journee({
           ce qu'on propose d'abord reste ce qui prépare. */}
       {photos}
 
-      {chutes}
+      {leJourVenu && chutes}
 
       {cout}
 
       {/* Le récapitulatif se compose de ce qui existe : sur une journée sans
           chrono il montre ses photos et ses gestes, et c'est un état juste. Il
           n'a pas à disparaître parce que la journée n'a pas de meilleur tour. */}
-      <button className="bouton secondaire" onClick={onRecap}>Voir le récapitulatif</button>
+      {leJourVenu && (
+        <button className="bouton secondaire" onClick={onRecap}>Voir le récapitulatif</button>
+      )}
 
       {/* FR-19 — l'interrupteur du cercle, roulage par roulage. Il se règle le
           jour même aussi bien que le soir : le retirer d'ici obligeait à
           attendre la première session pour pouvoir décider. */}
-      {visibilite}
+      {leJourVenu && visibilite}
 
       {/* ⚠ IL EST DISCRET, ET C'EST TOUTE LA DÉCISION. En bouton primaire
           pleine largeur, il redemanderait le chrono d'une journée qui n'a pas
           eu lieu — c'est exactement le défaut qu'on retire. En lien, il reste
           atteignable pour le pilote qui rentre du circuit le soir même. */}
-      <button className="lien" onClick={onSession}>Saisir une session</button>
+      {leJourVenu && <button className="lien" onClick={onSession}>Saisir une session</button>}
     </section>
   )
 }

@@ -58,6 +58,9 @@ export default defineConfig(({ mode, command }) => {
     // pré-empaqueter casserait leur résolution.
     optimizeDeps: { exclude: ['@powersync/web', '@journeyapps/wa-sqlite'] },
     worker: { format: 'es' },
+    // DEUX PAGES, UN DÉPÔT (AD-25) : l'application, et la page publique `/saison`
+    // qui n'emporte ni la base, ni le compte.
+    build: { rolldownOptions: { input: { index: 'index.html', saison: 'saison.html' } } },
     plugins: [
       react(),
       localNightPortraits(),
@@ -79,19 +82,36 @@ export default defineConfig(({ mode, command }) => {
       // laisserait le marqueur brut dans la page.
       {
         name: 'titre-depuis-la-constante',
-        transformIndexHtml: (html) => html.replace(/<title>.*?<\/title>/, `<title>${name}</title>`).replaceAll('__PRODUCT_NAME__', name),
+        transformIndexHtml: (html, { path }) => path.startsWith('/saison') ? html
+          : html.replace(/<title>.*?<\/title>/, `<title>${name}</title>`).replaceAll('__PRODUCT_NAME__', name),
       },
       VitePWA({
         registerType: 'autoUpdate',
-        // Rien ne se charge depuis un CDN au paddock : tout est précaché.
-        // `wasm` est OBLIGATOIRE ici — sans lui, la première ouverture hors
-        // réseau après installation échoue au chargement du moteur SQLite, et
-        // on conclurait à tort que PowerSync ne tient pas hors ligne.
-        // La limite Workbox par défaut est de 2 Mio ; wa-sqlite-async.wasm
-        // pèse 2,18 Mo et serait silencieusement écarté.
+        // Rien ne se charge depuis un CDN au paddock : ce que le produit utilise
+        // est précaché. `wasm` est OBLIGATOIRE ici — sans lui, la première
+        // ouverture hors réseau après installation échoue au chargement du
+        // moteur SQLite, et on conclurait à tort que PowerSync ne tient pas hors
+        // ligne.
+        //
+        // ⚠ UN MOTEUR, PAS QUATRE. Le SDK en livre quatre ; `OPFSCoopSyncVFS` sans
+        // chiffrement ne charge que `wa-sqlite` et n'a aucun repli vers les
+        // autres (lu dans `wa-sqlite/vfs.js`, vérifié hors réseau par le banc).
+        // Les trois autres pesaient 6,1 Mo d'installation pour rien. Changer de
+        // VFS dans `src/db/` oblige à revenir ici : `banc-rendu/paquet.mjs` et
+        // `fumee-hors-ligne` rougissent si on l'oublie.
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wasm}'],
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          globIgnores: [
+            '**/mc-wa-sqlite*', '**/wa-sqlite-async*', '**/IDBBatchAtomicVFS*',
+            '**/AccessHandlePoolVFS*', '**/MemoryVFS*', '**/OPFSWriteAheadVFS*',
+            // La page publique a son propre service worker, qui ne garde qu'elle.
+            'saison.html', 'saison-sw.js', 'assets/saison-*',
+          ],
+          // ⚠ SANS CETTE LIGNE, un téléphone où l'application est installée ouvrait
+          // l'ACCUEIL à la place du calendrier d'un organisateur : le service worker
+          // rend `index.html` à toute navigation qu'il ne connaît pas.
+          navigateFallbackDenylist: [/^\/saison(?:$|[/?#])/],
+          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         },
         manifest: {
           name,
@@ -111,6 +131,19 @@ export default defineConfig(({ mode, command }) => {
           ],
         },
       }),
+      // Le plugin d'installation pose sa balise dans toutes les pages. Sur `/saison`,
+      // il installerait trois mégaoctets chez quelqu'un venu lire un calendrier.
+      {
+        name: 'saison-sans-installation',
+        enforce: 'post',
+        transformIndexHtml: {
+          order: 'post',
+          handler: (html, { path }) => path.startsWith('/saison')
+            ? html.replace(/<link rel="manifest"[^>]*>/, '')
+              .replace(/<script[^>]*registerSW\.js[^>]*><\/script>/, '')
+            : html,
+        },
+      },
     ],
   }
 })

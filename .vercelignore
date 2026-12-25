@@ -32,6 +32,7 @@ _bmad-output/
 # Construits et jetables.
 node_modules/
 dist/
+dist-banc/
 
 # ⚠ L'en-tête, deuxième victime. Ces chemins ne sont ignorés QUE par
 # `.gitignore` : ils n'apparaissent donc ni dans `git status`, ni ici, et rien
@@ -53,3 +54,9 @@ graft/
 banc-rendu/.fixtures/
 banc-rendu/photos/
 banc-rendu/sorties/
+
+# La prospection : des adresses et des réponses (même motif que `.gitignore`).
+journal.csv
+opposition.txt
+reglages.json
+brouillons/

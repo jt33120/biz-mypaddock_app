@@ -101,7 +101,8 @@ console.log('③ avec budget :', avec)
 console.log('   dépensé ET plafond dans le MÊME bloc :',
   /180,50 €/.test(avec) && /sur 2 000 € posés pour l'année/.test(avec) ? 'oui' : 'NON — FR-21 VIOLÉE')
 console.log('   les deux chiffres portent leur période :',
-  /sur l'année 2026/.test(avec) && /posés pour l'année/.test(avec) ? 'oui' : 'NON')
+  avec.includes("sur l'année " + new Date().toLocaleDateString('fr-CA').slice(0, 4))
+    && /posés pour l'année/.test(avec) ? 'oui' : 'NON')
 console.log('   sous le plafond, la jauge ne porte aucun repère :',
   await page.$$eval('.jauge i', (n) => n.length) === 0 ? 'oui' : 'NON')
 

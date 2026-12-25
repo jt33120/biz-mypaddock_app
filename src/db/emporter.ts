@@ -2,6 +2,7 @@ import type { PowerSyncDatabase } from '@powersync/web'
 import { lireLocale, nomLocal, photoMachine, type Photo } from './photos'
 import { CAPS_EMBARQUES } from './corpus'
 import { ORDRE } from './sauvegarde'
+import { LOCALES } from './schema'
 
 /**
  * EMPORTER SA SAISON — NFR-6, FR-27.
@@ -46,8 +47,11 @@ export const FORMAT = 1
  * Une liste tenue à la main diverge à la table suivante. Celle-ci est donc
  * DÉRIVÉE de `ORDRE`, la liste d'envoi — même source, même vérité — et un essai
  * unitaire vérifie qu'elles ne se séparent pas.
+ *
+ * `LOCALES` s'y ajoute : ce qui ne quitte jamais le téléphone est justement ce
+ * que l'emport est seul à pouvoir sauver.
  */
-const TABLES = ORDRE
+const TABLES: readonly string[] = [...ORDRE, ...LOCALES]
 
 /** Une photo — ou une vidéo — dont le retrait est demandé n'est plus une donnée
  * à emporter. Le tombstone reste dans la base uniquement pour finir l'effacement

@@ -2,6 +2,10 @@ import type { PowerSyncDatabase } from '@powersync/web'
 import { nouvelId } from './ids'
 import { A_EU_LIEU, aujourdhui } from './vecu'
 
+/** Ce qu'il faut pour écrire : la base, ou une transaction déjà ouverte. Des
+ *  écritures qui n'ont de sens qu'ensemble reçoivent la même transaction. */
+export type Ecrivain = Pick<PowerSyncDatabase, 'execute' | 'getAll' | 'get'>
+
 /**
  * LES TROIS INSTRUMENTS DE BORD — récit 7.1.
  *
@@ -134,7 +138,7 @@ export const ouverture = async (db: PowerSyncDatabase) => {
  *  dépôt, jamais par un écran. Idempotent — la deuxième saisie ne compte pas
  *  deux fois — et sans effet si le pilote a refusé la mesure : il n'y a alors
  *  aucune ouverture à marquer, puisqu'aucune n'a été écrite. */
-export const marquerSaisie = async (db: PowerSyncDatabase) => {
+export const marquerSaisie = async (db: Ecrivain) => {
   if (!ouvertureCourante) return
   // Cette ligne mesure l'usage ; elle ne fait pas partie du fait métier qui
   // vient d'être écrit. Si SQLite refuse uniquement la sonde après un INSERT

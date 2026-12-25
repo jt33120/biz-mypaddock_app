@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { changerCompteDeChargement } from '../visuals/splash-cache'
+import { provenanceRetenue } from '../plan/provenance'
 
 /**
  * LE COMPTE — récit 1.2.
@@ -92,7 +93,12 @@ const SANS_SUPABASE = refus("Le compte n'est pas configuré dans cette version."
 
 export const sInscrire = async (email: string, motDePasse: string): Promise<Issue> => {
   if (!supabase) return SANS_SUPABASE
-  const { data, error } = await supabase.auth.signUp({ email, password: motDePasse })
+  // Le lien qui a amené la personne part avec son compte, et seulement là
+  // (AD-26). L'écran le lui dit avant qu'elle appuie.
+  const provenance = provenanceRetenue(localStorage)
+  const { data, error } = await supabase.auth.signUp({
+    email, password: motDePasse, ...(provenance ? { options: { data: { provenance } } } : {}),
+  })
   if (error) return refus(traduire(error.message))
   if (data.session) { retenir(data.session); return { etat: 'connecte' } }
   // Pas de session : le projet exige une confirmation d'adresse.

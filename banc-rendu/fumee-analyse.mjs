@@ -54,15 +54,16 @@ const onglet = (n) => page.click(`nav.barre .onglet:has-text("${n}")`)
 const onglets = () => page.$$eval('nav.barre .onglet', (n) => n.map((x) => x.textContent.trim()))
 
 /**
- * ⚠ LA SAISON EST CELLE DU PRODUIT, PAS CELLE DE L'HORLOGE. Les cinq roulages
- * que ce banc verse viennent de « Reprendre la saison 2026 · Pau-Arnos »
- * (`importerSaison`, src/ecrans/Garage.tsx) : leurs dates sont écrites dans le
- * produit, en 2026. La période retenue par l'analyse est la saison la plus
- * récente SAISIE — donc 2026, quel que soit le jour où ce banc tourne. Écrire
- * ici `new Date().getFullYear()` rendrait l'essai rouge le 1er janvier sur un
- * produit parfaitement juste, ce qui est pire qu'un essai absent.
+ * ⚠ DEUX ANNÉES, ET ELLES SE SÉPARENT LE 1er JANVIER. Les roulages que ce banc
+ * verse viennent de « Reprendre la saison 2026 · Pau-Arnos » : leurs dates sont
+ * écrites dans le produit, en 2026. Mais les dépenses et le geste d'atelier qu'il
+ * saisit portent la date DU JOUR, et l'analyse ouvre sur l'année la plus récente
+ * qui a de la matière, dépenses comprises. Ce fichier a longtemps écrit 2026 pour
+ * les deux, et rougissait donc dès janvier 2027 sur un produit juste (trouvé en
+ * jouant le banc à d'autres dates).
  */
-const SAISON = 2026
+const ROULEE = 2026
+const SAISON = new Date().getFullYear()
 
 /**
  * LA TABLE DES CROISEMENTS, RECOPIÉE — et c'est le seul endroit du banc où un mot
@@ -364,15 +365,17 @@ await parcourir([SAISON], 'MAINTENANCE')
    sujet passe au pluriel. C'est un accord de verbe, donc exactement le genre de
    détail qu'on lit juste en écrivant le code et faux à l'écran — « Ce que toutes
    tes saisons A COÛTÉ » a été vu, précisément comme ça. */
+// On revient d'abord au croisement neutre : le parcours finit sur le chrono, qui se
+// lit sur toute l'histoire et n'a donc pas de rangée des périodes.
+await puces('Domaine').nth(0).click()
+await attendreTitre(lecture([SAISON])['MAINTENANCE|Moto'])
 const periodes = (await puces('Période').allTextContents()).map(ranger)
 verifier('④bis la rangée des périodes arrive avec la deuxième saison',
-  periodes.join(' · ') === '2026 · 2025 · TOUTES', periodes.join(' · '))
+  periodes.join(' · ') === [...new Set([SAISON, ROULEE, 2025]), 'TOUTES'].join(' · '),
+  periodes.join(' · '))
 verifier('   et elle démarre sur la saison la plus récente',
   await puces('Période').nth(0).getAttribute('data-actif') === '1')
 
-// On repart du croisement neutre : c'est celui dont on connaît les deux phrases.
-await puces('Domaine').nth(0).click()
-await attendreTitre(lecture([SAISON])['MAINTENANCE|Moto'])
 await page.click('.analyse-choix .puces[aria-label="Période"] .puce:has-text("TOUTES")')
 verifier('   « TOUTES » réécrit la phrase, verbe accordé',
   await attendreTitre(lecture([])['MAINTENANCE|Moto']), await titreLu())
@@ -411,6 +414,16 @@ await page.waitForSelector('.lien:has-text("Ce que chaque moto t\'a coûté")', 
 await page.click('.lien:has-text("Ce que chaque moto t\'a coûté")')
 await arriveeSur('FINANCE', 'Moto', [])
 
+// UNE JOURNÉE D'AUJOURD'HUI. La porte suivante vit dans le bilan de la dernière
+// saison ROULÉE, et n'existe que si cette saison-là a coûté quelque chose. Or une
+// dépense appartient à l'année où elle est payée : dès janvier, tout l'argent saisi
+// plus haut est dans une année sans roulage.
+await onglet('ACCUEIL')
+await page.click('text=/Saisir (mon premier roulage|un roulage)/')
+await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
+await page.click('text=Continuer')
+await page.waitForSelector('.molettes', { timeout: 30_000 })
+
 // LA PORTE DU BILAN DE SAISON — FINANCE · POSTE.
 await onglet('ROULAGES')
 await page.waitForSelector('.saison', { timeout: 20_000 })
@@ -423,17 +436,17 @@ await arriveeSur('FINANCE', 'Poste', [SAISON])
 // LA PORTE DU BILAN D'UNE JOURNÉE — PERFORMANCE · CIRCUIT, sous la courbe. Elle
 // est la seule des trois qui change de DOMAINE ET d'axe d'un coup, et la seule
 // qui ouvre sur la forme chrono.
-await onglet('ROULAGES')
-await page.waitForSelector('.glissable', { timeout: 20_000 })
 // La PLUS ANCIENNE des cinq : c'est la seule dont on sache qu'elle est vécue
 // quel que soit le jour où ce banc tourne, donc la seule qui ouvre à coup sûr un
 // bilan et non un écran de préparation. La courbe qu'elle porte est celle du
 // CIRCUIT, pas de la journée : ses quatre points sont là dès la première.
+await onglet('ROULAGES')
+await page.waitForSelector('.glissable', { timeout: 20_000 })
 // « Passés » ne montre que les trois dernières journées : la plus ancienne est
 // sous le pli, et le lien qui l'ouvre COMPTE ce qu'il révèle (lot 3).
 const resteRoulages = page.locator('.groupe-roulages .lien:has-text("Voir les")')
 if (await resteRoulages.count()) await resteRoulages.first().click()
-await page.getByRole('button', { name: /Ouvrir .*2026-04-18/ }).click()
+await page.locator('[data-jour="2026-04-18"] .glissable').click()
 await page.waitForSelector('.courbe', { timeout: 30_000 })
 await page.click('.lien:has-text("Tes chronos, circuit par circuit")')
 await arriveeSur('PERFORMANCE', 'Circuit', [SAISON])

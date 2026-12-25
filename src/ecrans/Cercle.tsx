@@ -6,6 +6,8 @@ import {
 import { formaterChrono } from '../db/depot'
 import { TeteRepli } from './Repli'
 import type { Identite } from '../db/compte'
+import { aujourdhui } from '../db/vecu'
+import { anneeDe, jourLisible } from '../plan/ecrit'
 
 /**
  * LE CERCLE À L'ÉCRAN — FR-39.
@@ -108,7 +110,7 @@ export function Cercle({ identite, circuit }: {
               {panne ? <p className="mot-erreur">{panne}</p> : lignes.length ? lignes.map((l) => (
                 <div className="rang ligne-atelier" key={l.id}>
                   <span className="texte">{l.pseudo}</span>
-                  <span className="libelle faible">{l.date_jour}</span>
+                  <span className="libelle faible">{jourLisible(l.date_jour, anneeDe(aujourdhui()))}</span>
                   {/* FR-19 — un pilote invisible apparaît SANS son chrono, à sa
                       date, comme les autres. Jamais en creux, jamais en dernier. */}
                   <span className="chiffre hud-16 miami">

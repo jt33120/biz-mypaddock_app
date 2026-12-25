@@ -1,4 +1,6 @@
 import type { PowerSyncDatabase } from '@powersync/web'
+import { PLAN_SYNCHRONISE } from '../product'
+import { LOCALES } from './schema'
 import { supabase } from './supabase'
 
 /**
@@ -49,7 +51,10 @@ export type Resultat = { bilan: BilanEnvoi; refus: Refus[] }
 // qui part avant celle qu'elle référence est refusée en 23503, écartée
 // définitivement — quatre fois le même incident sur ce produit, et deux d'entre
 // eux découverts des jours plus tard.
-export const ORDRE = ['machine', 'equipement', 'roulage', 'session', 'tour', 'chute', 'depense', 'budget_saison', 'mesure', 'plan_si_alors', 'geste', 'intervention', 'photo', 'evenement_vise', 'horloge', 'checklist_ligne', 'document', 'video', 'chantier', 'chantier_etape', 'achat'] as const
+export const ORDRE = ['machine', 'equipement', 'roulage', 'session', 'tour', 'chute', 'depense', 'budget_saison', 'mesure', 'plan_si_alors', 'geste', 'intervention', 'photo', 'evenement_vise', 'horloge', 'checklist_ligne', 'document', 'video', 'chantier', 'chantier_etape', 'achat',
+  // ⚠ DERRIÈRE SA PORTE (AD-22). Tant que le serveur ne connaît pas la table,
+  // l'envoyer ferait échouer l'adoption entière sur son seul nom.
+  ...(PLAN_SYNCHRONISE ? ['plan_journee' as const] : [])] as const
 
 /**
  * CE QUE CHAQUE TABLE RÉFÉRENCE, parmi les tables du pilote — les clés
@@ -83,6 +88,9 @@ export const DEPENDANCES: Readonly<Record<string, readonly string[]>> = {
   chantier: ['machine'],
   chantier_etape: ['chantier', 'intervention', 'horloge'],
   achat: ['chantier', 'chantier_etape', 'machine', 'depense'],
+  // Aucune clé vers `roulage`, et c'est voulu (AD-21) : une date et sa journée
+  // se retrouvent par le JOUR. Retirer l'une ne doit pas emporter l'autre.
+  ...(PLAN_SYNCHRONISE ? { plan_journee: [] } : {}),
 }
 
 /**
@@ -141,6 +149,8 @@ export const NOM_TABLE: Readonly<Record<string, readonly [string, string]>> = {
   chantier: ['chantier', 'chantiers'],
   chantier_etape: ['étape de chantier', 'étapes de chantier'],
   achat: ['achat prévu', 'achats prévus'],
+  plan_journee: ['date au plan', 'dates au plan'],
+  plan_journee_local: ['date au plan', 'dates au plan'],
 }
 
 /** Le nom seul, accordé. Une table sans nom retombe sur le sien plutôt que de
@@ -162,10 +172,16 @@ export const direCombien = (table: string, n: number): string =>
 export const PORTE_PROPRIETAIRE: ReadonlySet<string> = new Set<string>(ORDRE)
 
 /** Ce qui est là, avant tout envoi. Sert à montrer au pilote ce que le compte
- *  va reprendre — un chiffre concret vaut mieux qu'une promesse. */
-export const etatLocal = async (db: PowerSyncDatabase): Promise<BilanEnvoi> => {
+ *  va reprendre — un chiffre concret vaut mieux qu'une promesse.
+ *
+ *  @param avecLeLocal compte aussi ce qui ne part jamais. L'EFFACEMENT le
+ *    demande, l'adoption surtout pas : l'un nomme tout ce qui va disparaître,
+ *    l'autre promettrait de mettre à l'abri des lignes qui restent ici. */
+export const etatLocal = async (
+  db: PowerSyncDatabase, avecLeLocal = false,
+): Promise<BilanEnvoi> => {
   const etat: BilanEnvoi = {}
-  for (const table of ORDRE) {
+  for (const table of avecLeLocal ? [...ORDRE, ...LOCALES] : ORDRE) {
     const r = await db.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`)
     if (r.n) etat[table] = r.n
   }

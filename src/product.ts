@@ -29,6 +29,29 @@ export const EDITEUR: string | null = import.meta.env.VITE_EDITEUR?.trim() || nu
 export const REGION = 'Paris (eu-west-3), Union européenne'
 
 /**
+ * LE PLAN DE SAISON SE SYNCHRONISE-T-IL ? (AD-22)
+ *
+ * Fermée par défaut, et c'est la porte la plus importante de la relance : tant
+ * que la table n'existe pas côté serveur, une seule ligne écrite dans une table
+ * synchronisée bloque la file d'envoi ENTIÈRE — les chronos et les dépenses
+ * avec elle. Fermé, le plan vit dans une table locale et l'écran le dit.
+ *
+ * On l'ouvre dans cet ordre, jamais un autre : migration, `powersync deploy`,
+ * puis `VITE_PLAN_SYNCHRONISE=oui`. Au premier démarrage, ce qui a été saisi
+ * avant déménage tout seul.
+ */
+export const PLAN_SYNCHRONISE = import.meta.env.VITE_PLAN_SYNCHRONISE === 'oui'
+
+/**
+ * LA MOTO ET LA SAISON DE L'ESSAI — jamais proposées à quelqu'un d'autre (FR-79).
+ *
+ * Deux liens du garage recréaient la CBR de Julian et sa saison 2026. Ils lui
+ * ont servi une fois ; à un inconnu, ils proposaient la moto d'un autre. Ils
+ * restent la semence du banc, qui se construit avec ce réglage.
+ */
+export const REPRISE_PERSO = import.meta.env.VITE_REPRISE_PERSO === 'oui'
+
+/**
  * QUEL EXEMPLAIRE DU PRODUIT EST-CE ?
  *
  * ⚠ CETTE CONSTANTE EXISTE À CAUSE D'UN DÉFAUT QUI SE DÉCLENCHAIT TOUT SEUL, sur

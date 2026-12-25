@@ -76,7 +76,9 @@ console.log('   la pièce prend la tête :', a2.includes('Au garage') && a2.incl
 await page.click('nav.barre .onglet:has-text("ROULAGES")')
 await page.click('text=Viser un événement')
 await page.fill('.champ[placeholder="Bol d\'Or"]', "Bol d'Or")
-await page.fill('.champ[type=date]', '2027-06-19')
+// Relative : une date écrite en dur finit par être passée, et l'événement visé avec.
+const dansQuatreMois = new Date(Date.now() + 120 * 864e5).toLocaleDateString('fr-CA')
+await page.fill('.champ[type=date]', dansQuatreMois)
 await page.fill('.champ[placeholder="600"]', '600')
 await page.click('text=Le viser')
 await page.waitForTimeout(800)

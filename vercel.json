@@ -6,6 +6,14 @@
       "destination": "/banc/index.html"
     },
     {
+      "source": "/saison",
+      "destination": "/saison.html"
+    },
+    {
+      "source": "/saison/",
+      "destination": "/saison.html"
+    },
+    {
       "source": "/((?!assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
@@ -42,6 +50,15 @@
         {
           "key": "Content-Type",
           "value": "application/wasm"
+        }
+      ]
+    },
+    {
+      "source": "/saison-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },

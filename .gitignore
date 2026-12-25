@@ -16,6 +16,8 @@ supabase/.temp/
 # ── Construits ────────────────────────────────────────────────────────────
 node_modules/
 dist/
+# Le paquet que le banc construit pour lui, avec des adresses qui n'existent pas.
+dist-banc/
 .DS_Store
 .vercel
 .railway
@@ -39,6 +41,13 @@ banc-rendu/sorties/
 # 2,3 Mo qui se regénèrent en trois secondes n'ont rien à faire dans l'histoire
 # du dépôt.
 banc-rendu/.fixtures/
+
+# Le dossier de prospection vit hors du dépôt, qui est public. Si une copie atterrit
+# ici, elle ne part pas : des adresses, des réponses, des refus.
+journal.csv
+opposition.txt
+reglages.json
+brouillons/
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/

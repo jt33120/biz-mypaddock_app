@@ -28,6 +28,7 @@
 // démarrage, qui est réel), une fois avec (l'état où la tentation existe).
 import { chromium } from 'playwright-core'
 import { ouvrirTousLesPlis } from './plis.mjs'
+import { enFrancais } from './dates.mjs'
 const nav = await chromium.launch({
   executablePath: process.env.CHROME
     ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -264,7 +265,7 @@ await page.click('.preparation .tache:has-text("L\'engagement")')
 await page.waitForSelector('section.depense', { timeout: 20_000 })
 const saisie = (await page.textContent('section.depense')).replace(/\s+/g, ' ')
 verifier('④ la journée visée est dite comme CIBLE, pas comme jour',
-  saisie.includes(dansQuaranteJours) && /pas le jour où tu l'as payée/.test(saisie),
+  saisie.includes(enFrancais(dansQuaranteJours)) && /pas le jour où tu l'as payée/.test(saisie),
   saisie.slice(0, 200))
 // ⚠ LE CŒUR DU RÉCIT : le champ jour arrive rempli à AUJOURD'HUI, jamais à la
 // date de la journée. C'est là que le défaut se voyait, avant même d'écrire.
@@ -418,9 +419,12 @@ verifier('   la confirmation part après avoir quitté l’accueil',
 // SAISI (le 15 janvier, corrigé à la main) survit jusqu'au mois où il tombe — et
 // c'est le mois qui est parti à l'analyse, pas la ligne de poste. Deux mois
 // saisis : la forme est encore une composition, donc chaque mois porte son nom.
+// Joué EN janvier, le banc n'a plus qu'un mois : les 42 € y sont, fondus dans le
+// total de la saison que l'annonce vient de relire.
 const verifie = await moisSelonLAnalyse()
+const attenduEnJanvier = new Date().getMonth() === 0 ? totalAnnonce.trim() : '42'
 verifier('   et elle Y EST — l\'annonce était vraie',
-  new RegExp(`janvier ${anneeEnCours}[^€]*42 €`).test(verifie),
+  new RegExp(`janvier ${anneeEnCours}[^€]*${attenduEnJanvier} €`).test(verifie.replace(/\s/g, ' ')),
   verifie.slice(verifie.indexOf(`janvier ${anneeEnCours}`),
     verifie.indexOf(`janvier ${anneeEnCours}`) + 220))
 

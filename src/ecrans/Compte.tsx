@@ -14,6 +14,7 @@ import { composer as composerEmport, formaterPoids, peser, type Poids } from '..
 import { effacerAuServeur, effacerLeTelephone } from '../db/effacer'
 import { envoiCloudActif, poserEnvoiCloud } from '../db/photos'
 import type { Adoption } from '../App'
+import { direLaProvenance, provenanceRetenue } from '../plan/provenance'
 
 /** Ce que dit l'écran pendant que l'application s'en occupe. Aucune de ces
  *  phrases ne demande quoi que ce soit au pilote : elles énoncent où en est un
@@ -157,6 +158,7 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
             <summary className="titre-section"><ShieldCheck size={19} aria-hidden="true" /> Données et confidentialité</summary>
             <EnvoiDesPhotos />
             <Mesures />
+            <DOuTuViens />
             <button type="button" className="lien" onClick={onLegal}>
               Lire les informations légales
             </button>
@@ -218,7 +220,7 @@ function Effacer({ db, onEngager }: {
   const [serveurEfface, setServeurEfface] = useState<number | null>(null)
   const [etat, setEtat] = useState<BilanEnvoi>({})
 
-  useEffect(() => { void etatLocal(db).then(setEtat).catch(() => {}) }, [db])
+  useEffect(() => { void etatLocal(db, true).then(setEtat).catch(() => {}) }, [db])
 
   const effacer = async () => {
     setOccupe(true); setSouci(null)
@@ -408,6 +410,23 @@ function Emporter({ db }: { db: PowerSyncDatabase }) {
   )
 }
 
+/** AD-26 — la marque du lien qui a amené la personne. Elle se lit ici, dans les
+ *  mots exacts où elle est rangée ; sans marque, il n'y a rien à dire. */
+function DOuTuViens() {
+  const [p] = useState(() => provenanceRetenue(localStorage))
+  if (!p) return null
+  return (
+    <div className="pile" data-provenance="1">
+      <p className="libelle">Le lien qui t'a amené ici</p>
+      <p className="texte">{direLaProvenance(p)}</p>
+      <p className="note">
+        Retenu une fois, sur ce téléphone. Il ne part qu'avec la création d'un compte, et
+        s'efface avec le reste.
+      </p>
+    </div>
+  )
+}
+
 /* ─── SANS COMPTE ────────────────────────────────────────────────────────── */
 
 function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }) {
@@ -418,6 +437,7 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [dejaLa, setDejaLa] = useState<BilanEnvoi>({})
+  const [provenance] = useState(() => provenanceRetenue(localStorage))
 
   useEffect(() => { void etatLocal(db).then(setDejaLa).catch(() => {}) }, [db])
 
@@ -515,6 +535,14 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
         Créer un compte fait partir ta saison vers un serveur en Europe.
         {' '}<button type="button" className="lien" onClick={onLegal}>Lire tes droits</button>.
       </p>
+      {/* AD-26 — ce qui part avec le compte se lit AVANT d'appuyer, au même
+          endroit que le reste, et mot pour mot tel qu'il part. */}
+      {provenance && (
+        <p className="note" data-provenance="1">
+          Tu es arrivé par un lien marqué « {direLaProvenance(provenance)} ». Cette marque partira
+          avec ton compte, et rien d'autre ne te suit.
+        </p>
+      )}
     </>
   )
 }

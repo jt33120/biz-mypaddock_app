@@ -44,6 +44,11 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
         Sans compte, <b>rien ne quitte ton téléphone</b>. Tout le carnet fonctionne ainsi, et
         c'est le mode normal, pas un mode dégradé.
       </p>
+      <p className="texte">
+        Un lien de saison, c'est toi qui l'envoies, et il porte ce qu'il montre : des jours, des
+        circuits, des tarifs publics, et ton prénom si tu l'as écrit. Ces dates sont dans
+        l'adresse elle-même, après le signe #, que les navigateurs n'envoient pas au serveur.
+      </p>
 
       <div className="bloc pile">
         <div className="libelle">ce qui part au serveur, avec un compte</div>
@@ -62,6 +67,12 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
             photos » sur une page de confidentialité laissait imaginer un cloud
             qui avale la pellicule, ce que le produit ne fait pas et ne peut
             techniquement pas faire. */}
+        <p className="note">
+          Si tu es arrivé par le lien d'un organisateur ou d'un club, la marque de ce lien —
+          deux mots, par exemple « club-moto · calendrier » — reste sur ton téléphone et part
+          avec la création du compte. Elle se lit dans l'écran compte. Sans compte, elle ne part
+          jamais.
+        </p>
         <p className="note">
           Ce qui part de tes photos est une COPIE RÉDUITE à 1600 pixels, entre 200 et
           400 Ko — jamais le fichier de ta pellicule, qui n'est ni lu en entier, ni copié,

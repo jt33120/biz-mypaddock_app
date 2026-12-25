@@ -37,7 +37,9 @@ export function TeteRepli({ titre, etat, chiffre, ouvert, onBasculer }: {
   onBasculer: () => void
 }) {
   return (
-    <button className="rang atelier-tete" onClick={onBasculer} aria-expanded={ouvert}>
+    // `type="button"` : posé dans un formulaire, un bouton sans type l'ENVOIE.
+    // Déplier « À côté » enregistrait la date à moitié remplie.
+    <button type="button" className="rang atelier-tete" onClick={onBasculer} aria-expanded={ouvert}>
       <span className="pile" style={{ gap: 1 }}>
         <span className="libelle">{titre}</span>
         {etat && <span className="sous-titre">{etat}</span>}

@@ -1,6 +1,8 @@
 import { formaterChrono, formaterEcart } from '../db/depot'
 import { POINTS_MINIMUM, type Courbe as Donnees } from '../db/courbe'
 import type { LigneAnalyse } from '../db/analyse'
+import { aujourdhui } from '../db/vecu'
+import { anneeDe, jourDuMois } from '../plan/ecrit'
 
 /**
  * LE TRACÉ — FR-20.
@@ -31,6 +33,8 @@ export function Courbe({ d }: { d: Donnees }) {
   // sans légende : on croit le dessin.
   const y = (v: number) => H - M - ((v - min) / etendue) * (H - 2 * M)
 
+  // Une courbe traverse les années : celle qui n'est pas en cours s'écrit.
+  const annee = anneeDe(aujourdhui())
   const trace = d.points.map((p, i) => `${x(i)},${y(p.ms)}`).join(' ')
 
   return (
@@ -58,9 +62,9 @@ export function Courbe({ d }: { d: Donnees }) {
       </svg>
 
       <div className="rang">
-        <span className="libelle faible">{d.points[0].date} · {formaterChrono(d.points[0].ms)}</span>
+        <span className="libelle faible">{jourDuMois(d.points[0].date, annee)} · {formaterChrono(d.points[0].ms)}</span>
         <span className="libelle faible">
-          {d.points[d.points.length - 1].date} · {formaterChrono(d.points[d.points.length - 1].ms)}
+          {jourDuMois(d.points[d.points.length - 1].date, annee)} · {formaterChrono(d.points[d.points.length - 1].ms)}
         </span>
       </div>
       <p className="note">Plus le tracé descend, plus le tour est rapide.</p>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Même règle que l'application : rien n'est référencé tant que le nom n'est
+         pas tranché (QO-1) et les textes légaux publiés (QO-11). -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0c0c0c" />
+    <!-- Ce qu'on lit quand le lien arrive dans une conversation. La saison elle-même
+         est après le # : aucun serveur ne la voit, pas même pour l'aperçu. -->
+    <meta name="description" content="Ce que coûte une saison sur circuit, date par date. Sans compte, sans rien installer." />
+    <meta property="og:title" content="Une saison moto sur circuit" />
+    <meta property="og:description" content="Les dates, les tarifs et ce que ça coûte vraiment. Sans compte, sans rien installer." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Une saison moto sur circuit</title>
+  </head>
+  <body>
+    <div id="saison"><noscript>Cette page calcule tout sur ton téléphone : elle a besoin de JavaScript.</noscript></div>
+    <script type="module" src="/src/saison/entree.tsx"></script>
+  </body>
+</html>

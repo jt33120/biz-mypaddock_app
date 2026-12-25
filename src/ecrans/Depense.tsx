@@ -5,6 +5,7 @@ import {
 } from '../db/depot'
 import { EXEMPLE_POSTE, jourDansLAnnee, NOM_POSTE, POSTES, type Poste } from '../db/budget'
 import { aujourdhui } from '../db/vecu'
+import { anneeDe, jourComplet } from '../plan/ecrit'
 import { ecrireDepenseUneFois, type VerrouEcritureDepense } from './ecriture-depense'
 
 /**
@@ -225,7 +226,7 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
             à l'écran ne permettait de s'en apercevoir. */}
         {cible === 'roulage' && dateRoulage && (
           <p className="note">
-            Rattachée à la journée du {dateRoulage}. C'est ce qu'elle vise, pas le jour
+            Rattachée à la journée du {jourComplet(dateRoulage, anneeDe(aujourdhui()))}. C'est ce qu'elle vise, pas le jour
             où tu l'as payée — celui-là se saisit plus bas.
           </p>
         )}

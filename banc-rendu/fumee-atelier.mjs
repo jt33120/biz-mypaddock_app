@@ -113,7 +113,7 @@ verifier('   la facture se distingue à l\'œil',
 await page.click('.geste-atelier .bouton:has-text("aujourd")')
 await page.waitForTimeout(800)
 const apres = await texte('.poste-page')
-verifier('⑥ posé d\'un tap, et daté', /Chaîne et couronne.{0,40}\d{4}-\d{2}-\d{2}/.test(apres))
+verifier('⑥ posé d\'un tap, et daté', /Chaîne et couronne.{0,40}(lun|mar|mer|jeu|ven|sam|dim)\. \d/.test(apres))
 verifier('   la dépense l\'a suivi', apres.includes('145,90'))
 
 // ⚠ CES DEUX VÉRIFICATIONS SE LISENT SUR LE BANDEAU, PAS SUR LA PAGE ENTIÈRE.

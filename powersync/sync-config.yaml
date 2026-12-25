@@ -51,6 +51,10 @@ streams:
       - SELECT * FROM chantier       WHERE pilote_id = auth.user_id()
       - SELECT * FROM chantier_etape WHERE pilote_id = auth.user_id()
       - SELECT * FROM achat          WHERE pilote_id = auth.user_id()
+      # LE PLAN DE SAISON. ⚠ La table doit EXISTER avant ce déploiement :
+      # migration 20261225000001 d'abord, ceci ensuite, la variable
+      # `VITE_PLAN_SYNCHRONISE` en dernier (AD-22).
+      - SELECT * FROM plan_journee   WHERE pilote_id = auth.user_id()
 
   # ─── Le référentiel — lu par tous, écrit par personne (AD-12) ───────────
   # Le BARÈME CONSTRUCTEUR EST VOLONTAIREMENT ABSENT. Un flux global le ferait

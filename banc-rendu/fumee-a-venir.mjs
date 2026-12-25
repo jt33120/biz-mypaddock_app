@@ -165,19 +165,28 @@ verifier('   aucun compteur de progression',
 // CI-DESSUS. Il y figurait, et c'était une erreur de conception recopiée dans
 // le banc : un récapitulatif se compose de ce qui existe, et une journée sans
 // chrono a ses photos et ses gestes à montrer.
-verifier('④ « Saisir une session » reste atteignable',
-  await page.isVisible('.journee-page .lien:has-text("Saisir une session")'))
-for (const [quoi, ou] of [
+//
+// ⚠ ET QUATRE D'ENTRE ELLES ATTENDENT LE JOUR DIT — FR-80, 25 décembre 2026.
+// « As-tu chuté ? » dix-huit jours avant la journée est une question absurde, et
+// un inconnu qui découvre le produit en décembre n'y lit que ça. Le défaut que
+// l'épique 17 a corrigé, lui, était de les perdre AU PADDOCK : la section ⑧, tout
+// en bas, rejoue donc la même liste sur une journée datée d'AUJOURD'HUI.
+const DE_TOUT_TEMPS = [
   ['les photos', '.journee-page .grille-album, .journee-page label.bouton:has-text("Ajouter des photos")'],
   ['« Déclarer un geste »', '.journee-page .lien:has-text("Déclarer un geste")'],
-  ['« Documenter un crash »', '.journee-page .lien:has-text("Documenter un crash")'],
   ['ce que la journée a coûté', '.journee-page .libelle:has-text("Ce que la journée a coûté")'],
   ['« Ajouter une dépense »', '.journee-page :has-text("Ajouter une dépense")'],
+]
+const DU_JOUR_DIT = [
+  ['« Saisir une session »', '.journee-page .lien:has-text("Saisir une session")'],
+  ['« Documenter un crash »', '.journee-page .lien:has-text("Documenter un crash")'],
   ['« Voir le récapitulatif »', '.journee-page .bouton:has-text("Voir le récapitulatif")'],
   ['l\'interrupteur de visibilité', '.journee-page .lien:has-text("ton chrono de ce jour")'],
-]) {
-  verifier(`   ${quoi} · la porte est ouverte`, await page.isVisible(ou))
-}
+]
+for (const [quoi, ou] of DE_TOUT_TEMPS)
+  verifier(`④ ${quoi} · la porte est ouverte`, await page.isVisible(ou))
+for (const [quoi, ou] of DU_JOUR_DIT)
+  verifier(`   ${quoi} · n'interroge pas avant le jour`, !await page.isVisible(ou))
 
 // ── ④bis DEUX OBJECTIFS ET DEUX COCHES RESTENT DEUX ÉCRITURES ─────────────
 verifier('④bis le titre est Objectif',
@@ -226,7 +235,7 @@ await page.waitForFunction(() => {
 await page.reload({ waitUntil: 'networkidle' })
 await pret()
 await onglet('ROULAGES')
-await page.click(`.groupe-roulages .bloc:has-text("${jour(18)}") >> nth=0`)
+await page.click(`.ligne-glissante[data-jour="${jour(18)}"] .glissable >> nth=0`)
 await page.waitForSelector('.journee-page', { timeout: 20_000 })
 /* ⚠ LE CADRE ARRIVE AVANT SES DONNÉES — corrigé le 3 septembre 2026, après une
    demi-douzaine de rouges dans cette seule zone. `.journee-page` existe dès que
@@ -261,7 +270,7 @@ await page.waitForFunction(() => {
 await page.reload({ waitUntil: 'networkidle' })
 await pret()
 await onglet('ROULAGES')
-await page.click(`.groupe-roulages .bloc:has-text("${jour(18)}") >> nth=0`)
+await page.click(`.ligne-glissante[data-jour="${jour(18)}"] .glissable >> nth=0`)
 await page.waitForSelector('.journee-page', { timeout: 20_000 })
 // Même course qu'au-dessus : on attend que l'objectif RESTANT soit revenu de la
 // base avant de conclure que l'autre est bien parti. Sans ça, « les deux sont
@@ -292,14 +301,17 @@ await onglet('ROULAGES')
 await page.waitForSelector('.ligne-glissante', { timeout: 20_000 })
 const liste = await texte('.ecran')
 verifier('⑥ la journée à venir RESTE dans la liste — elle est saisie, elle compte',
-  liste.includes(jour(18)), liste.slice(0, 200))
+  await page.locator(`.ligne-glissante[data-jour="${jour(18)}"]`).count() >= 1, liste.slice(0, 200))
+// Une date se lit, elle ne se décode pas (FR-81) : plus aucune ne sort en ISO.
+verifier('   et ses dates se lisent en français',
+  !/\d{4}-\d{2}-\d{2}/.test(liste) && /(lun|mar|mer|jeu|ven|sam|dim)\. \d/.test(liste),
+  liste.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? '')
 const sections = await page.$$eval('.groupe-roulages', (groupes) => groupes.map((g) => ({
   titre: g.querySelector('h2')?.textContent.trim(),
   reference: g.getAttribute('aria-labelledby'),
   titreId: g.querySelector('h2')?.id,
   ids: [...g.querySelectorAll('[data-roulage-id]')].map((n) => n.getAttribute('data-roulage-id')),
-  dates: [...g.querySelectorAll('.ligne-glissante .rang:first-child .libelle')]
-    .map((n) => n.textContent.trim()),
+  dates: [...g.querySelectorAll('.ligne-glissante')].map((n) => n.dataset.jour),
 })))
 /* ⚠ UNE SECTION VIDE NE SE REND PLUS — lot 3, 2 septembre 2026. « Aujourd'hui ·
    Aucun roulage aujourd'hui » coûtait 65 px pour ne rien dire, tous les jours
@@ -339,7 +351,7 @@ verifier('   chaque carte vit dans une seule section',
 // ouvrait une autre journée à venir, qui ouvre le même écran pour d'autres
 // raisons. La date est le seul trait qui sépare les deux, et c'est elle qu'on
 // vise ; la vérification lit ensuite l'écart, qui n'appartient qu'à celle-ci.
-const carteFuture = page.locator(`.ligne-glissante:has-text("${jour(18)}") .glissable`).first()
+const carteFuture = page.locator(`.ligne-glissante[data-jour="${jour(18)}"] .glissable`).first()
 await carteFuture.focus()
 await carteFuture.press('Enter')
 await page.waitForSelector('.journee-page', { timeout: 20_000 })
@@ -374,9 +386,34 @@ verifier('   le bilan de saison non plus',
   !/sans chrono/.test(saison), saison.slice(0, 200))
 // Les bornes de la saison sont « du premier au dernier roulage SAISI » — elles
 // ne peuvent pas aller chercher une date où le pilote n'est pas encore allé.
-const au = saison.match(/au (\d{4}-\d{2}-\d{2})/)?.[1]
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+  'septembre', 'octobre', 'novembre', 'décembre']
+const [, leJour, leMois] = saison.match(/ au (\d+)(?:er)? (\S+?) ·/) ?? []
+// L'année est celle du titre : en juillet, le dernier bilan est celui de l'an passé.
+const [anneeDuBilan] = saison.match(/20\d\d/) ?? [jour(0).slice(0, 4)]
+const au = `${anneeDuBilan}-${String(MOIS.indexOf(leMois) + 1).padStart(2, '0')}-${String(leJour).padStart(2, '0')}`
 verifier('   et sa dernière borne n\'est pas une date à venir',
-  !!au && au <= jour(0), `au ${au}`)
+  MOIS.includes(leMois) && au <= jour(0), `${au} · ${saison.match(/Du .{0,60}/)?.[0]}`)
+
+// ── ⑧ LE JOUR DIT, TOUT EST LÀ. Au paddock, sans une session encore : c'est
+//    l'écran de préparation qui s'ouvre, et il doit porter les huit portes.
+await onglet('ACCUEIL')
+await page.click('text=Saisir un roulage')
+await page.fill('.champ[placeholder="Pau-Arnos"]', 'Lédenon')
+await page.fill('input[type=date]', jour(0))
+await page.click('text=Continuer')
+await page.waitForSelector('.journee-page, .molettes', { timeout: 20_000 })
+if (await page.isVisible('.molettes')) {
+  // Une journée du jour même ouvre d'abord le chrono : on revient à la liste.
+  await onglet('ROULAGES')
+  await page.click(`.ligne-glissante[data-jour="${jour(0)}"] .glissable >> nth=0`)
+  await page.waitForSelector('.journee-page', { timeout: 20_000 })
+}
+await page.locator(DU_JOUR_DIT[0][1]).waitFor({ timeout: 10_000 }).catch(() => {})
+await ouvrirTousLesPlis(page)
+for (const [quoi, ou] of [...DE_TOUT_TEMPS, ...DU_JOUR_DIT])
+  verifier(`⑧ le jour même, ${quoi} · la porte est ouverte`,
+    await page.locator(ou).first().waitFor({ timeout: 5_000 }).then(() => true, () => false))
 
 await page.screenshot({ path: process.argv[2] ?? '/tmp/a-venir.png', fullPage: true })
 verifier('aucune erreur de console', erreurs.length === 0, erreurs.join(' | '))

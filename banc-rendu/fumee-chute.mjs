@@ -181,7 +181,7 @@ const nomAccessibleCarte = await page.locator('.ligne-glissante:has-text("Nogaro
   .getAttribute('aria-label')
 verifier('   le nom accessible conserve circuit, date, chrono et crash',
   !!nomAccessibleCarte && nomAccessibleCarte.includes('Nogaro')
-    && /\d{4}-\d{2}-\d{2}/.test(nomAccessibleCarte)
+    && /(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d/.test(nomAccessibleCarte)
     && nomAccessibleCarte.includes('chrono') && nomAccessibleCarte.includes('Crash documenté'),
   nomAccessibleCarte ?? 'absent')
 await page.click('.glissable:has-text("Nogaro")')
