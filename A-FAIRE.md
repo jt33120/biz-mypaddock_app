@@ -8,7 +8,7 @@ et je continue. Chaque entrée dit ce qui est bloqué, par quoi, et ce que ça d
 ## 0 · La relance 2027 — ce qui demande ta main, dans cet ordre (25 décembre 2026)
 
 « Ma saison » et la page publique `/saison` sont construites et éprouvées. Tu peux poser tes dates
-dès la mise en ligne. Le reste attend ces cinq gestes.
+dès la mise en ligne. Le reste attend ces gestes.
 
 | | Geste | Ce que ça débloque | Sans ça |
 |---|---|---|---|
@@ -16,7 +16,7 @@ dès la mise en ligne. Le reste attend ces cinq gestes.
 | ② | **Un domaine**, puis le SMTP (§ 2) et `VITE_CONTACT`, `VITE_EDITEUR` (§ 4) | le compte d'un inconnu, un message crédible | la page et le carnet marchent, sans compte |
 | ③ | **Ouvrir la synchronisation du plan**, dans l'ordre ci-dessous | tes dates sur tous tes appareils | elles restent sur le téléphone où tu les poses ; l'écran le dit, un bouton les emporte |
 | ④ | **Remplir `reglages.json`** hors du dépôt (modèle dans `.claude/skills/prospection/references/`) | le premier lot de messages | le contrôle refuse tout, exprès |
-| ⑤ | **Choisir l'automatisation** : notre moteur seul, ou un mois de NanoCorp à côté (`references/nanocorp.md`) | la comparaison des deux | notre moteur suffit au premier lot |
+| ⑤ | ~~Choisir l'automatisation~~ **Tranché le 25 décembre 2026 : notre moteur seul.** L'essai NanoCorp (récit 27.5) reste écrit, en réserve | le premier lot, dès ① ② ④ | — |
 
 ### ③ Le plan sur tous tes appareils — jamais dans un autre ordre
 
