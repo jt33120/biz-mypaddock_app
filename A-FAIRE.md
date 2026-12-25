@@ -5,6 +5,36 @@ et je continue. Chaque entrée dit ce qui est bloqué, par quoi, et ce que ça d
 
 ---
 
+## 0 · La relance 2027 — ce qui demande ta main, dans cet ordre (25 décembre 2026)
+
+« Ma saison » et la page publique `/saison` sont construites et éprouvées. Tu peux poser tes dates
+dès la mise en ligne. Le reste attend ces cinq gestes.
+
+| | Geste | Ce que ça débloque | Sans ça |
+|---|---|---|---|
+| ① | **Trancher le nom public.** `src/product.ts` le dit « arrêté par Julian », la décision QO-1 dit qu'il ne sort pas. Les deux ne peuvent pas être vrais. | tout ce qui est public | rien ne se publie, aucun message ne part |
+| ② | **Un domaine**, puis le SMTP (§ 2) et `VITE_CONTACT`, `VITE_EDITEUR` (§ 4) | le compte d'un inconnu, un message crédible | la page et le carnet marchent, sans compte |
+| ③ | **Ouvrir la synchronisation du plan**, dans l'ordre ci-dessous | tes dates sur tous tes appareils | elles restent sur le téléphone où tu les poses ; l'écran le dit, un bouton les emporte |
+| ④ | **Remplir `reglages.json`** hors du dépôt (modèle dans `.claude/skills/prospection/references/`) | le premier lot de messages | le contrôle refuse tout, exprès |
+| ⑤ | **Choisir l'automatisation** : notre moteur seul, ou un mois de NanoCorp à côté (`references/nanocorp.md`) | la comparaison des deux | notre moteur suffit au premier lot |
+
+### ③ Le plan sur tous tes appareils — jamais dans un autre ordre
+
+1. Appliquer `supabase/migrations/20261225000001_le_plan_de_saison_se_garde.sql`.
+2. `powersync deploy`. Il fera descendre `video` au passage (§ 13).
+3. `VITE_PLAN_SYNCHRONISE=oui` sur Vercel, puis redéployer.
+
+Dans l'autre sens, la première date posée bloque la file d'envoi entière, chronos et dépenses compris.
+C'est la panne du § 13. Au premier démarrage après ③, ce que tu avais déjà posé déménage tout seul.
+
+### À regarder avant : les services dorment-ils ?
+
+Les offres gratuites de Supabase et de PowerSync mettent en pause un projet sans activité. Je n'y ai
+pas accès d'ici, donc **je ne l'ai pas vérifié**. Ouvre les deux tableaux de bord : si l'un dort, le
+réveiller passe avant tout le reste.
+
+---
+
 ## 1 · `GEMINI_IMAGE` — bloqué par les crédits Gemini
 
 **Ce qui attend :** poser le secret `GEMINI_IMAGE` dans Supabase → Project Settings →

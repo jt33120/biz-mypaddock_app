@@ -1,10 +1,32 @@
 ---
 title: "Parcours BMAD — MyPaddock"
 created: 2026-08-18
-updated: 2026-08-18
+updated: 2026-12-25
 ---
 
 # Parcours BMAD — ce qui est fait, ce qui reste, dans quel ordre
+
+## Relance de décembre 2026 — la chaîne refaite
+
+Demande de Julian : reprendre BMAD pour améliorer l'application, la critiquer en la faisant tourner,
+préparer la saison 2027 et une prospection automatisée. Ce qui suit cette section est le parcours
+d'août ; il reste vrai pour ce qu'il a produit.
+
+| Étape | Artefact | Ce qu'elle a tranché |
+|---|---|---|
+| Critique, application lancée | `planning-artifacts/critique-2026-12-25.md` | le carnet tient ; un inconnu ne comprend pas, et l'hiver est vide |
+| `bmad-deep-recon` | `planning-artifacts/research/market-relance-2027-2026-12-25/` | les calendriers sont pris, le coût réel d'une saison ne l'est pas |
+| `bmad-product-brief` | `planning-artifacts/briefs/brief-MyPaddock-2026-12-25/` | « saison d'abord », seuils et règle d'arrêt |
+| `bmad-prd` | `planning-artifacts/prds/prd-MyPaddock-2026-12-25/` | FR-63 à FR-87, NFR-20 à NFR-24 |
+| `bmad-ux` | `planning-artifacts/ux-designs/ux-MyPaddock-2026-12-25/` | deux surfaces, les mots, les états |
+| `bmad-architecture` | `planning-artifacts/architecture/architecture-MyPaddock-2026-12-25/` | AD-21 à AD-28 |
+| `bmad-create-epics-and-stories` | `planning-artifacts/epics-2027.md` | épiques 24 à 30, 28 récits |
+| `bmad-sprint-planning` | `implementation-artifacts/sprint-status.yaml` | où on en est, récit par récit |
+| `bmad-build` | épiques 24 à 28 | « Ma saison », la page `/saison`, la trousse de prospection, le banc |
+| `bmad-code-review` | deux relectures indépendantes | corrections portées avant livraison |
+
+**Ce qui reste demande Julian** : le nom, le domaine, le premier lot de messages, l'essai NanoCorp
+(`A-FAIRE.md` § 0).
 
 ## L'arithmétique qui commande tout
 

@@ -29,48 +29,48 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-25-2026 09:45
-last_updated: 12-25-2026 11:00
+last_updated: 12-25-2026 17:00
 project: MyPaddock
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 development_status:
   epic-24: backlog
-  24-1-le-cœur-de-calcul: backlog
-  24-2-le-plan-se-garde-derrière-une-porte: backlog
-  24-3-l-écran-du-plan: backlog
-  24-4-réservée-donc-au-carnet: backlog
-  24-5-le-plafond-de-l-année-que-je-regarde: backlog
+  24-1-le-cœur-de-calcul: review
+  24-2-le-plan-se-garde-derrière-une-porte: review
+  24-3-l-écran-du-plan: review
+  24-4-réservée-donc-au-carnet: review
+  24-5-le-plafond-de-l-année-que-je-regarde: review
   epic-24-retrospective: optional
 
   epic-25: backlog
-  25-1-un-chiffre-dès-l-ouverture: backlog
-  25-2-le-lien-de-saison: backlog
-  25-3-l-agenda: backlog
-  25-4-la-reprise-dans-le-carnet: backlog
+  25-1-un-chiffre-dès-l-ouverture: review
+  25-2-le-lien-de-saison: review
+  25-3-l-agenda: review
+  25-4-la-reprise-dans-le-carnet: review
   epic-25-retrospective: optional
 
   epic-26: backlog
-  26-1-l-accueil-dit-ce-que-fait-le-produit: backlog
-  26-2-les-données-du-fondateur-restent-chez-lui: backlog
-  26-3-une-journée-à-venir-ne-parle-que-de-l-avenir: backlog
-  26-4-des-dates-et-une-saison-lisibles: backlog
-  26-5-la-provenance-d-un-inscrit: backlog
+  26-1-l-accueil-dit-ce-que-fait-le-produit: review
+  26-2-les-données-du-fondateur-restent-chez-lui: review
+  26-3-une-journée-à-venir-ne-parle-que-de-l-avenir: review
+  26-4-des-dates-et-une-saison-lisibles: review
+  26-5-la-provenance-d-un-inscrit: review
   epic-26-retrospective: optional
 
   epic-27: backlog
-  27-1-la-compétence-et-ses-règles: backlog
-  27-2-le-contrôle-avant-relecture: backlog
-  27-3-la-fabrique-de-liens-d-organisateur: backlog
+  27-1-la-compétence-et-ses-règles: review
+  27-2-le-contrôle-avant-relecture: review
+  27-3-la-fabrique-de-liens-d-organisateur: review
   27-4-le-premier-lot-demande-julian: backlog
   27-5-l-essai-nanocorp-demande-julian: backlog
   epic-27-retrospective: optional
 
   epic-28: backlog
-  28-1-le-banc-tourne-partout: backlog
-  28-2-le-banc-ne-périme-plus: backlog
-  28-3-un-seul-moteur-à-télécharger: backlog
-  28-4-des-numéros-de-migration-uniques: backlog
+  28-1-le-banc-tourne-partout: review
+  28-2-le-banc-ne-périme-plus: review
+  28-3-un-seul-moteur-à-télécharger: review
+  28-4-des-numéros-de-migration-uniques: review
   epic-28-retrospective: optional
 
   epic-29: backlog

@@ -389,7 +389,9 @@ verifier('   le bilan de saison non plus',
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
   'septembre', 'octobre', 'novembre', 'décembre']
 const [, leJour, leMois] = saison.match(/ au (\d+)(?:er)? (\S+?) ·/) ?? []
-const au = `${jour(0).slice(0, 4)}-${String(MOIS.indexOf(leMois) + 1).padStart(2, '0')}-${String(leJour).padStart(2, '0')}`
+// L'année est celle du titre : en juillet, le dernier bilan est celui de l'an passé.
+const [anneeDuBilan] = saison.match(/20\d\d/) ?? [jour(0).slice(0, 4)]
+const au = `${anneeDuBilan}-${String(MOIS.indexOf(leMois) + 1).padStart(2, '0')}-${String(leJour).padStart(2, '0')}`
 verifier('   et sa dernière borne n\'est pas une date à venir',
   MOIS.includes(leMois) && au <= jour(0), `${au} · ${saison.match(/Du .{0,60}/)?.[0]}`)
 

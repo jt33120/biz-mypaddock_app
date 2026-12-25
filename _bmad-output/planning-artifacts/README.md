@@ -1,10 +1,23 @@
 ---
 title: "Dossier de décision — projet piste"
 status: complete
-updated: 2026-08-16
+updated: 2026-12-25
 ---
 
 # Dossier de décision — projet piste
+
+## Relance 2027 — commencer ici
+
+| Livrable | Rôle |
+|---|---|
+| [Critique, application lancée](critique-2026-12-25.md) | Ce qui marche, ce qui manque, preuves à l'appui |
+| [Recherche fraîche](research/market-relance-2027-2026-12-25/research.md) | Concurrents, NanoCorp et équivalents, règles de prospection |
+| [Brief 2027](briefs/brief-MyPaddock-2026-12-25/brief.md) | La saison d'abord, trois voies comparées, seuils et règle d'arrêt |
+| [PRD 2027](prds/prd-MyPaddock-2026-12-25/prd.md) | FR-63 à FR-87 |
+| [Expérience](ux-designs/ux-MyPaddock-2026-12-25/EXPERIENCE.md) et [architecture](architecture/architecture-MyPaddock-2026-12-25/ARCHITECTURE-SPINE.md) | Les surfaces et les invariants |
+| [Épiques 24 à 30](epics-2027.md) | Les récits, et ceux qui demandent Julian |
+
+Le brief 2027 dit ce qu'il renverse du dossier d'août. Tout ce qui suit est ce dossier, gardé tel quel.
 
 ## Verdict actuel
 

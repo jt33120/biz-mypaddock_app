@@ -20,7 +20,12 @@ if (jour) {
   const cible = new Date(`${jour}T12:00:00`)
   const decalage = Math.round((cible - midi) / 86_400_000) * 86_400_000
 
+  // ⚠ UNE SEULE FOIS PAR PAGE. `browser.newPage()` passe par `newContext()` selon la
+  // version de Playwright : le décalage s'y posait deux fois, et un banc lancé pour
+  // juillet 2027 jouait février 2028 dans la page.
   const decaler = (ms) => {
+    if (globalThis.__jourDecale) return
+    globalThis.__jourDecale = true
     const Vraie = Date
     class Decalee extends Vraie {
       constructor(...a) { if (a.length) super(...a); else super(Vraie.now() + ms) }
@@ -39,8 +44,8 @@ if (jour) {
       await c.addInitScript(decaler, decalage)
       return c
     }
-    // `browser.newPage()` crée son propre contexte sans passer par la méthode
-    // ci-dessus : sans cette seconde ligne, la moitié du banc jouerait
+    // Et pour les versions où `browser.newPage()` crée son contexte sans passer par
+    // la méthode ci-dessus : sans cette ligne, la moitié du banc jouerait
     // aujourd'hui en croyant jouer un autre jour.
     nav.newPage = async (...b) => {
       const p = await page(...b)
