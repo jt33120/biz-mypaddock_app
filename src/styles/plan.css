@@ -2,9 +2,9 @@
 
    Une saison se lit d'un trait : le jour, le lieu, le prix, l'état. Aucune ligne ne dit
    qu'un total est trop haut : le plafond se lit à côté, le produit n'a rien à en dire. */
-.plan, .plan-fiche { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; }
+.plan { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; }
 /* Une fiche se remplit : ses champs gardent la largeur d'une ligne qu'on relit. */
-.plan-fiche { --largeur: var(--reading-width); max-width: calc(var(--largeur) - 2 * var(--bord)); margin-inline: auto; }
+.plan-fiche { --largeur: var(--reading-width); display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: calc(var(--largeur) - 2 * var(--bord)); margin-inline: auto; }
 
 .entete-annees { display: flex; justify-content: space-between; margin: -12px -6px 4px; }
 .entete-annees button {

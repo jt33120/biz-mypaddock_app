@@ -15,7 +15,7 @@
 html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { background: var(--fond); color: var(--encre); font: 1rem/1.5 var(--face); overflow-x: clip; }
 ul { list-style: none; }
-h1, h2, .chiffre, .bouton { font-family: var(--font-display); font-style: italic; font-weight: 800; }
+h1, h2 { font-family: var(--font-display); font-style: italic; font-weight: 800; }
 h1 { font-size: clamp(2.75rem, 12.4vw, 4.25rem); line-height: .92; text-wrap: balance; overflow-wrap: anywhere; }
 h2 { font-size: 1.75rem; line-height: 1; }
 h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
@@ -29,7 +29,7 @@ button { border: 0; background: none; cursor: pointer; text-align: inherit; }
   max-width: var(--largeur); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-8);
   padding: 0 max(var(--bord), env(safe-area-inset-right)) max(var(--space-10), env(safe-area-inset-bottom)) max(var(--bord), env(safe-area-inset-left));
 }
-.page > *, .bloc { min-width: 0; }
+.page > * { min-width: 0; }
 section { display: flex; flex-direction: column; gap: var(--space-3); }
 
 /* La bande : rouge, coupée en biais, soulignée de turquoise — celle de l'accueil. */
@@ -48,10 +48,10 @@ footer { display: flex; flex-direction: column; gap: var(--space-3); padding-top
 .note { color: var(--encre-3); font-size: var(--text-sm); font-weight: 400; }
 .texte { color: var(--encre-2); }
 .erreur { padding-left: 12px; border-left: 4px solid var(--alerte); color: var(--alerte); font-weight: 600; }
-.chiffre { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chiffre { font-family: var(--font-display); font-style: italic; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.bloc { padding: var(--space-4); background: var(--surface); }
+.bloc { min-width: 0; padding: var(--space-4); background: var(--surface); }
 .somme-totale { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .somme-totale .chiffre { font-size: clamp(4rem, 22vw, 7rem); line-height: .9; }
 .somme-totale .note { color: var(--encre); font-size: 1.125rem; font-weight: 600; }
@@ -86,7 +86,7 @@ footer { display: flex; flex-direction: column; gap: var(--space-3); padding-top
 .lien.destructif { background: transparent; border: 1.5px solid var(--alerte); color: var(--alerte); }
 .bouton {
   display: flex; align-items: center; justify-content: center; min-height: var(--cible-primaire); padding: 8px 20px;
-  background: var(--marque); color: var(--sur-marque); font-size: 1.5rem; line-height: 1.05; text-align: center; text-decoration: none;
+  background: var(--marque); color: var(--sur-marque); font: italic 800 1.5rem/1.05 var(--font-display); text-align: center; text-decoration: none;
 }
 .bouton.second { min-height: var(--cible-min); background: transparent; color: var(--encre); box-shadow: inset 0 0 0 2px currentColor; font-size: 1.3125rem; }
 .bouton:disabled { background: var(--filet); box-shadow: none; color: var(--encre-3); cursor: default; }

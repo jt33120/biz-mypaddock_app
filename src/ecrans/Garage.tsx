@@ -575,11 +575,9 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
           de combinaison. */}
       <Equipement db={db} onEcrit={onEcrit} appele={versEquipement} />
 
-      {REPRISE_PERSO && (
-        <button type="button" className="lien discret" onClick={() => void importerSaison()}>
-          Reprendre la saison 2026 · Pau-Arnos
-        </button>
-      )}
+      {REPRISE_PERSO && <button type="button" className="lien discret" onClick={() => void importerSaison()}>
+        Reprendre la saison 2026 · Pau-Arnos
+      </button>}
     </section>
   )
 }

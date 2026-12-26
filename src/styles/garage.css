@@ -4,7 +4,7 @@
    est éclairée. */
 .garage-vehicle { padding-bottom: calc(var(--pente) + 20px); }
 .garage-titre { display: flex; flex-direction: column; gap: 4px; }
-.garage-tete { margin-top: -12px; }
+.garage-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: -12px; }
 .garage .marque { color: var(--sur-bande-2); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
 .tete-inventaire {
   display: inline-flex; align-items: center; gap: 2px; min-height: var(--target-small);
@@ -38,13 +38,13 @@
 
 /* ─── LE STATUT, et le crayon à côté ───────────────────────────────────────── */
 .garage-statut { display: flex; gap: 6px; margin-top: 8px; }
-.statut-moto, .garage-edit {
+.garage-statut > button {
   display: flex; align-items: center; gap: 8px; min-height: var(--cible-min); padding: 8px 12px;
   background: color-mix(in srgb, var(--sur-bande) 13%, transparent); color: var(--sur-bande);
   font-size: .9375rem; font-weight: 600; line-height: 1.25;
 }
 .statut-moto { flex: 1; min-width: 0; text-align: left; }
-.statut-moto svg, .garage-edit svg { flex: none; width: 20px; height: 20px; }
+.garage-statut > button svg { flex: none; width: 20px; height: 20px; }
 .statut-moto > svg:last-child { margin-left: auto; }
 .garage-edit { flex: none; justify-content: center; min-width: 52px; }
 .statut-depuis { color: var(--sur-bande-2); font-weight: 500; }

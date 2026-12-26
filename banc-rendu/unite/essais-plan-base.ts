@@ -8,10 +8,12 @@
  */
 import type { PowerSyncDatabase } from '@powersync/web'
 import { composer } from '../../src/db/emporter'
-import { creerDepense, creerRoulage, modifierRoulage } from '../../src/db/depot'
+import { horsDesJournees } from '../../src/db/budget'
+import { creerDepense, creerMachine, creerRoulage, modifierRoulage } from '../../src/db/depot'
+import { horlogeEnVue, poserHorloge } from '../../src/db/usure'
 import { ouvrirBase } from '../../src/db/powersync'
 import {
-  anneeAffichee, changerDate, demenager, dernierACote, lireDate, lireDates, lireSaison, poserDate,
+  anneeAffichee, anneesAVenir, changerDate, demenager, dernierACote, lireDate, lireDates, lireSaison, poserDate,
   garderDates, prochaineAuPlan, reserver, retirerDate, suivreLaJournee, type SaisieDate,
 } from '../../src/db/plan'
 import { sourceAccueil } from '../../src/db/accueil'
@@ -258,6 +260,47 @@ export const essaisPlanEnBase = [
     egal((await lireDates(db, 2027)).map((d) => d.etat), ['retenue', 'reservee'])
     egal([await compter(db, 'roulage'), await compter(db, 'depense')], [2, 0])
     egal((await lireSaison(db, 2027, JOUR)).totaux.tout.inscriptionsCentimes, 42900)
+  }),
+
+  doit('Livrée — en décembre, les dates de l\'année suivante ne disparaissent pas', async () => {
+    const db = await vide()
+    egal(await anneesAVenir(db, '2026-12-20'), [])
+    await poserDate(db, saisie({ date: '2026-12-01' }))
+    await poserDate(db, saisie({ date: '2026-12-27' }))
+    await poserDate(db, saisie({ date: '2027-04-10' }))
+    await poserDate(db, saisie({ date: '2027-05-08' }))
+    // Au plan ET au carnet, une date n'en fait qu'une.
+    await journee(db, 'Nogaro', '2027-04-10')
+    egal(await anneesAVenir(db, '2026-12-20'), [{ annee: 2026, dates: 1 }, { annee: 2027, dates: 2 }])
+  }),
+
+  doit('Livrée — l\'accueil compte aussi l\'argent qui n\'est à aucune journée', async () => {
+    const db = await vide()
+    egal(await horsDesJournees(db, 2027), 0)
+    const roulage = await journee(db, 'Nogaro', '2027-04-10')
+    const machine = await creerMachine(db, { marque: 'Honda', modele: 'CBR 1000 RR', annee: 2010, sprite: null })
+    const payer = (centimes: number, date: string, cible: 'roulage' | 'machine') => creerDepense(db, {
+      cible, roulageId: cible === 'roulage' ? roulage : null, machineId: cible === 'machine' ? machine : null,
+      centimes, libelle: '', date, poste: cible === 'roulage' ? 'engagement' : 'pneus',
+    })
+    await payer(13000, '2027-04-10', 'roulage')
+    await payer(36000, '2027-03-01', 'machine')
+    await payer(9900, '2026-11-02', 'machine')
+    egal(await horsDesJournees(db, 2027), 36000, 'le train de pneus, sans la journée ni l\'an passé')
+  }),
+
+  doit('Livrée — l\'accueil montre la pièce la plus avancée, pas la plus ancienne', async () => {
+    const db = await vide()
+    egal(await horlogeEnVue(db, JOUR), null, 'aucune horloge')
+    const machineId = await creerMachine(db, { marque: 'Honda', modele: 'CBR 1000 RR', annee: 2010, sprite: null })
+    for (const date of ['2026-04-18', '2026-06-20', '2026-07-18', '2027-04-10'])
+      await creerRoulage(db, { circuit: 'Nogaro', date, groupeNom: null, rang: null, total: null, machineId })
+    await poserHorloge(db, { machineId, operation: 'Chaîne' })
+    egal((await horlogeEnVue(db, JOUR))?.operation, 'Chaîne', 'sans barème, elle compte quand même')
+    await poserHorloge(db, { machineId, operation: 'Plaquettes', intervalle: 30 })
+    await poserHorloge(db, { machineId, operation: 'Vidange', intervalle: 5 })
+    const vue = await horlogeEnVue(db, JOUR)
+    egal([vue?.operation, vue?.avancement.ponderes], ['Vidange', 3], 'une journée à venir n\'use rien')
   }),
 
   doit('24.2 — le plan s\'emporte, et un effacement l\'emporte aussi', async () => {

@@ -48,7 +48,7 @@
 .chantier-achat-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .chantier-achat-actions > .bouton { flex: 1 1 12rem; width: auto; }
 .chantier-achat-actions > .lien { flex: 0 1 auto; }
-.chantier-jour, .chantier-prix-qte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.chantier-prix-qte { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.chantier-jour { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chantier-prix-qte { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
 .chantier-marchands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .chantier-marchands > [data-inactif='1'] { color: var(--encre-3); pointer-events: none; }

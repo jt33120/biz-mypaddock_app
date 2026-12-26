@@ -122,6 +122,20 @@ const ECRANS = import.meta.glob('../../src/**/*.tsx',
 const SOURCES = import.meta.glob('../../src/**/*.{ts,tsx}',
   { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 import FEUILLE from '../../src/styles/systeme.css?raw'
+import JETONS from '../../src/styles/jetons.css?raw'
+// ⚠ ET LES AUTRES FEUILLES AVEC ELLE. L'allure « Livrée » a rangé les styles par écran :
+// une garde qui n'ouvrirait que `systeme.css` ne verrait ni un rouge décoratif posé dans
+// `garage.css`, ni une classe déclarée une fois ici et une fois là-bas.
+//
+// Rangées par DOCUMENT : la page publique /saison a la sienne et ne charge pas celles de
+// l'application, donc un même nom y est permis.
+const FEUILLES = import.meta.glob('../../src/styles/*.css',
+  { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const feuillesDe = (page: boolean) => Object.entries(FEUILLES)
+  .filter(([chemin]) => chemin.endsWith('/page-saison.css') === page)
+  .map(([, texte]) => texte.replace(/\/\*[\s\S]*?\*\//g, ' ')).join('\n')
+const APPLICATION = feuillesDe(false)
+const PAGE_PUBLIQUE = feuillesDe(true)
 // Le décor de démarrage vit dans le document, pas dans React : c'est la seule
 // façon de le lire, et la barre qu'il porte n'existe nulle part ailleurs.
 import INDEX from '../../index.html?raw'
@@ -178,6 +192,7 @@ import GITIGNORE from '../../.gitignore?raw'
 import { doit, egal, resultats, vrai } from './outils'
 import { essaisSaison } from './essais-saison'
 import { essaisPlanEnBase } from './essais-plan-base'
+import { essaisLivree } from './essais-livree'
 
 /**
  * ─── LIRE LES BOUTONS D'UN ÉCRAN, ET RIEN QUE LES BOUTONS ──────────────────
@@ -363,6 +378,7 @@ const blobDEssai = () => new Blob([new Uint8Array(OCTETS_ESSAI)], { type: 'image
 const essais = [
   ...essaisSaison,
   ...essaisPlanEnBase,
+  ...essaisLivree,
 
   /* ─── L'ARGENT — jamais un flottant sur de la monnaie ─────────────────── */
   doit("l'argent se lit en centimes entiers, virgule ou point", () => {
@@ -2585,17 +2601,36 @@ const essais = [
     // décoratif. Les deux premiers sont des MESSAGES et non des gestes : un
     // refus qui s'énonce n'est pas un bouton qui détruit, et il porte déjà son
     // mot (`.mot-erreur` a son propre dessin, filet à gauche).
+    const quiTeint = (feuille: string) => [...feuille.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((r) => r[2].includes('var(--alerte)')).map((r) => r[1].trim()).sort()
     const AUTORISES = ['.alerte', '.mot-erreur', '.bouton.destructif', '.lien.destructif']
-    const teintes = [...FEUILLE.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((r) => r[2].includes('var(--alerte)'))
-      .map((r) => r[1].replace(/\/\*[\s\S]*?\*\//g, ' ').trim())
-    egal(teintes.sort(), [...AUTORISES].sort(), 'sélecteurs qui emploient var(--alerte)')
+    egal(quiTeint(APPLICATION), [...AUTORISES].sort(), 'sélecteurs qui emploient var(--alerte)')
+    egal(quiTeint(PAGE_PUBLIQUE), ['.erreur', '.lien.destructif'],
+      'sélecteurs qui emploient var(--alerte) sur la page publique')
 
-    // Et le rouge n'existe qu'en un seul endroit du fichier : le jeton. Une
-    // valeur écrite à la main réintroduirait un deuxième rouge que rien ne suit.
-    const rouge = FEUILLE.match(/--alerte:\s*(#[0-9a-fA-F]{6})/)?.[1]
-    vrai(!!rouge, 'le jeton --alerte a disparu de la feuille')
-    egal(FEUILLE.split(rouge!).length - 1, 1, `${rouge} écrit ailleurs qu'au jeton`)
+    // Et la couleur n'existe qu'au jeton, UNE FOIS PAR THÈME. Une valeur écrite à la
+    // main réintroduirait un deuxième rouge que rien ne suit — et qui, de nuit, ne
+    // changerait pas avec le reste.
+    const alertes = [...new Set([...JETONS.matchAll(/--alerte:\s*(#[0-9a-fA-F]{6})/g)].map((m) => m[1]))]
+    egal(alertes.length, 2, 'le jeton --alerte n\'a pas une valeur de jour et une de nuit')
+    const ailleurs = [...Object.entries(FEUILLES), ...Object.entries(SOURCES)]
+      .filter(([chemin]) => !chemin.endsWith('/jetons.css'))
+    vrai(ailleurs.length > 60, `seulement ${ailleurs.length} fichiers lus : la lecture est cassée`)
+    for (const rouge of alertes) {
+      egal(ailleurs.filter(([, texte]) => texte.toLowerCase().includes(rouge.toLowerCase())).map(([c]) => c), [],
+        `${rouge} écrit ailleurs qu'au jeton`)
+    }
+
+    /* ⚠ LE ROUGE DE LA MARQUE N'EST PAS CELUI-LÀ. « Livrée » peint la bande de
+       l'accueil et les gestes principaux en rouge ; ce qui détruit garde donc une
+       teinte ET une forme à lui — un filet, jamais un aplat —, sans quoi les deux
+       boutons se confondraient au pouce. */
+    const marques = [...new Set([...JETONS.matchAll(/--marque:\s*(#[0-9a-fA-F]{6})/g)].map((m) => m[1]))]
+    vrai(marques.length === 2 && !marques.some((m) => alertes.includes(m)),
+      'ce qui détruit porte la couleur de la marque : plus rien ne le distingue')
+    const destructif = FEUILLE.match(/\n\.bouton\.destructif\s*\{([^{}]*)\}/)?.[1] ?? ''
+    vrai(/background:\s*transparent/.test(destructif) && /border:/.test(destructif),
+      'le bouton qui détruit a pris un aplat : il se lit comme le geste principal')
 
     // La jauge de budget est nommée parce que c'est elle qu'on a envie de faire
     // rougir : « dépasser son budget n'est pas une faute » (systeme.css).
@@ -2605,11 +2640,11 @@ const essais = [
     // 19.1) est arrivé APRÈS et serait passé sous le nez de la garde — or c'est
     // précisément la pièce qui dit le dépassement, donc la première qu'on aurait
     // envie de teindre. La garde suit maintenant le sélecteur, pas la position.
-    const regles = [...FEUILLE.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((r) => /(^|[\s,])\.jauge\b/.test(r[1].replace(/\/\*[\s\S]*?\*\//g, ' ')))
+    const regles = [...APPLICATION.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((r) => /(^|[\s,])\.jauge\b/.test(r[1]))
     vrai(regles.length >= 3, `${regles.length} règle(s) de jauge lues`)
     for (const r of regles) {
-      const nom = r[1].replace(/\/\*[\s\S]*?\*\//g, ' ').trim()
+      const nom = r[1].trim()
       vrai(!r[2].includes('alerte'), `${nom} a pris le rouge de l'alerte`)
       // Et aucun rouge écrit à la main, qui échapperait au jeton.
       vrai(!/\b(red|crimson|#[fF][0-9a-fA-F]{0,2}[0-4][0-9a-fA-F]{3})\b/.test(r[2]),
@@ -3517,13 +3552,15 @@ const essais = [
        reste VRAIE, et c'est pour ça que le geste ne fait qu'ouvrir : la
        confirmation qui nomme ce qui part est toujours le dernier mot. Le
        glissement remplace le PREMIER tap, jamais le second. */
-    const brut = Object.entries(ECRANS).find(([c]) => c.endsWith('/App.tsx'))?.[1] ?? ''
+    const brut = Object.entries(ECRANS).find(([c]) => c.endsWith('/LigneRoulage.tsx'))?.[1] ?? ''
     const source = sansCommentaires(brut)
     const debut = source.indexOf('function LigneRoulage(')
-    const corps = source.slice(debut, source.indexOf('\nfunction ', debut + 20))
+    const suivante = source.indexOf('\nfunction ', debut + 20)
+    const corps = source.slice(debut, suivante > 0 ? suivante : undefined)
     vrai(debut > 0 && /useGlissement\(/.test(corps), 'la ligne de roulage ne glisse plus')
     vrai(/setConfirme\(true\)/.test(corps),
       'la languette rouge n\'ouvre plus la confirmation : elle détruirait au premier tap')
+    vrai(corps.includes('languettes'), 'les languettes ont disparu : le témoin est muet')
     vrai(!/supprimerRoulage\(/.test(corps.slice(corps.indexOf('languettes'))),
       'la languette appelle la suppression directement')
     vrai(/part définitivement/.test(corps), 'la phrase qui nomme ce qui part a disparu')
@@ -3654,7 +3691,7 @@ const essais = [
     /* L'écran `depense` n'était monté que si `courant && bilan` : le seul chemin
        depuis l'accueil passait par un roulage à venir SANS engagement saisi.
        Payer ses pneus en février demandait donc d'avoir une journée ouverte. */
-    const brut = Object.entries(ECRANS).find(([c]) => c.endsWith('/App.tsx'))?.[1] ?? ''
+    const brut = Object.entries(ECRANS).find(([c]) => c.endsWith('/Accueil.tsx'))?.[1] ?? ''
     const source = sansCommentaires(brut)
     const d = source.indexOf('<NoterUneDepense')
     vrai(d > 0, 'le raccourci de dépense a disparu de l\'accueil')
@@ -3759,11 +3796,19 @@ const essais = [
        niveau, ne s'écrit qu'une fois. Les sélecteurs composés (`.a .b`,
        `.a.b`, `.a[data-x]`) sont hors du champ : ce sont des affinages
        délibérés, et c'est le nom NU qui pose le fondement. */
-    const sansBlocs = FEUILLE.replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
+    /* ⚠ ET ELLE VAUT D'UNE FEUILLE À L'AUTRE. Les styles sont rangés par écran depuis
+       « Livrée » : le doublon le plus facile à écrire n'est plus dans le même fichier,
+       et il gagne ou perd selon l'ordre des imports. */
+    for (const [document, feuille] of [['l\'application', APPLICATION], ['la page publique', PAGE_PUBLIQUE]]) {
+    const sansBlocs = feuille.replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
     const declares = new Map<string, number>()
     // Chaque groupe de sélecteurs devant une accolade, à plat.
-    for (const m of sansBlocs.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}();]+)\{/g)) {
-      for (const sel of m[1].split(',')) {
+    for (const m of sansBlocs.matchAll(/([^{};]+)\{/g)) {
+      // Ce qu'un `:has(…)` ou un `:is(…)` contient n'est pas un sélecteur de plus :
+      // coupé à la parenthèse, `.a:has(> .b) .c` se lisait comme un `.c` tout seul.
+      let groupe = m[1], avant = ''
+      while (avant !== groupe) { avant = groupe; groupe = groupe.replace(/\([^()]*\)/g, '') }
+      for (const sel of groupe.split(',')) {
         const s = sel.trim()
         // Un nom de classe NU et rien d'autre : `.machin`, jamais `.a .b`.
         // ⚠ LES LETTRES ACCENTUÉES COMPTENT. `\w` est ASCII en JavaScript : une
@@ -3775,8 +3820,10 @@ const essais = [
       }
     }
     const doublons = [...declares].filter(([, n]) => n > 1).map(([s, n]) => `${s} (${n})`)
-    vrai(declares.size > 40, `seulement ${declares.size} classes lues : la lecture est cassée`)
-    egal(doublons, [], 'des classes sont déclarées deux fois au premier niveau de la feuille')
+    vrai(declares.size > (document === 'la page publique' ? 15 : 150),
+      `seulement ${declares.size} classes lues dans ${document} : la lecture est cassée`)
+    egal(doublons, [], `des classes sont déclarées deux fois au premier niveau, dans ${document}`)
+    }
   }),
 
   doit('17.5 — ce qu\'on vient chercher ne se coche jamais', () => {
@@ -5282,8 +5329,8 @@ const essais = [
     for (const m of mots) {
       vrai(m.length <= 8,
         `l'onglet « ${m} » fait ${m.length} caractères : il déborde de sa case à 375 px`)
-      vrai(/^[A-ZÀ-Ý]+$/.test(m),
-        `l'onglet « ${m} » n'est pas en capitales : deux casses à trois centimètres se lisent comme deux natures de bouton`)
+      vrai(/^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(m),
+        `l'onglet « ${m} » n'a pas la casse des autres : deux casses à trois centimètres se lisent comme deux natures de bouton`)
     }
     egal(mots.length, new Set(mots).size, 'deux onglets portent le même mot')
     // Et la mesure tient dans la feuille : des cases égales, sans écart.
@@ -5347,8 +5394,8 @@ const essais = [
       egal(tracesDuDomaine(faux, d).map((t) => t.croisement.axe),
         CROISEMENTS.filter((c) => c.domaine === d).map((c) => c.axe),
         `les axes de ${NOM_DOMAINE[d]} ne sortent plus dans l'ordre de la table`)
-      vrai(/^[A-ZÀ-Ý]+$/.test(NOM_DOMAINE[d]),
-        `le domaine ${NOM_DOMAINE[d]} n'est plus en capitales comme les onglets`)
+      vrai(/^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(NOM_DOMAINE[d]),
+        `le domaine ${NOM_DOMAINE[d]} n'est plus écrit comme les onglets`)
     }
     /* ⚠ ET AUCUNE COULEUR NE RANGE. `--alerte` ne sert QU'À CE QUI DÉTRUIT :
        « un rouge qui sert à deux choses ne sert plus à rien ». Un domaine, une
@@ -5362,8 +5409,7 @@ const essais = [
        prochaine règle ajoutée en dessous tomberait hors du témoin sans que
        personne ne le voie. */
     let regles = 0
-    for (const m of FEUILLE.replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .matchAll(/([^{}]*analyse[^{}]*)\{([^{}]*)\}/gi)) {
+    for (const m of APPLICATION.matchAll(/([^{}]*analyse[^{}]*)\{([^{}]*)\}/gi)) {
       regles++
       vrai(!/--alerte|--plus-lent/.test(m[2]),
         `« ${m[1].trim()} » peint l'analyse en rouge : le rouge cesse de ne signifier qu'une destruction`)
