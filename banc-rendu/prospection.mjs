@@ -58,7 +58,7 @@ const QUI = { nom: 'Club Exemple', cle: 'club-exemple', site: 'https://club-exem
 const lien = fabriquer({ dates, ...QUI })
 const relu = lireFragment(new URL(lien).hash)
 egal('le lien s\'ouvre sur exactement ces journées', relu.ok && relu.saison.dates, dates)
-dire('il porte sa provenance', lien.startsWith('https://carnet.example/saison?de=club-exemple&quoi=calendrier#s=1.'))
+dire('il porte sa provenance', lien.startsWith('https://carnet.example/saison?de=club-exemple&quoi=calendrier#s=2.'))
 const entete = 'date;circuit;prix\n'
 refuse('une date impossible nomme sa ligne', () => lireTableau(entete + '10/04/2027;Nogaro;1\n31/02/2027;Nogaro;1'), /ligne 3 .*31\/02\/2027/)
 refuse('un prix illisible aussi', () => lireTableau(entete + '10/04/2027;Nogaro;env. 130'), /ligne 2 .*prix/)

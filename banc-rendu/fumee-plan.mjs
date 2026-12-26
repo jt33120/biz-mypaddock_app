@@ -10,6 +10,7 @@
 //   ③ RIEN NE POUSSE. Ni compte à rebours, ni « reste », ni jauge. Un prix a une
 //     date de fin ; c'est au pilote de décider ce qu'il en fait.
 //   ④ TOUT SURVIT AU RECHARGEMENT — c'est une base, pas un formulaire.
+import { inflateRawSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 import { sortir } from './verdict.mjs'
 
@@ -170,8 +171,8 @@ await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
 await page.getByRole('button', { name: 'Envoyer le lien' }).click()
 await page.getByText('Lien copié.').waitFor()
 const lien = await page.evaluate(() => navigator.clipboard.readText())
-dire('le lien porte la saison dans l\'adresse, après le #', /\/saison#s=1\./.test(lien))
-const dedans = Buffer.from(lien.split('#s=1.')[1], 'base64url').toString('utf8')
+dire('le lien porte la saison dans l\'adresse, après le #', /\/saison#s=2\./.test(lien))
+const dedans = inflateRawSync(Buffer.from(lien.split('#s=2.')[1], 'base64url')).toString('utf8')
 dire('ni le prix payé, ni l\'à-côté n\'y sont', !dedans.includes('29950') && !dedans.includes('8400'))
 await page.getByRole('button', { name: 'Retour à ma saison' }).click()
 

@@ -79,7 +79,7 @@ console.log('\n── Un inconnu ouvre la page')
   await page.getByRole('button', { name: 'Envoyer', exact: true }).click()
   await page.getByText('Lien copié.').waitFor()
   const lien = await page.evaluate(() => navigator.clipboard.readText())
-  dire('le lien est propre : la provenance ne se transmet pas', /\/saison#s=1\./.test(lien) && !lien.includes('de='))
+  dire('le lien est propre : la provenance ne se transmet pas', /\/saison#s=2\./.test(lien) && !lien.includes('de='))
   const [fichier] = await Promise.all([
     page.waitForEvent('download'), page.getByRole('button', { name: 'Dans mon agenda' }).click()])
   dire('l\'agenda se prend aussi', fichier.suggestedFilename() === `saison-${an}.ics`)

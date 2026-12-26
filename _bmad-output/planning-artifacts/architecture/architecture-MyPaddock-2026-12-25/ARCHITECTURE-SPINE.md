@@ -69,8 +69,9 @@ est un paramètre, jamais lu dans le cœur.
 ### AD-24 — Le lien porte sa version et rien d'intime
 - **Binds:** FR-71, FR-72, FR-75, FR-77
 - **Prevents:** Un lien illisible dans un an, et une fuite.
-- **Rule:** Le contenu vit dans le **fragment** (`#s=`), en JSON compact encodé en base64url, avec un
-numéro de version en tête. Un lien inconnu ou abîmé s'annonce, il ne casse pas l'écran. Le partage
+- **Rule:** Le contenu vit dans le **fragment** (`#s=`), en JSON compact, comprimé (version 2)
+puis encodé en base64url, avec un numéro de version en tête. La version 1, sans compression, se lit
+toujours. Le contenu déplié est borné. Un lien inconnu ou abîmé s'annonce, il ne casse pas l'écran. Le partage
 n'écrit jamais de prix payé, de note, ni de montant « à côté ». Tout ce qui vient d'un lien est traité
 comme du texte étranger : longueurs bornées, adresses `https` seulement, aucun HTML.
 

@@ -210,7 +210,7 @@ export const essaisSaison = [
       ],
     }
     const f = ecrireFragment(s)
-    vrai(/^s=1\.[A-Za-z0-9_-]+$/.test(f), 'le fragment porte un caractère qu\'une messagerie coupe')
+    vrai(/^s=2\.[A-Za-z0-9_-]+$/.test(f), 'le fragment porte un caractère qu\'une messagerie coupe')
     egal(lireFragment('#' + f), { ok: true, saison: s })
     egal(lireFragment(`#autre=1&${f}`), { ok: true, saison: s })
     egal(lireFragment('#session'), null, 'une ancre ordinaire passe pour une saison')
@@ -224,12 +224,38 @@ export const essaisSaison = [
     egal(raison(bon.slice(0, -7)), 'abime')
     egal(raison('s=1.%%%'), 'abime')
     egal(raison('s=1.' + 'A'.repeat(30_000)), 'abime')
-    egal(raison(bon.replace('s=1.', 's=2.')), 'version')
+    egal(raison(bon.replace('s=2.', 's=3.')), 'version')
     const vide = 's=1.' + btoa(JSON.stringify({ g: 'p', a: 2027, d: [['demain', 1, 'Nogaro']] }))
       .replace(/=+$/, '')
     egal(raison(vide), 'vide')
     for (const x of ['null', '[]', '3', '{"g":"z","d":[]}', '{"g":"p","d":"x"}'])
       egal(raison('s=1.' + btoa(x).replace(/=+$/, '')), 'abime', x)
+  }),
+  doit('25.2 — un lien d\'avant la compression s\'ouvre toujours', () => {
+    // Figé : c'est un lien tel qu'il circule, pas tel que le code d'aujourd'hui l'écrirait.
+    const l = lireFragment('s=1.eyJnIjoibyIsImEiOjIwMjcsIm4iOiJDbHViIGTigJnDiXTDqSIsInIiOiIyMDI2LTEyLTI1IiwicyI6Imh0dHBzOi8vZXhlbXBsZS5mci8iLCJkIjpbWyIyMDI3LTA0LTEwIiwxLCJBbMOocyIsMCwxMzUwMCwiMjAyNy0wMy0xMCIsMTYwMDAsImh0dHBzOi8vZXhlbXBsZS5mci8xIl1dfQ')
+    vrai(!!l && l.ok, 'un vieux lien ne s\'ouvre plus')
+    egal([l.saison.nom, l.saison.dates.length, l.saison.dates[0].circuit, l.saison.dates[0].prixEnsuiteCentimes],
+      ['Club d’Été', 1, 'Alès', 16000])
+  }),
+  doit('25.2 — le calendrier entier d\'un organisateur tient dans un lien court', () => {
+    const s: SaisonRecue = {
+      genre: 'organisateur', nom: 'Club', annee: 2027, releveLe: '2026-12-25', site: 'https://exemple.fr/',
+      dates: Array.from({ length: DATES_MAX }, (_, i) => ({
+        date: `2027-${String(3 + i % 8).padStart(2, '0')}-${String(1 + i % 28).padStart(2, '0')}`, jours: 1,
+        circuit: ['Alès', 'Lédenon', 'Nogaro', 'Carole'][i % 4], organisateur: null, prixCentimes: 9900 + i * 100,
+        prixJusquau: '2027-01-30', prixEnsuiteCentimes: 10900 + i * 100, lien: `https://exemple.fr/circuit/roulage?id=${800 + i}`,
+      })).sort((a, b) => a.date.localeCompare(b.date)),
+    }
+    const f = ecrireFragment(s)
+    vrai(f.length < 1500, `${f.length} caractères`)
+    egal(lireFragment(f), { ok: true, saison: s })
+  }),
+  doit('25.2 — un lien qui se déplie en mégaoctets est abîmé, pas ouvert', () => {
+    const f = ecrireFragment({ genre: 'pilote', nom: 'a'.repeat(5_000_000), annee: 2027, releveLe: null, site: null, dates: [] })
+    vrai(f.length < 24_000, 'l\'essai ne passe plus la première borne')
+    const l = lireFragment(f)
+    egal(l && !l.ok ? l.raison : l, 'abime')
   }),
   doit('25.2 — un lien hostile ne passe aucune adresse, aucun montant ni aucun texte sans borne', () => {
     egal(adresseSure('javascript:alert(1)'), null)
