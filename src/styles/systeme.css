@@ -96,7 +96,7 @@ body {
 .entete-rang > :first-child { min-width: 0; }
 .entete .titre { font-size: var(--text-titre); line-height: .9; overflow-wrap: anywhere; text-wrap: balance; }
 .entete-sous { margin-top: 8px; color: var(--sur-bande-2); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
-.entete-sous::first-letter, .entete-droite > p::first-letter { text-transform: uppercase; }
+.entete-droite > p::first-letter { text-transform: uppercase; }
 /* Le chiffre de l'écran, à droite du titre : un montant, un chrono, un compte. */
 /* LE CHIFFRE DONNE LA LARGEUR, et son mot se plie dessous : « Meilleur tour du jour »
    d'un seul tenant repoussait le nom du circuit sur deux lignes. */

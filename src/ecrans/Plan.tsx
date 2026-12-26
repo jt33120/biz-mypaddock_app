@@ -489,7 +489,7 @@ function FicheDate({ db, entree, annee, onFini, onAnnuler, onJournee }: {
   return (
     <form className="plan-fiche" onSubmit={(e) => { e.preventDefault(); if (pret) void enregistrer() }}>
       <Entete titre={auCarnet ? entree!.circuit : p ? 'Corriger cette date' : 'Une date de plus'}
-              sous={auCarnet && `${plageLisible(entree!.date, entree!.jours, annee)}, au carnet`}
+              sous={auCarnet && capitale(`${plageLisible(entree!.date, entree!.jours, annee)}, au carnet`)}
               retour="Ma saison" onRetour={onAnnuler} />
 
       {auCarnet ? (

@@ -5,6 +5,7 @@ import { Entete } from './Entete'
 import { Objectifs } from './Objectifs'
 import { direAVenir, direLeJour, ecartJours } from '../db/accueil'
 import { aujourdhui } from '../db/vecu'
+import { capitale } from '../plan/ecrit'
 import type { Tache } from '../db/preparation'
 
 /**
@@ -97,7 +98,7 @@ export function Journee({
     <section className="garage journee-page">
       {/* « dans 18 jours », et pas « J-18 » : le second se scande, le premier se lit. Le
           jour même et la veille se disent en un mot. */}
-      <Entete titre={r.circuit} sous={direLeJour(r.date)} retour={retour} onRetour={onRetour}
+      <Entete titre={r.circuit} sous={capitale(direLeJour(r.date))} retour={retour} onRetour={onRetour}
               droite={jours > 1
                 ? <p>dans <b className="chiffre">{jours}</b> jours</p>
                 : <p className="chiffre" data-long="1">{direAVenir(jours)}</p>} />

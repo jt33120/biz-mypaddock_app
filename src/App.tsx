@@ -35,7 +35,7 @@ import { gestesDuRoulage, listerCaps } from './db/gestes'
 import type { Matiere } from './recap/composer'
 import { conseilDuJour, direLeJour, sourceAccueil, type Source } from './db/accueil'
 import { anneeAffichee, demenager, suivreLaJournee } from './db/plan'
-import { anneeDe } from './plan/ecrit'
+import { anneeDe, capitale } from './plan/ecrit'
 import { lireFragment, type Lecture } from './plan/lien'
 import { retenirProvenance } from './plan/provenance'
 import { Compte } from './ecrans/Compte'
@@ -1183,7 +1183,7 @@ function BilanEcran({ db, b, cout, courbe, identite, photos, chutes, tenue, visi
   const record = b.ecart != null && b.ecart < 0
   return (
     <>
-      <Entete titre={b.circuit} sous={direLeJour(b.date)} retour={retour} onRetour={onRetour}
+      <Entete titre={b.circuit} sous={capitale(direLeJour(b.date))} retour={retour} onRetour={onRetour}
               droite={b.meilleur != null && (<>
                 <p className="chiffre">{formaterChrono(b.meilleur)}</p>
                 {/* Le trophée marque un FAIT MESURÉ — on n'a jamais tourné aussi vite ici.

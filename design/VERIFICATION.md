@@ -10,6 +10,7 @@
 | Contraste mesuré sur l'image de 31 écrans | 8 589 lignes de texte : au moins 5,07 de jour, 5,27 de nuit (4,5 demandé) |
 | Cibles de doigt | 44 px au moins, sauf les liens de source au fil d'une phrase |
 | Poids à l'installation | 2,60 Mo pour 3,5 permis ; page publique 103 Ko pour 120 |
+| Mise à jour d'un téléphone qui a déjà l'application | depuis la version en ligne, une saison dedans : elle se recharge seule, le fichier emporté avant et après porte les mêmes données, et elle s'ouvre sans réseau |
 
 Le contraste se mesure au pixel : la couleur de chaque texte contre ce qui est vraiment derrière lui,
 photo et biais compris. Le script était de passage et n'est pas versé ; les couples de couleurs des

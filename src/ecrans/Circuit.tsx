@@ -7,7 +7,7 @@ import { Courbe } from './Courbe'
 import { Trophee } from './Trophee'
 import { Entete } from './Entete'
 import { aujourdhui } from '../db/vecu'
-import { anneeDe, jourDuMois } from '../plan/ecrit'
+import { anneeDe, capitale, jourDuMois } from '../plan/ecrit'
 
 /**
  * LA FICHE D'UN CIRCUIT — « le plan du circuit, les virages principaux,
@@ -59,12 +59,12 @@ export function Circuit({ db, nom, retour, onFermer }: {
           ne s'affichent pas. Ni tiret, ni « inconnu » — l'absence d'une information n'est
           pas une information. */}
       <Entete retour={retour} onRetour={onFermer} titre={f.nom}
-              sous={[formaterLongueur(r?.longueur_m ?? null),
+              sous={capitale([formaterLongueur(r?.longueur_m ?? null),
                 r?.nb_virages ? `${r.nb_virages} virages` : null,
                 r?.sens === 'horaire' ? 'sens horaire'
                   : r?.sens === 'antihoraire' ? 'sens antihoraire' : null,
                 r?.pays,
-              ].filter(Boolean).join(', ') || undefined} />
+              ].filter(Boolean).join(', ')) || undefined} />
 
       {/* ─── CE QUE TU Y AS FAIT — en tête, toujours ────────────────────── */}
       <div className="chiffres">
