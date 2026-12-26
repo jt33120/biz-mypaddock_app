@@ -1,21 +1,49 @@
-# MyPaddock — Garage Studio
+# Livrée — comment on y touche
 
-## Direction
-A personal racing garage with the clarity of a native iOS app: dark neutral foundations with restrained electric blue and violet accents.
-The latest refinement retains the native black/gray/white system and adds small blue-to-violet gradients for visual character. Pixel art and the decorative pink/mint Night Session palette remain superseded.
-Keep the sharp, illustrated cel-shaded motorcycle and equipment as the visual focus. Surround the artwork with black, charcoal and white interface surfaces; original artwork only, without game logos or copied game screens.
+Le contrat visuel est
+[`DESIGN.md`](../_bmad-output/planning-artifacts/ux-designs/ux-MyPaddock-2026-12-25/DESIGN.md) : quelles
+couleurs, quelles formes, et pourquoi. Ici, où ça vit et comment on le change.
 
-## Visual system
-Black backgrounds, neutral charcoal cards and restrained gray separators. Primary actions use a controlled electric-blue-to-violet gradient with white text; active navigation receives a much softer tinted gradient. Fine accent borders and low-opacity halos highlight selected artwork and the startup scene. Use the platform system font stack (SF on iOS/macOS) for body and headings, with clear native hierarchy instead of oversized racing typography. Keep red for destructive/error states and amber for actual warnings or slower timing deltas; no pink or green accents, multicolor badges or brightly colored section borders. Keep blue/violet glows subtle and limited to presentation, never status. Shared spacing, color, radius and type tokens live in design/tokens.json and generate src/styles/night-tokens.css. Legacy color token names remain as neutral aliases for existing screens.
+## Une valeur se change à un seul endroit
 
-## Components
-Existing functional React components retain their database contracts. Buttons, forms, chips, navigation, panels, notices, sheet/lightbox, garage cards, time cards, charts and authentication states share the neutral skin with restrained blue/violet accents. Use compact system headings, generous touch controls and subtle selected fills. Validate normal and hover gradient text contrast against every interpolated color, not just the endpoints. The startup screen centers the rider's local motorcycle when available. Lucide remains the sole interface icon family; native accessible controls retain their existing behavior.
+[`tokens.json`](tokens.json) porte les deux jeux de couleurs (`jour`, `nuit`) et ce qu'ils partagent.
 
-## Assets
-Reuse the exact D1 motorcycle illustration selected by the user. The helmet and suit are redrawn from their original personal reference photographs with two built-in image-generation calls; no Gemini calls are made. Account-specific previews stay local and never replace another user's image. Store original references privately; keep generated source and prompts documented. Decorative landscape artwork is subdued or removed from interface backgrounds so the motorcycle remains the subject. System fonts require no font network requests.
+```sh
+npm run design:tokens
+```
 
-## Responsive and interaction
-390, 768 and 1440 pixels are acceptance widths, plus 375 for compact navigation. Compact bottom navigation on phones, broad top navigation on desktop, content width appropriate to each screen. Touch targets at least 44px, primary actions 52px; keyboard focus, reduced motion, disabled and error states. Keep existing loading/error/offline and destructive confirmations.
+écrit `src/styles/jetons.css` et les couleurs d'ouverture de `index.html`. Ces deux-là ne se corrigent
+jamais à la main. La commande tourne aussi avant chaque construction.
 
-## Acceptance
-All main routes and garage subviews receive the new shared theme. Inspect real empty and populated screens, loading and error states. Two screenshot/critique passes; verify no horizontal overflow. Typecheck, build and relevant existing unit/browser tests pass. No remote deploy requested; provide running localhost and screenshots.
+## Les feuilles
+
+| Feuille | Ce qu'elle habille |
+|---|---|
+| `jetons.css`, `polices.css` | les valeurs, les trois fichiers de police |
+| `systeme.css` | bande, boutons, champs, puces, blocs, barre d'onglets : ce que tous les écrans partagent |
+| `lignes.css` | une date sur une ligne, une case à cocher |
+| `accueil`, `garage`, `chantier`, `plan`, `compte` | ce qu'un seul écran a en propre |
+| `page-saison.css` | la page publique, qui ne charge pas le reste |
+
+Une classe nue ne se déclare qu'une fois, toutes feuilles confondues : un essai le vérifie.
+
+## Jour et nuit
+
+`public/theme.js` pose `data-theme` avant le premier dessin ; il est à part parce que la politique de
+sécurité refuse un script écrit dans la page. `src/theme.ts` écrit le réglage de Compte et accorde la
+barre du navigateur à la bande. Le choix reste sur l'appareil et s'efface avec le reste.
+
+Une couleur nouvelle s'écrit donc **deux fois** dans `tokens.json`, et l'écran se regarde deux fois.
+
+## Les pièces à réutiliser
+
+- `Entete` — la bande : `titre`, `sous`, `retour`, `droite`. Tout écran commence par elle.
+- `LigneDate` — le plan, le carnet et la page publique.
+- `TeteRepli` — un volet qui s'ouvre.
+- `Icones.tsx` — la seule porte des icônes, tirées de Lucide.
+
+## Ce qui se vérifie avant de livrer
+
+390, 768 et 1440 px, de jour et de nuit : rien ne déborde, tout texte tient 4,5 pour 1 (3 pour 1 à
+partir de 24 px), toute cible fait 44 px. Les mesures du 26 décembre sont dans
+[`VERIFICATION.md`](VERIFICATION.md).

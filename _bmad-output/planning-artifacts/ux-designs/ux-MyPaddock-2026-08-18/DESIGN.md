@@ -1,6 +1,7 @@
 ---
 title: "DESIGN — MyPaddock"
-status: draft
+status: superseded
+superseded_by: ../ux-MyPaddock-2026-12-25/DESIGN.md
 created: 2026-08-18
 updated: 2026-08-18
 sources:
@@ -54,7 +55,10 @@ components:
 
 # DESIGN — MyPaddock
 
-**Attract Mode.** La direction est verrouillée depuis le 18 août 2026 et ne se rouvre pas.
+> **Remplacé le 26 décembre 2026.** Julian a choisi « Livrée » : voir
+> [`DESIGN.md`](../ux-MyPaddock-2026-12-25/DESIGN.md). Ce qui suit est gardé pour mémoire.
+
+**Attract Mode.** La direction était verrouillée depuis le 18 août 2026.
 Ce document est la référence visuelle ; [`EXPERIENCE.md`](EXPERIENCE.md) est la référence
 comportementale. **Les deux gagnent sur toute maquette.**
 

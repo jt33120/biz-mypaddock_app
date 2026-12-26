@@ -1,3 +1,27 @@
+# Livrée — vérification du 26 décembre 2026
+
+| Ce qui est vérifié | Résultat |
+| --- | --- |
+| Types, règles d'écriture | propres |
+| Essais unitaires, avec et sans compte | 275 sur 275, deux fois |
+| Parcours de bout en bout, dans Chromium | 36 sur 36, d'un seul tenant |
+| Écrans relus à l'œil | 32, de jour et de nuit, à 390 px ; de jour à 1440 ; les principaux à 768 |
+| Débordement horizontal | aucun, à 390, 768 et 1440 px |
+| Contraste mesuré sur l'image de 31 écrans | 8 589 lignes de texte : au moins 5,07 de jour, 5,27 de nuit (4,5 demandé) |
+| Cibles de doigt | 44 px au moins, sauf les liens de source au fil d'une phrase |
+| Poids à l'installation | 2,60 Mo pour 3,5 permis ; page publique 103 Ko pour 120 |
+
+Le contraste se mesure au pixel : la couleur de chaque texte contre ce qui est vraiment derrière lui,
+photo et biais compris. Le script était de passage et n'est pas versé ; les couples de couleurs des
+jetons, eux, sont tenus par les essais unitaires.
+
+**Pas vérifié :** un vrai iPhone, Safari, et la lecture en plein soleil.
+
+---
+
+*Ce qui suit décrit la version de septembre, remplacée. Ses captures et ses liens vers `artifacts/`
+n'existent que sur la machine d'alors.*
+
 # Garage Studio — release verification
 
 Date: 2026-09-10. This report supersedes the first Night Session visual pass.

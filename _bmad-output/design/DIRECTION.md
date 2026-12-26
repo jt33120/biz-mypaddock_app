@@ -1,4 +1,8 @@
-# Direction de design — verrouillée le 18 août 2026
+# Direction de design — verrouillée le 18 août 2026, remplacée le 26 décembre 2026
+
+> **La direction en vigueur est « Livrée »**, choisie par Julian le 26 décembre 2026 :
+> [`DESIGN.md`](../planning-artifacts/ux-designs/ux-MyPaddock-2026-12-25/DESIGN.md). Ce document est
+> gardé pour mémoire ; ses règles de couleur ne s'appliquent plus.
 
 ## La décision
 
