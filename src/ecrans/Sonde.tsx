@@ -38,7 +38,7 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
     l.push({ cle: '① Installée', val: autonome ? 'Oui' : 'Non, onglet Safari', ton: autonome ? 'oui' : 'non' })
     if (navigator.storage?.persisted) {
       const p = await navigator.storage.persisted()
-      l.push({ cle: 'Persistance', val: p ? 'accordée' : 'non accordée', ton: p ? 'oui' : 'non' })
+      l.push({ cle: 'Persistance', val: p ? 'Accordée' : 'Non accordée', ton: p ? 'oui' : 'non' })
     }
     if (navigator.storage?.estimate) {
       const e = await navigator.storage.estimate()
@@ -81,7 +81,7 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
     const inv = await inventaireDuCoffre()
     l.push({ cle: '   fichiers rangés', val: `OPFS ${inv.opfs} · IndexedDB ${inv.indexeddb}`, ton: 'attente' })
 
-    l.push({ cle: '④ Réseau', val: navigator.onLine ? 'en ligne' : 'mode avion', ton: navigator.onLine ? 'attente' : 'oui' })
+    l.push({ cle: '④ Réseau', val: navigator.onLine ? 'En ligne' : 'Mode avion', ton: navigator.onLine ? 'attente' : 'oui' })
     l.push({ cle: 'Build', val: __BUILD__, ton: 'attente' })
     setEtats(l)
   }, [])

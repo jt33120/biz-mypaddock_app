@@ -48,10 +48,12 @@ type Props = {
   roulageId: string | null
   dateRoulage: string | null
   onFini: (centimes: number) => void | Promise<void>
+  /** Où ramène « Annuler », en un mot : l'accueil, ou la journée d'où l'on vient. */
+  retour: string
   onAnnuler: () => void
 }
 
-export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props) {
+export function Depense({ db, roulageId, dateRoulage, onFini, retour, onAnnuler }: Props) {
   const [cible, setCible] = useState<Cible>(roulageId ? 'roulage' : 'saison')
   /** ⚠ CET ÉCRAN N'ÉCRIVAIT AUCUN POSTE, et ça se voyait ailleurs : la ligne
    *  « L'engagement » d'« Avant d'y aller » cherche `poste = 'engagement'` et
@@ -169,7 +171,7 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
 
   return (
     <section className="depense">
-      <Entete titre="Ce que ça a coûté" />
+      <Entete titre="Ce que ça a coûté" retour={retour} onRetour={onAnnuler} />
 
       <div className="pile">
         <label className="libelle" htmlFor="montant">Montant</label>
@@ -190,7 +192,7 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
           « essence », « Essence » et « carburant » dans la même saison. */}
       <div className="pile">
         <div className="libelle">De quoi il s'agit</div>
-        <div className="puces">
+        <div className="puces par-quatre">
           {POSTES.map((p) => (
             <button key={p} type="button" className="puce" data-actif={poste === p ? '1' : '0'}
                     aria-pressed={poste === p}

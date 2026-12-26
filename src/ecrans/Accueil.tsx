@@ -98,7 +98,7 @@ export function Accueil({ db, src, conseil, abri, annee, depenseNote, onNouveau,
       {depenseNote && <p className="texte accueil-note" role="status">{depenseNote}</p>}
 
       <div className="accueil-corps">
-        <div className="pile accueil-saison">
+        <div className="pile">
           {inconnu ? (
             <button className="bouton" onClick={onPlan}>Poser ma saison</button>
           ) : src && (<>
@@ -115,7 +115,7 @@ export function Accueil({ db, src, conseil, abri, annee, depenseNote, onNouveau,
             <NoterUneDepense onOuvrir={onDepense} />
           </div>
         </div>
-        <div className="pile accueil-suite">
+        <div className="pile">
           {/* ⚠ LA PRÉPARATION N'APPARAÎT QUE SUR UN ROULAGE À VENIR, et jamais sur le
               dernier vécu. « Ce qui reste à faire » sur une journée déjà passée serait un
               reproche, et le produit ne reproche rien. */}

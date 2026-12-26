@@ -8,7 +8,7 @@ await page.locator('.barre').waitFor({timeout:60000})
 await page.evaluate(()=>document.fonts.ready)
 for(const width of [390,768,1440]) {
  await page.setViewportSize({width,height:width===1440?1000:900})
- for(const tab of ['ACCUEIL','GARAGE','ROULAGES','COMPTE']) {
+ for(const tab of ['Accueil','Saison','Garage','Compte']) {
    await page.locator('nav.barre').getByRole('button',{name:tab,exact:true}).click()
    await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}))
    await page.waitForTimeout(200)

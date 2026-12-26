@@ -36,7 +36,7 @@ console.log('   rien n\'annonce ce qui manque :',
   /encore \d|il te faut|à partir de trois|plus que/i.test(un) ? 'NON' : 'oui')
 
 // ── ② La saison de Julian : quatre roulages à Pau-Arnos, 2'10 → 1'38.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.fill('.champ[placeholder="Honda"]', 'Honda')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'CBR 1000 RR · 83')
 await page.click('text=Déclarer ma moto')
@@ -44,7 +44,7 @@ await page.waitForSelector('.garage .modele', { timeout: 20_000 })
 await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 await page.waitForTimeout(1500)
 
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
+await page.click('nav.barre .onglet:has-text("Saison")')
 // ⚠ ON OUVRE UNE JOURNÉE VÉCUE, ET IL A FALLU L'ÉCRIRE. `.bloc:has-text(
 // "Pau-Arnos")` prend le PREMIER de la liste, rangée par date décroissante —
 // c'est-à-dire le roulage du 19 septembre que la saison de démonstration sème,
@@ -57,15 +57,27 @@ await page.waitForSelector('.courbe', { timeout: 20_000 })
 const c = (await page.textContent('.courbe')).replace(/\s+/g, ' ')
 console.log('② courbe allumée :', c)
 
-const svg = await page.$eval('.courbe .trace', n => ({
-  points: n.querySelectorAll('rect').length,
-  polyline: !!n.querySelector('polyline'),
-  crisp: n.querySelector('polyline')?.getAttribute('shape-rendering'),
-  records: [...n.querySelectorAll('rect')].filter(r => r.getAttribute('fill').includes('record')).length,
-  alt: n.getAttribute('aria-label'),
-}))
-console.log('   un point par roulage :', svg.points, '· tracé :', svg.polyline, '·', svg.crisp)
-console.log('   records violets :', svg.records, '(chaque tour bat le précédent, sauf le premier)')
+const svg = await page.$eval('.courbe .trace', n => {
+  const trait = n.querySelector('polyline')
+  const record = n.querySelector('.courbe-record'), point = n.querySelector('.courbe-point')
+  const encre = (e) => e && getComputedStyle(e).fill
+  return {
+    points: n.querySelectorAll('rect').length,
+    polyline: !!trait,
+    trait: trait && getComputedStyle(trait).stroke,
+    records: n.querySelectorAll('.courbe-record').length,
+    // Un record se reconnaît SANS la couleur : il est plus gros. Et il a la sienne en plus.
+    distincts: !!record && !!point && +record.getAttribute('width') > +point.getAttribute('width')
+      && encre(record) !== encre(point),
+    alt: n.getAttribute('aria-label'),
+  }
+})
+console.log('   un point par roulage :', svg.points, '· tracé :', svg.polyline, '·', svg.trait)
+// Les couleurs sont passées des attributs à la feuille : une règle perdue laisserait
+// une ligne sans encre, donc une courbe invisible que rien d'autre ne verrait.
+console.log('   le trait a une encre :', svg.trait && svg.trait !== 'none' ? 'oui' : 'NON')
+console.log('   records :', svg.records, '(chaque tour bat le précédent, sauf le premier)')
+console.log('   un record se distingue par la taille et par l\'encre :', svg.distincts ? 'oui' : 'NON')
 console.log('   lisible sans voir :', svg.alt.slice(0, 96))
 
 // ── ③ CE QU'ELLE NE FAIT PAS.
@@ -76,7 +88,9 @@ console.log('   lisible sans voir :', svg.alt.slice(0, 96))
 // qui contredit sa légende est pire qu'un dessin sans légende : on croit le dessin.
 const axe = await page.$eval('.courbe .trace', n => {
   const ys = [...n.querySelectorAll('rect')]
-    .map(e => ({ x: +e.getAttribute('x'), y: +e.getAttribute('y') }))
+    // Au CENTRE : un record est plus gros, donc son coin est plus haut que son point.
+    .map(e => ({ x: +e.getAttribute('x') + e.getAttribute('width') / 2,
+                 y: +e.getAttribute('y') + e.getAttribute('height') / 2 }))
     .sort((a, b) => a.x - b.x).map(p => p.y)
   // Les chronos, dans le même ordre, lus sur l'étiquette d'accessibilité.
   const ms = n.getAttribute('aria-label').split(': ')[1].split(', ')
@@ -92,7 +106,7 @@ console.log('③ aucune projection, aucune cible :',
 console.log('   le sens de lecture est dit :', c.includes('descend') ? 'oui' : 'NON')
 
 // ── ④ Un autre circuit ne partage jamais l'axe.
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
+await page.click('nav.barre .onglet:has-text("Saison")')
 await page.click('text=Saisir un roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.click('text=Continuer')
@@ -105,7 +119,7 @@ await page.waitForSelector('text=Meilleur tour du jour', { timeout: 20_000 })
 console.log('④ à Nogaro, un roulage — courbe :',
   await page.isVisible('.courbe') ? 'NON — LES CIRCUITS SE MÉLANGENT' : 'absente, correct')
 
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
+await page.click('nav.barre .onglet:has-text("Saison")')
 // Même motif qu'en ② : on rouvre une journée VÉCUE de Pau-Arnos, pas celle du
 // 19 septembre que la démonstration sème et qui n'a pas eu lieu.
 await page.click('.ligne-glissante[data-jour="2026-08-15"] .glissable')

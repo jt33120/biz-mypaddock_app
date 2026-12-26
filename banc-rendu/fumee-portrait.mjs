@@ -50,11 +50,15 @@ const PHOTO = await photoDEssai()
 await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
-await onglet('GARAGE')
+await onglet('Garage')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage .sprite', { timeout: 20_000 })
 console.log('① au départ, le portrait pixel tient la scène :', await page.isVisible('.garage .sprite'))
 console.log('   la photo n\'est pas encore là :', await page.isVisible('.photo-machine') ? 'NON' : 'oui')
+// Tout ce qui touche à l'image vit sous « Modifier la moto » : on l'ouvre, sinon la
+// vérification qui suit passerait sur un panneau fermé.
+await page.click('.garage-edit')
+await page.waitForSelector('.garage-modifier', { timeout: 20_000 })
 // Sans photo, rien ne propose de fabriquer : la fabrique part d'elle.
 verifier('sans photo, aucun bouton ne propose de dépenser',
   !await page.isVisible('text=Refaire le portrait pixel')
@@ -84,24 +88,24 @@ verifier('« Retirer le portrait pixel » n\'existe plus',
 //    appareil où le fichier n'est pas — mais sur la photo réellement lue ici.
 //    Cette lecture est asynchrone : la supposer faite à l'instant où la colonne
 //    apparaît ferait un essai qui passe ou rate selon la vitesse du disque.
-const refaire = page.locator(
-  '.garage-titre .actions-titre .lien:has-text("Refaire le portrait pixel")')
-const ancienneFabrique = page.locator('.garage-titre .actions-titre details.legacy-portraits')
+const refaire = page.locator('.garage-modifier .lien:has-text("Refaire le portrait pixel")')
+const ancienneFabrique = page.locator('.garage-modifier details.legacy-portraits')
 await ancienneFabrique.waitFor({ state: 'visible', timeout: 20_000 })
 verifier('le générateur historique est identifié et replié',
   (await ancienneFabrique.textContent()).includes('Ancien générateur 16 bits')
     && !await refaire.isVisible())
 await ancienneFabrique.locator('summary').click()
 await refaire.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => { /* dit plus bas */ })
-verifier('un seul bouton fait tout, et il est en tête d\'écran', await refaire.isVisible())
+verifier('un seul bouton fait tout, et il est sous « Modifier la moto »', await refaire.isVisible()
+  && await page.locator('text=Refaire le portrait pixel').count() === 1)
 
 // ── ③ IL ANNONCE AVANT D'APPELER. C'est la clause centrale du récit : un bouton
-//    nommé « Refaire », posé en haut d'écran, transforme un tap accidentel en
+//    nommé « Refaire » transforme un tap accidentel en
 //    dépense. Ouvrir l'annonce ne doit rien coûter.
 await page.context().setOffline(false)
 await page.click('text=Refaire le portrait pixel')
 await page.waitForSelector('text=ce que ça consomme', { timeout: 20_000 })
-const annonce = (await page.textContent('.garage-titre .bloc')).replace(/\s+/g, ' ').trim()
+const annonce = (await page.textContent('.garage-modifier .legacy-portraits .bloc')).replace(/\s+/g, ' ').trim()
 console.log('③ annonce :', annonce)
 /* ⚠ ELLE EXIGEAIT « 0,16 € », ET CE PRIX A QUITTÉ L'ÉCRAN LE 3 SEPTEMBRE 2026.
    « Ne pas marquer 16 cts, faire un système de crédit » — Julian. Le centime

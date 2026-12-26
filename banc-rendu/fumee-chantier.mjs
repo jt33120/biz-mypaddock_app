@@ -38,7 +38,7 @@ const capture = process.argv[2] ?? '/tmp/fumee-chantier.png'
 // Le banc sert sur 4173 ; `BANC_URL` n'existe que pour un poste où ce port est déjà pris.
 await page.goto(process.env.BANC_URL ?? 'http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage .sprite', { timeout: 20_000 })
 
@@ -96,7 +96,7 @@ verifier('⑥ aucune affiliation dans les liens', liens.every((l) => !/[?&](tag|
 verifier('⑥ la recherche porte la moto', liens.every((l) => /CBR/.test(decodeURIComponent(l.href))))
 await page.click('.chantier-formulaire .bouton:has-text("Ajouter à la liste")')
 await page.waitForSelector('.chantier-achat', { timeout: 20_000 })
-verifier('⑤ l\'estimation vaut prix × quantité', /≈\s*83,34\s*€/.test(await texte('.chantier-sommes')), await texte('.chantier-sommes'))
+verifier('⑤ l\'estimation vaut prix × quantité', /estimé\s*83,34\s*€/.test(await texte('.chantier-sommes')), await texte('.chantier-sommes'))
 await page.screenshot({ path: capture, fullPage: true })
 
 await page.click('.chantier-achat .bouton:has-text("Acheté")')
@@ -106,7 +106,7 @@ const sommes = await texte('.chantier-sommes')
 verifier('⑤ acheté : l\'estimé retombe, la dépense réelle apparaît', /acheté\s*83,34\s*€/.test(sommes) && /estimé\s*—/.test(sommes), sommes)
 
 // ── ④ bis : le geste est au carnet d'entretien.
-await page.click('.chantier-page .lien:has-text("garage")')
+await page.click('.chantier-page .entete-retour')
 await page.waitForSelector('.garage-titre .modele', { timeout: 20_000 })
 await page.click('button.atelier:has-text("Entretien")')
 await page.waitForSelector('.poste-page', { timeout: 20_000 })
@@ -114,7 +114,7 @@ await page.waitForSelector('.poste-page', { timeout: 20_000 })
 const auCarnet = await page.waitForFunction((nom) => document.querySelector('.poste-page')?.textContent?.includes(nom),
   prochaine, { timeout: 10_000 }).then(() => true, () => false)
 verifier('④ l\'étape cochée est au carnet d\'entretien', auCarnet, prochaine)
-await page.click('.poste-page .lien:has-text("garage")')
+await page.click('.poste-page .entete-retour')
 await page.waitForSelector('.garage-titre .modele', { timeout: 20_000 })
 
 // ── ⑦ Prête : le panneau nomme les étapes non cochées, puis clôt.

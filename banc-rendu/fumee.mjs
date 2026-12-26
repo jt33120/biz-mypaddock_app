@@ -30,7 +30,7 @@ const onglet = async (n) => {
   // COMPTE est descendu dans la barre basse — « ça fait pas app mobile », et il
   // portait la sauvegarde. La SONDE, elle, s'atteint depuis le compte : c'est un
   // instrument, pas un lieu du produit.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   if ((await page.getAttribute('details.compte-diagnostic', 'open')) == null)
     await page.click('summary:has-text("Diagnostic et aide")')
@@ -112,13 +112,13 @@ console.log('   la conséquence vient avant le geste :',
   !bloc || /sept jours|manque de place/.test(bloc) ? 'oui' : 'NON')
 
 // 1. Une machine dans le garage.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage .sprite', { timeout: 20_000 })
 console.log('garage : sprite affiché')
 
 // 2. Un roulage, puis une session — le chemin complet de l'accueil.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir mon premier roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Pau-Arnos')
 await page.click('.puce:has-text("CONFIRMÉ")')
@@ -128,7 +128,7 @@ await enregistrerSession()
 console.log('bilan :', (await page.textContent('.ecran')).replace(/\s+/g, ' ').slice(0, 90))
 
 // 3. Le compte, qui doit annoncer exactement ce qui vient d'être saisi.
-await onglet('COMPTE')
+await onglet('Compte')
 await page.waitForSelector('section.compte', { timeout: 10_000 })
 const supabaseConfigure = await page.getAttribute('.compte-page', 'data-supabase-configure') === '1'
 if (supabaseConfigure) {

@@ -33,7 +33,7 @@ try {
   await page.goto(base, { waitUntil: 'domcontentloaded' })
   await waitApp(page)
   check('generic first opening has no personal cache', await page.evaluate(() => !window.mypaddockSplash.read()))
-  await page.locator('nav.barre .onglet').filter({ hasText: 'GARAGE' }).click()
+  await page.locator('nav.barre .onglet').filter({ hasText: 'Garage' }).click()
   await page.getByPlaceholder('Honda', { exact: true }).fill('Honda')
   await page.getByPlaceholder('CBR 1000 RR', { exact: true }).fill('CBR 83')
   await page.getByRole('button', { name: 'Déclarer ma moto', exact: true }).click()

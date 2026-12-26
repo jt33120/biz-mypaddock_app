@@ -3799,30 +3799,30 @@ const essais = [
     /* ⚠ ET ELLE VAUT D'UNE FEUILLE À L'AUTRE. Les styles sont rangés par écran depuis
        « Livrée » : le doublon le plus facile à écrire n'est plus dans le même fichier,
        et il gagne ou perd selon l'ordre des imports. */
-    for (const [document, feuille] of [['l\'application', APPLICATION], ['la page publique', PAGE_PUBLIQUE]]) {
-    const sansBlocs = feuille.replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
-    const declares = new Map<string, number>()
-    // Chaque groupe de sélecteurs devant une accolade, à plat.
-    for (const m of sansBlocs.matchAll(/([^{};]+)\{/g)) {
-      // Ce qu'un `:has(…)` ou un `:is(…)` contient n'est pas un sélecteur de plus :
-      // coupé à la parenthèse, `.a:has(> .b) .c` se lisait comme un `.c` tout seul.
-      let groupe = m[1], avant = ''
-      while (avant !== groupe) { avant = groupe; groupe = groupe.replace(/\([^()]*\)/g, '') }
-      for (const sel of groupe.split(',')) {
-        const s = sel.trim()
-        // Un nom de classe NU et rien d'autre : `.machin`, jamais `.a .b`.
-        // ⚠ LES LETTRES ACCENTUÉES COMPTENT. `\w` est ASCII en JavaScript : une
-        //   classe `.tracé-argent` passait donc à travers cette garde sans être
-        //   lue, et un doublon accentué serait resté invisible — c'est-à-dire
-        //   exactement le défaut que la garde existe pour attraper.
-        if (!/^\.[\p{L}_][\p{L}\p{N}_-]*$/u.test(s)) continue
-        declares.set(s, (declares.get(s) ?? 0) + 1)
+    for (const [ou, feuille] of [['l\'application', APPLICATION], ['la page publique', PAGE_PUBLIQUE]]) {
+      const sansBlocs = feuille.replace(/@media[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, ' ')
+      const declares = new Map<string, number>()
+      // Chaque groupe de sélecteurs devant une accolade, à plat.
+      for (const m of sansBlocs.matchAll(/([^{};]+)\{/g)) {
+        // Ce qu'un `:has(…)` ou un `:is(…)` contient n'est pas un sélecteur de plus :
+        // coupé à la parenthèse, `.a:has(> .b) .c` se lisait comme un `.c` tout seul.
+        let groupe = m[1], avant = ''
+        while (avant !== groupe) { avant = groupe; groupe = groupe.replace(/\([^()]*\)/g, '') }
+        for (const sel of groupe.split(',')) {
+          const s = sel.trim()
+          // Un nom de classe NU et rien d'autre : `.machin`, jamais `.a .b`.
+          // ⚠ LES LETTRES ACCENTUÉES COMPTENT. `\w` est ASCII en JavaScript : une
+          //   classe `.tracé-argent` passait donc à travers cette garde sans être
+          //   lue, et un doublon accentué serait resté invisible — c'est-à-dire
+          //   exactement le défaut que la garde existe pour attraper.
+          if (!/^\.[\p{L}_][\p{L}\p{N}_-]*$/u.test(s)) continue
+          declares.set(s, (declares.get(s) ?? 0) + 1)
+        }
       }
-    }
-    const doublons = [...declares].filter(([, n]) => n > 1).map(([s, n]) => `${s} (${n})`)
-    vrai(declares.size > (document === 'la page publique' ? 15 : 150),
-      `seulement ${declares.size} classes lues dans ${document} : la lecture est cassée`)
-    egal(doublons, [], `des classes sont déclarées deux fois au premier niveau, dans ${document}`)
+      const doublons = [...declares].filter(([, n]) => n > 1).map(([s, n]) => `${s} (${n})`)
+      vrai(declares.size > (ou === 'la page publique' ? 15 : 150),
+        `seulement ${declares.size} classes lues dans ${ou} : la lecture est cassée`)
+      egal(doublons, [], `des classes sont déclarées deux fois au premier niveau, dans ${ou}`)
     }
   }),
 
@@ -5270,13 +5270,13 @@ const essais = [
   }),
 
   doit('l\'analyse — cinq onglets, huit caractères, et rien ne se montre à vide', () => {
-    /* ⚠ LA LARGEUR N'EST PAS UNE PRÉFÉRENCE, C'EST UNE MESURE. `.onglet` est
-       `flex: 1` sans marge ni écart, dans une `.barre` en `left: 0; right: 0` :
-       à cinq, chacun fait 75 px sur un écran de 375. Le mot le plus large est
-       ROULAGES — 61,6 px à 12 px de corps, plus 11,5 px d'interlettre à .12em,
-       soit 73,2 px, et il reste 1,8 px. Un sixième onglet, ou un mot de plus de
-       huit caractères, déborde sa case : le pilote lit « ROULAGE », ou tape à
-       côté, et rien ne rougit nulle part. */
+    /* ⚠ LA LARGEUR N'EST PAS UNE PRÉFÉRENCE, C'EST UNE MESURE, refaite le
+       26 décembre 2026 sur la nouvelle barre. `.onglet` est `flex: 1` sans écart :
+       à cinq, une case fait 67,8 px sur un écran de 375 et 56,8 px sur 320. Le mot
+       le plus large, « Compte », en fait 41,5 à 12 px de corps ; huit lettres
+       tiennent encore dans 56,8. Un sixième onglet mettrait la case à 47 px sur
+       320, sous les 48 px de `--cible-min` : on taperait à côté, et rien ne
+       rougirait nulle part. */
     const app = fichierDe(ECRANS, '/App.tsx')
     vrai(app.length > 0, 'src/App.tsx ne se lit plus : le témoin est muet')
     const source = sansCommentaires(app)
@@ -5304,7 +5304,7 @@ const essais = [
     const onglets = (barre.match(/className="onglet"/g) ?? []).length
     vrai(onglets >= 4, `seulement ${onglets} onglets lus : la lecture de la barre est cassée`)
     vrai(onglets <= 5,
-      `la barre porte ${onglets} onglets : à six, chaque case tombe sous la largeur de ROULAGES`)
+      `la barre porte ${onglets} onglets : à six, une case passe sous les 48 px de cible sur un écran de 320`)
     const mots = [...barre.matchAll(/<span(?: className="mot")?>([^<]+)</g)].map((m) => m[1].trim())
     const nommes = [...barre.matchAll(/<Icone[^>]*titre="([^"]+)"/g)].map((m) => m[1])
     // Both the shared wrapper and decorative Lucide components provide a glyph.
@@ -5328,7 +5328,7 @@ const essais = [
       `la barre ne porte plus que ${mots.length} mots : au-delà du cadre, un onglet se devine`)
     for (const m of mots) {
       vrai(m.length <= 8,
-        `l'onglet « ${m} » fait ${m.length} caractères : il déborde de sa case à 375 px`)
+        `l'onglet « ${m} » fait ${m.length} caractères : il déborde de sa case à 320 px`)
       vrai(/^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(m),
         `l'onglet « ${m} » n'a pas la casse des autres : deux casses à trois centimètres se lisent comme deux natures de bouton`)
     }
@@ -5337,10 +5337,10 @@ const essais = [
     const regle = FEUILLE.slice(FEUILLE.indexOf('.onglet {'), FEUILLE.indexOf('.onglet {') + 260)
     vrai(regle.length > 0, 'la règle des onglets a disparu de la feuille')
     vrai(/flex: 1/.test(regle),
-      'les onglets ne se partagent plus la largeur à égalité : le calcul des 75 px ne vaut plus')
+      'les onglets ne se partagent plus la largeur à égalité : la mesure des cases ne vaut plus')
     const nav = FEUILLE.slice(FEUILLE.indexOf('.barre {'), FEUILLE.indexOf('.barre {') + 260)
     vrai(!/gap:/.test(nav),
-      'la barre du bas a pris un écart entre ses onglets : ROULAGES perd les 1,8 px qui lui restaient')
+      'la barre du bas a pris un écart entre ses onglets : chaque case rétrécit d\'autant')
 
     /* ⚠ UN ONGLET APPARAÎT QUAND IL A QUELQUE CHOSE À MONTRER — UX-DR9. Et le
        MÊME test décide de l'onglet ET de l'écran : ce qui n'a pas d'onglet n'a

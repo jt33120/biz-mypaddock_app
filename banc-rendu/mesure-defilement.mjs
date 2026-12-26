@@ -80,9 +80,9 @@ await pret()
    Une moto, une saison de cinq roulages, une dépense, une pièce d'équipement.
    C'est le pilote de la fin de sa première saison — celui dont les pages sont
    les plus longues, donc celui qui décide du travail. */
-await relever('ACCUEIL · compte neuf')
+await relever('Accueil · compte neuf')
 
-await onglet('GARAGE')
+await onglet('Garage')
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
 await page.fill('.champ[placeholder="2010"]', '2019')
@@ -92,7 +92,7 @@ await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 await page.waitForTimeout(1800)
 
 // Une dépense, pour que le budget et l'onglet ANALYSE existent.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('.action-depense')
 await page.waitForSelector('section.depense', { timeout: 20_000 })
 await page.click('section.depense .puce:has-text("PNEUS")')
@@ -100,24 +100,24 @@ await page.fill('#montant', '389,90')
 await page.fill('#libelle', 'Train avant')
 await page.click('section.depense .bouton:not(.secondaire)')
 await page.waitForSelector('.raccourci-depense', { timeout: 20_000 })
-await relever('ACCUEIL · saison en cours')
+await relever('Accueil · saison en cours')
 
 // Une pièce d'équipement, pour l'inventaire ouvert.
-await onglet('GARAGE')
-await relever('GARAGE · replié')
-await page.click('.atelier-tete:has-text("Budget ·")')
-await relever('GARAGE · budget ouvert')
-await page.click('.atelier-tete:has-text("Budget ·")')
+await onglet('Garage')
+await relever('Garage · replié')
+await page.click('.atelier-tete:has-text("Budget, année")')
+await relever('Garage · budget ouvert')
+await page.click('.atelier-tete:has-text("Budget, année")')
 await page.click('.atelier.equipement .atelier-tete')
 await page.click('.atelier.equipement .lien:has-text("Déclarer une pièce")')
 await page.fill('.champ[placeholder="Combinaison cuir"]', 'Casque Shoei X-SPR Pro')
 await page.click('.bouton.secondaire:has-text("Déclarer")')
 await page.waitForTimeout(600)
-await relever('GARAGE · équipement ouvert')
+await relever('Garage · équipement ouvert')
 
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.glissable', { timeout: 20_000 })
-await relever('ROULAGES · liste et bilan de saison')
+await relever('Saison · liste et bilan de saison')
 
 // La plus ancienne des cinq : la seule dont on sache qu'elle est VÉCUE quel que
 // soit le jour où l'instrument tourne, donc la seule qui ouvre un bilan et non un
@@ -129,16 +129,16 @@ const reste = page.locator('.groupe-roulages .lien:has-text("Voir les")')
 if (await reste.count()) await reste.first().click()
 await page.click('.glissable:has-text("2026-04-18")')
 await page.waitForSelector('.courbe', { timeout: 30_000 })
-await relever("ROULAGES · le bilan d'une journée")
-await onglet('ROULAGES')
+await relever("Saison · le bilan d'une journée")
+await onglet('Saison')
 
-await onglet('ANALYSE')
+await onglet('Analyse')
 await page.waitForSelector('.analyse-ecran', { timeout: 20_000 })
-await relever('ANALYSE · à l\'ouverture')
+await relever('Analyse · à l\'ouverture')
 
-await onglet('COMPTE')
+await onglet('Compte')
 await page.waitForTimeout(600)
-await relever('COMPTE')
+await relever('Compte')
 
 /* ─── LE RELEVÉ ────────────────────────────────────────────────────────────
    Trié par ce qui coûte le plus, parce que c'est l'ordre dans lequel on

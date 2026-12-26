@@ -34,7 +34,7 @@ const onglet = async (n) => {
   // COMPTE est descendu dans la barre basse — « ça fait pas app mobile », et il
   // portait la sauvegarde. La SONDE, elle, s'atteint depuis le compte : c'est un
   // instrument, pas un lieu du produit.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   if ((await page.getAttribute('details.compte-diagnostic', 'open')) == null)
     await page.click('summary:has-text("Diagnostic et aide")')
@@ -90,7 +90,7 @@ await page.setInputFiles('input[type=file]', await photoDEssai())
 await page.waitForSelector('.case-album img', { timeout: 60_000 })
 
 // ── ① Sans compte, hors ligne : l'emport est là.
-await onglet('COMPTE')
+await onglet('Compte')
 // Sur l'écran du COMPTE, « Sauvegarde » et « Données et confidentialité » se
 // replient depuis le lot 3, comme « Diagnostic et aide » avant elles : l'écran
 // mesurait 2130 px pour 759 utiles. Ce qu'on vient lire est DEDANS.
@@ -128,7 +128,7 @@ console.log('   photos réellement absentes du fichier :', o.photos_jointes === 
 await page.click('button.lien:has-text("avec les photos")')
 await page.waitForFunction(() => {
   const a = document.querySelector('.compte a[download]')
-  return a && a.href && document.body.textContent.includes('le fichier est prêt')
+  return a && a.href && document.body.textContent.includes('Le fichier est prêt')
 }, null, { timeout: 60_000 })
 await page.waitForTimeout(1500)
 const avec = await lireFichier()

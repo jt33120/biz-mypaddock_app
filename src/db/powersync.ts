@@ -69,12 +69,12 @@ export const vfsReel = async (): Promise<string> => {
 /** Accès synchrone OPFS : normal qu'il soit absent du fil principal — WebKit
  *  ne l'expose que dans un worker. Ce n'est donc PAS un signal d'échec. */
 export const opfsDisponible = async (): Promise<string> => {
-  if (!('storage' in navigator) || !('getDirectory' in navigator.storage)) return 'absent'
+  if (!('storage' in navigator) || !('getDirectory' in navigator.storage)) return 'Absent'
   try {
     await navigator.storage.getDirectory()
-    return 'présent (accès synchrone réservé au worker, normal)'
+    return 'Présent (accès synchrone réservé au worker, normal)'
   } catch (e) {
-    return 'erreur: ' + (e as Error).message.slice(0, 34)
+    return 'Erreur : ' + (e as Error).message.slice(0, 34)
   }
 }
 

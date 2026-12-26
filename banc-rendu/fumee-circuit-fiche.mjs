@@ -31,16 +31,16 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // Deux journées au même circuit, avec deux chronos : de quoi mesurer un écart.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage-titre', { timeout: 15_000 })
 await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 await page.waitForTimeout(1500)
 
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
-await page.waitForSelector('.pile > .bloc', { timeout: 20_000 })
+await page.click('nav.barre .onglet:has-text("Saison")')
+await page.waitForSelector('.glissable', { timeout: 20_000 })
 // Le plus ancien est en bas : c'est celui qui porte le premier chrono.
-await page.click('.pile > .bloc >> nth=1')
+await page.click('.glissable >> nth=1')
 await page.waitForSelector('text=Meilleur tour du jour', { timeout: 20_000 })
 
 verifier('① la fiche s\'ouvre depuis la journée',
@@ -73,7 +73,7 @@ verifier('   et elle reste utile quand même',
 await page.screenshot({ path: process.argv[2] ?? '/tmp/circuit-fiche.png', fullPage: true })
 
 // Retour : la fiche n'est pas un cul-de-sac.
-await page.click('.circuit-page .lien:has-text("retour")')
+await page.click('.circuit-page .entete-retour')
 await page.waitForSelector('text=Meilleur tour du jour', { timeout: 20_000 })
 verifier('⑥ le retour ramène à la journée', true)
 

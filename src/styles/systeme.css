@@ -96,6 +96,7 @@ body {
 .entete-rang > :first-child { min-width: 0; }
 .entete .titre { font-size: var(--text-titre); line-height: .9; overflow-wrap: anywhere; text-wrap: balance; }
 .entete-sous { margin-top: 8px; color: var(--sur-bande-2); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
+.entete-sous::first-letter, .entete-droite > p::first-letter { text-transform: uppercase; }
 /* Le chiffre de l'écran, à droite du titre : un montant, un chrono, un compte. */
 /* LE CHIFFRE DONNE LA LARGEUR, et son mot se plie dessous : « Meilleur tour du jour »
    d'un seul tenant repoussait le nom du circuit sur deux lignes. */
@@ -174,11 +175,9 @@ body {
 /* En contrepartie, c'est le LIBELLÉ qui plie — il en a les moyens. */
 .rang .libelle { min-width: 0; }
 .hud-64 { font-size: var(--text-geant); line-height: .88; }
-.hud-40 { font-size: 2.75rem; line-height: .95; }
 .hud-24 { font-size: 1.75rem; line-height: 1; }
 .hud-16 { font-size: 1.3125rem; line-height: 1.1; }
 .hud-12 { font-size: 1.0625rem; line-height: 1.2; }
-.hud-10 { font-size: .9375rem; line-height: 1.2; }
 
 /* Le nom d'une donnée. Ni capitales, ni interlettrage : c'était une étiquette, c'est
    redevenu un mot. */
@@ -319,6 +318,8 @@ a.lien, label.lien { display: inline-flex; align-items: center; justify-content:
 .puces > *, .actions-materiel > * { align-self: stretch; justify-content: center; text-align: center; }
 /* Quatre choix font deux rangs de deux : à trois colonnes, « Expert » restait seul. */
 .puces.deux-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Les huit postes d'une dépense : deux rangs de quatre dès que la place y est. */
+@media (min-width: 560px) { .puces.par-quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Le panneau d'annonce du coût prend TOUTE la largeur : c'est un bloc de lecture posé
    sous les commandes, pas une quatrième commande.
    ⚠ NE POSE PAS `grid-column-start: 1` SUR LE GESTE QUI DÉTRUIT. Essayé le 3 septembre
@@ -392,13 +393,15 @@ label.libelle { display: block; }
 .molette-cadre {
   position: relative; overflow-y: auto; scroll-snap-type: y mandatory; background: var(--surface);
   -webkit-overflow-scrolling: touch; scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 26%, #000 74%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 26%, #000 74%, transparent);
+  /* Le fondu ne mord que sur le bord : le chiffre d'à côté se lit gants aux mains, il
+     dit où mène le tour de molette. */
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 13%, #000 87%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 13%, #000 87%, transparent);
 }
 .molette-cadre::-webkit-scrollbar { display: none; }
 .molette-item {
   scroll-snap-align: center; display: flex; align-items: center; justify-content: center;
-  color: var(--filet-vif); font: italic 800 2.25rem/1 var(--font-display); font-variant-numeric: tabular-nums;
+  color: var(--encre-3); font: italic 800 2.25rem/1 var(--font-display); font-variant-numeric: tabular-nums;
 }
 .molette-item[data-actif='1'] { color: var(--encre); font-size: 3rem; }
 .molette-sep { display: flex; align-items: center; padding-top: 26px; color: var(--encre-2); font: italic 800 2.25rem/1 var(--font-display); }
@@ -657,6 +660,7 @@ button.bloc.atelier { align-items: center; width: 100%; text-align: left; cursor
    Dans une PHRASE, un lien redevient souligné — c'est la forme d'un document, et
    c'est le seul de ce produit. */
 .legal .texte, .legal .note { max-width: 62ch; }
+.sonde .note::first-letter { text-transform: uppercase; }
 .etat-sonde { flex: none; max-width: 60%; font-size: .9375rem; font-weight: 600; line-height: 1.3; text-align: right; overflow-wrap: anywhere; }
 
 /* ─── LA CHUTE ─────────────────────────────────────────────────────────────

@@ -155,8 +155,10 @@ export function Checklist({ db, roulageId, jour }: {
         {/* Un DÉCOMPTE, pas une progression : « 8 chargés » énonce ce qui est
             dans le camion. « 8 sur 11 » énoncerait ce qui manque. */}
         <span className="libelle faible" aria-live="polite">
-          {enregistrement ? 'Enregistrement…'
-            : cochees ? `${cochees} chargé${cochees > 1 ? 's' : ''}` : `${liste.length} lignes`}
+          {/* ⚠ LE COMPTE D'ABORD, L'ÉCRITURE ENSUITE. Il répond au doigt, pas à la base :
+              remplacé par « Enregistrement… », il ne disait plus ce qu'on venait de cocher. */}
+          {cochees ? `${cochees} chargé${cochees > 1 ? 's' : ''}` : `${liste.length} lignes`}
+          {enregistrement ? ', enregistrement…' : ''}
         </span>
         <span className="signe" aria-hidden="true">{ouverte ? '–' : '+'}</span>
       </button>

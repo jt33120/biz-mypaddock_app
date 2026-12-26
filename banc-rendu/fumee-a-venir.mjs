@@ -52,7 +52,7 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // ── LA SAISON DE JULIAN : quatre journées vécues, avec leurs chronos.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage-titre', { timeout: 20_000 })
 await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
@@ -75,7 +75,7 @@ verifier('le garage compte quelque chose avant', Number.isFinite(roulagesAvant),
   `${roulagesAvant} roulage(s)`)
 
 // ── ① SAISIR UNE JOURNÉE À VENIR NE DEMANDE PAS DE CHRONO.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir un roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Pau-Arnos')
 await page.fill('input[type=date]', jour(18))
@@ -190,16 +190,16 @@ for (const [quoi, ou] of DU_JOUR_DIT)
 
 // ── ④bis DEUX OBJECTIFS ET DEUX COCHES RESTENT DEUX ÉCRITURES ─────────────
 verifier('④bis le titre est Objectif',
-  (await page.textContent('.objectifs > .libelle')).trim() === 'Objectif')
+  (await page.textContent('.objectifs > h2')).trim() === 'Objectif')
 await page.click('.objectifs .lien:has-text("Ajouter un objectif")')
-await page.fill('.objectifs input[placeholder="autre chose"]', 'Travailler la sortie')
-await page.click('.objectifs .bouton:has-text("Enregistrer l\'objectif")')
-await page.fill('.objectifs input[placeholder="autre chose"]', 'Relâcher les épaules')
-await page.click('.objectifs .bouton:has-text("Enregistrer l\'objectif")')
+await page.fill('.objectifs input[placeholder="Autre chose"]', 'Travailler la sortie')
+await page.click('.objectifs .bouton:has-text("Ajouter")')
+await page.fill('.objectifs input[placeholder="Autre chose"]', 'Relâcher les épaules')
+await page.click('.objectifs .bouton:has-text("Ajouter")')
 await page.waitForFunction(() => {
   const t = document.querySelector('.objectifs')?.textContent ?? ''
   return t.includes('Travailler la sortie') && t.includes('Relâcher les épaules')
-    && !t.includes('enregistrement…')
+    && !/enregistrement…/i.test(t)
 }, null, { timeout: 20_000 })
 verifier('   deux ajouts rapprochés restent visibles',
   await page.$$eval('.objectifs .ligne-atelier .texte', (n) => n.length) === 2)
@@ -229,12 +229,12 @@ verifier('   la checklist reste ouverte et la route ne bouge pas',
   && page.url() === urlAvantCoches)
 await page.waitForFunction(() => {
   const entete = document.querySelector('.checklist .atelier-tete')?.textContent ?? ''
-  return entete.includes('2 chargés') && !entete.includes('enregistrement…')
+  return entete.includes('2 chargés') && !/enregistrement…/i.test(entete)
 }, null, { timeout: 20_000 })
 
 await page.reload({ waitUntil: 'networkidle' })
 await pret()
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click(`.ligne-glissante[data-jour="${jour(18)}"] .glissable >> nth=0`)
 await page.waitForSelector('.journee-page', { timeout: 20_000 })
 /* ⚠ LE CADRE ARRIVE AVANT SES DONNÉES — corrigé le 3 septembre 2026, après une
@@ -269,7 +269,7 @@ await page.waitForFunction(() => {
 }, null, { timeout: 20_000 })
 await page.reload({ waitUntil: 'networkidle' })
 await pret()
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click(`.ligne-glissante[data-jour="${jour(18)}"] .glissable >> nth=0`)
 await page.waitForSelector('.journee-page', { timeout: 20_000 })
 // Même course qu'au-dessus : on attend que l'objectif RESTANT soit revenu de la
@@ -284,27 +284,36 @@ verifier('   retirer un objectif ne retire pas l\'autre',
   !apresRetrait.includes('Travailler la sortie') && apresRetrait.includes('Relâcher les épaules'))
 
 // ── ⑤ ELLE EST À L'ACCUEIL, ET LE TAP OUVRE CE QUI LA PRÉPARE.
-await onglet('ACCUEIL')
-await page.waitForSelector('.bloc:has-text("Prochain roulage")', { timeout: 20_000 })
+await onglet('Accueil')
+await page.waitForSelector('.entete-accueil:has-text("Prochain roulage")', { timeout: 20_000 })
 const accueil = await texte('.ecran')
 verifier('⑤ elle prend la tête de l\'accueil',
   accueil.includes('Prochain roulage') && /dans \d+ jours/.test(accueil), accueil.slice(0, 140))
+// Le compte se lit sur la plaque, et il ÉNONCE : « 18 / jours avant », jamais « plus que ».
+verifier('   la plaque porte le même compte, en gros',
+  (await texte('.entete-accueil .plaque')).trim() === '18'
+  && (await texte('.entete-accueil .plaque-mot')).trim() === 'jours avant')
 
-await page.click('.bloc:has-text("Prochain roulage")')
+await page.click('.entete-accueil .time-card')
 await page.waitForTimeout(900)
 verifier('   le tap ouvre la préparation, pas le bilan',
   await page.isVisible('.journee-page') && !await page.isVisible('text=Meilleur tour du jour'))
 
 // ── ⑥ ET LE MÊME TAP DEPUIS LA LISTE DES ROULAGES. Deux chemins vers la même
 //    journée ne peuvent pas ouvrir deux écrans différents.
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.ligne-glissante', { timeout: 20_000 })
 const liste = await texte('.ecran')
 verifier('⑥ la journée à venir RESTE dans la liste — elle est saisie, elle compte',
   await page.locator(`.ligne-glissante[data-jour="${jour(18)}"]`).count() >= 1, liste.slice(0, 200))
 // Une date se lit, elle ne se décode pas (FR-81) : plus aucune ne sort en ISO.
 verifier('   et ses dates se lisent en français',
-  !/\d{4}-\d{2}-\d{2}/.test(liste) && /(lun|mar|mer|jeu|ven|sam|dim)\. \d/.test(liste),
+  !/\d{4}-\d{2}-\d{2}/.test(liste)
+  // La case dit le jour et le mois, la ligne dit le jour de la semaine.
+  && (await page.$$eval('.ligne-quand', (n) => n.map((x) => x.textContent.replace(/\s+/g, ' ').trim())))
+    .every((q) => /^\d{1,2}(-\d{1,2})? (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)( \d{4})?$/.test(q))
+  && (await page.$$eval('.ligne-etat', (n) => n.map((x) => x.textContent.trim())))
+    .every((e) => /^(lun|mar|mer|jeu|ven|sam|dim)\./.test(e)),
   liste.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? '')
 const sections = await page.$$eval('.groupe-roulages', (groupes) => groupes.map((g) => ({
   titre: g.querySelector('h2')?.textContent.trim(),
@@ -320,14 +329,14 @@ const sections = await page.$$eval('.groupe-roulages', (groupes) => groupes.map(
    SOUS-SUITE de l'ordre canonique qu'on exige, pas la liste entière — écrire
    ["À venir", "Passés"] en dur ferait rougir cet essai le jour où le banc
    tourne un jour de roulage, sur un produit parfaitement juste. */
-const ORDRE = ["Aujourd'hui", 'À venir', 'Passés']
+const ORDRE = ["Aujourd'hui", 'À venir', 'Déjà roulé']
 const sousSuite = (vus, ordre) => {
   let i = 0
   for (const v of vus) { i = ordre.indexOf(v, i); if (i < 0) return false; i += 1 }
   return true
 }
 const IDENTIFIANT = {
-  "Aujourd'hui": 'roulages-aujourdhui', 'À venir': 'roulages-a-venir', 'Passés': 'roulages-passes',
+  "Aujourd'hui": 'roulages-aujourdhui', 'À venir': 'roulages-a-venir', 'Déjà roulé': 'roulages-passes',
 }
 verifier('   les sections rendues sont distinctes et dans le bon ordre',
   sections.length > 0 && new Set(sections.map((s) => s.titre)).size === sections.length
@@ -337,7 +346,7 @@ verifier('   chaque section référence son titre par un identifiant stable',
   sections.every((s) => s.reference === IDENTIFIANT[s.titre] && s.reference === s.titreId),
   JSON.stringify(sections.map((s) => [s.reference, s.titreId])))
 const futur = sections.find((s) => s.titre === 'À venir')
-const passes = sections.find((s) => s.titre === 'Passés')
+const passes = sections.find((s) => s.titre === 'Déjà roulé')
 verifier('   à venir monte, passés descend',
   JSON.stringify(futur?.dates) === JSON.stringify([...(futur?.dates ?? [])].sort())
     && JSON.stringify(passes?.dates) === JSON.stringify([...(passes?.dates ?? [])].sort().reverse()),
@@ -360,14 +369,14 @@ verifier('   et le tap y ouvre le même écran, sur LA journée tapée',
   /dans 18 jours/.test(ouverte) && ouverte.includes('Pau-Arnos'), ouverte.slice(0, 160))
 
 // ── ⑦ AUCUN COMPTEUR DE JOURNÉES VÉCUES NE L'INCLUT.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.garage .chiffres[data-charge="1"]', { timeout: 20_000 })
 const roulagesApres = await compterRoulages()
 verifier('⑦ le garage ne compte pas la journée annoncée',
   Number.isFinite(roulagesApres) && roulagesApres === roulagesAvant,
   `${roulagesAvant} → ${roulagesApres}`)
 
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.saison', { timeout: 20_000 })
 // ⚠ LE BILAN DE SAISON EST REPLIÉ PAR DÉFAUT depuis le lot 3 : il pesait 637 px
 // sur 759 utiles, avant même que la liste commence. Ce qu'il dit n'a pas changé,
@@ -388,7 +397,7 @@ verifier('   le bilan de saison non plus',
 // ne peuvent pas aller chercher une date où le pilote n'est pas encore allé.
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
   'septembre', 'octobre', 'novembre', 'décembre']
-const [, leJour, leMois] = saison.match(/ au (\d+)(?:er)? (\S+?) ·/) ?? []
+const [, leJour, leMois] = saison.match(/ au (\d+)(?:er)? (\S+?),/) ?? []
 // L'année est celle du titre : en juillet, le dernier bilan est celui de l'an passé.
 const [anneeDuBilan] = saison.match(/20\d\d/) ?? [jour(0).slice(0, 4)]
 const au = `${anneeDuBilan}-${String(MOIS.indexOf(leMois) + 1).padStart(2, '0')}-${String(leJour).padStart(2, '0')}`
@@ -397,7 +406,7 @@ verifier('   et sa dernière borne n\'est pas une date à venir',
 
 // ── ⑧ LE JOUR DIT, TOUT EST LÀ. Au paddock, sans une session encore : c'est
 //    l'écran de préparation qui s'ouvre, et il doit porter les huit portes.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir un roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Lédenon')
 await page.fill('input[type=date]', jour(0))
@@ -405,7 +414,7 @@ await page.click('text=Continuer')
 await page.waitForSelector('.journee-page, .molettes', { timeout: 20_000 })
 if (await page.isVisible('.molettes')) {
   // Une journée du jour même ouvre d'abord le chrono : on revient à la liste.
-  await onglet('ROULAGES')
+  await onglet('Saison')
   await page.click(`.ligne-glissante[data-jour="${jour(0)}"] .glissable >> nth=0`)
   await page.waitForSelector('.journee-page', { timeout: 20_000 })
 }

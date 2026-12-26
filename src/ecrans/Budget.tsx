@@ -137,7 +137,7 @@ export function Budget({ db, annee, machineId, onEcrit }: {
           Le repère mensuel se lit en clair une fois le module ouvert : le faire voyager
           dans l'en-tête y mettrait un second montant, et c'est précisément la confusion
           que 19.1 a fermée. */}
-      <TeteRepli titre={`Budget · année ${annee}`} etat="Les dépenses que tu as notées, poste par poste"
+      <TeteRepli titre={`Budget, année ${annee}`} etat="Les dépenses que tu as notées, poste par poste"
                  chiffre={total ? formaterEuros(total) : undefined}
                  ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
 

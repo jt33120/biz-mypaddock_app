@@ -83,17 +83,17 @@ const lecture = (annees) => {
   const accorde = annees.length === 1 ? 'a' : 'ont'
   const quand = annees.length ? ` en ${annees.join(', ')}` : ', toutes saisons confondues'
   return {
-    'MAINTENANCE|Moto': `Les gestes d'atelier que tu as consignés${quand}, moto par moto.`,
-    'MAINTENANCE|Catégorie': `Les gestes d'atelier que tu as consignés${quand}, par nature.`,
-    'MAINTENANCE|Mois': `Les gestes d'atelier que tu as consignés${quand}, mois après mois.`,
-    'FINANCE|Poste': `Ce que ${dite} ${accorde} coûté, poste par poste.`,
-    'FINANCE|Mois': `Ce que ${dite} ${accorde} coûté, mois après mois.`,
-    'FINANCE|Journée': `Ce que ${dite} ${accorde} coûté, journée par journée.`,
-    'FINANCE|Moto': `Ce que ${dite} ${accorde} coûté, moto par moto.`,
-    'FINANCE|Année': 'Ce que chacune de tes saisons a coûté.',
-    'PERFORMANCE|Circuit': 'Ton meilleur tour, circuit par circuit, roulage après roulage.',
-    'PERFORMANCE|Mois': `Les journées que tu as roulées${quand}, mois après mois.`,
-    'PERFORMANCE|Moto': `Les journées que tu as roulées${quand}, moto par moto.`,
+    'Maintenance|Moto': `Les gestes d'atelier que tu as consignés${quand}, moto par moto.`,
+    'Maintenance|Catégorie': `Les gestes d'atelier que tu as consignés${quand}, par nature.`,
+    'Maintenance|Mois': `Les gestes d'atelier que tu as consignés${quand}, mois après mois.`,
+    'Finance|Poste': `Ce que ${dite} ${accorde} coûté, poste par poste.`,
+    'Finance|Mois': `Ce que ${dite} ${accorde} coûté, mois après mois.`,
+    'Finance|Journée': `Ce que ${dite} ${accorde} coûté, journée par journée.`,
+    'Finance|Moto': `Ce que ${dite} ${accorde} coûté, moto par moto.`,
+    'Finance|Année': 'Ce que chacune de tes saisons a coûté.',
+    'Performance|Circuit': 'Ton meilleur tour, circuit par circuit, roulage après roulage.',
+    'Performance|Mois': `Les journées que tu as roulées${quand}, mois après mois.`,
+    'Performance|Moto': `Les journées que tu as roulées${quand}, moto par moto.`,
   }
 }
 
@@ -104,14 +104,14 @@ const titreLu = async () => {
   // Le titre est le PREMIER `.sous-titre` de l'écran, quelle que soit la forme :
   // `Barres` et `Suite` le posent en tête de leur bloc, et l'écran le pose
   // lui-même au-dessus du lot de courbes. Le cadre du choix n'en contient aucun.
-  const n = page.locator('.analyse-ecran .sous-titre').first()
+  const n = page.locator('.analyse-ecran .lecture').first()
   return await n.count() ? ranger(await n.textContent()) : ''
 }
 
 const attendreTitre = async (attendu) => {
   try {
     await page.waitForFunction((t) => {
-      const n = document.querySelector('.analyse-ecran .sous-titre')
+      const n = document.querySelector('.analyse-ecran .lecture')
       return !!n && n.textContent.replace(/\s+/g, ' ').trim() === t
     }, attendu, { timeout: 15_000 })
     return true
@@ -169,9 +169,9 @@ const barreNeuve = await onglets()
    La casse différente n'est donc pas une négligence : elle dit exactement ce que
    l'écran montre — trois mots affichés, deux noms qui ne s'affichent pas. */
 verifier('① au premier lancement, quatre onglets et pas cinq',
-  barreNeuve.join(' · ').toUpperCase() === 'ACCUEIL · GARAGE · ROULAGES · COMPTE', barreNeuve.join(' · '))
+  barreNeuve.join(' · ').toUpperCase() === 'ACCUEIL · SAISON · GARAGE · COMPTE', barreNeuve.join(' · '))
 verifier('   ANALYSE n\'est nulle part',
-  barreNeuve.length === 4 && !barreNeuve.includes('ANALYSE'), barreNeuve.join(' · '))
+  barreNeuve.length === 4 && !barreNeuve.some((o) => /analyse/i.test(o)), barreNeuve.join(' · '))
 
 /* ── ① bis LA PORTE SE FRANCHIT AVEC UNE DÉPENSE, ET RIEN D'AUTRE ──────────
    « Au moins une dépense, ou trois journées vécues, ou un geste consigné »
@@ -183,10 +183,10 @@ await page.click('section.depense .puce:has-text("ESSENCE")')
 await page.fill('#montant', '96,40')
 await page.fill('#libelle', 'Plein aller-retour')
 await page.click('section.depense .bouton:not(.secondaire)')
-await page.waitForSelector('nav.barre .onglet:has-text("ANALYSE")', { timeout: 20_000 })
+await page.waitForSelector('nav.barre .onglet:has-text("Analyse")', { timeout: 20_000 })
 const barreOuverte = await onglets()
 verifier('   une dépense notée, et le cinquième onglet arrive',
-  barreOuverte.join(' · ').toUpperCase() === 'ACCUEIL · GARAGE · ROULAGES · ANALYSE · COMPTE',
+  barreOuverte.join(' · ').toUpperCase() === 'ACCUEIL · SAISON · GARAGE · ANALYSE · COMPTE',
   barreOuverte.join(' · '))
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -203,7 +203,7 @@ verifier('   une dépense notée, et le cinquième onglet arrive',
    a coûté » et non « toutes tes saisons ont coûté ». Masqué n'est pas absent, et
    c'est ce banc qui l'a établi — il attendait le pluriel, il a lu le singulier,
    et c'est l'attente qui avait tort. */
-await onglet('ANALYSE')
+await onglet('Analyse')
 await page.waitForSelector('.analyse-ecran', { timeout: 20_000 })
 verifier('② l\'écran se monte sur la seule dépense', await page.isVisible('.analyse-ecran'))
 verifier('   la rangée des domaines s\'est tue — un domaine n\'est pas un choix',
@@ -270,7 +270,7 @@ const parcourir = async (annees, domaineSiSeul) => {
     }
   }
 }
-await parcourir([SAISON], 'FINANCE')
+await parcourir([SAISON], 'Finance')
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ③ LE DÉCOR COMPLET — une moto, une saison, un geste, une facture de pneus
@@ -279,7 +279,7 @@ await parcourir([SAISON], 'FINANCE')
    veuillent dire quelque chose : que les rangées se RECOMPOSENT (et pas
    seulement qu'elles existent), et qu'une porte pré-réglée tombe ailleurs que
    sur le premier croisement de la table. */
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.garage.vide', { timeout: 20_000 })
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
@@ -294,7 +294,7 @@ await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 // avant de la quitter, puis on ATTEND LE RÉSULTAT plutôt que le délai — un banc
 // qui se fie à une durée devient rouge le jour où la machine est chargée.
 await page.waitForTimeout(1200)
-await onglet('ROULAGES')
+await onglet('Saison')
 /* ⚠ ON DÉPLIE AVANT DE COMPTER — lot 3, 2 septembre 2026. « Passés » ne rend que
    les trois dernières journées : compter les `.glissable` rendus ne compte plus
    les journées ÉCRITES, et cette attente-là veut vérifier que les cinq écritures
@@ -303,7 +303,7 @@ await onglet('ROULAGES')
    silencieux à contourner. */
 await page.waitForFunction(
   () => document.querySelectorAll('.glissable').length >= 1, null, { timeout: 30_000 })
-const revele = page.locator('.groupe-roulages .lien:has-text("Voir les")')
+const revele = page.locator('.groupe-roulages .lien:has-text("Voir l")')
 if (await revele.count()) await revele.first().click()
 await page.waitForFunction(
   () => document.querySelectorAll('.glissable').length >= 5, null, { timeout: 30_000 })
@@ -313,7 +313,7 @@ await page.waitForFunction(
 // `Saison.tsx`, reprise mot pour mot par l'analyse : une molette à un seul cran
 // est un bouton qui invite au doigt et ne fait rien. La journée est ANCIENNE et
 // sans chrono ; elle n'a rien à prouver d'autre que son année.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=/Saisir (mon premier roulage|un roulage)/')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.fill('input[type=date]', '2025-09-13')
@@ -324,40 +324,40 @@ await page.waitForSelector('.molettes', { timeout: 30_000 })
 
 // UN GESTE D'ATELIER, CHIFFRÉ — il ouvre MAINTENANCE, et son argent désigne une
 // machine, donc il ouvre aussi la porte du garage vers FINANCE · MOTO.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.click('button.atelier:has-text("Entretien")')
 await page.waitForSelector('.poste-page', { timeout: 20_000 })
 await page.click('text=Consigner un geste')
 await page.fill('.champ[placeholder="Plaquettes avant"]', 'Plaquettes avant')
-await page.fill('.champ[placeholder="montant, si tu l\'as"]', '145,90')
+await page.fill('.champ[placeholder="Montant, si tu l\'as"]', '145,90')
 await page.click('.bouton:has-text("C\'est fait aujourd\'hui")')
 await page.waitForSelector('.geste-atelier', { timeout: 20_000 })
-await page.click('.poste-page .lien:has-text("garage")')
+await page.click('.poste-page .entete-retour')
 await page.waitForSelector('.garage-titre .modele', { timeout: 20_000 })
 
 // Une facture de pneus, SUR LA MOTO : c'est la cible que le poste propose par
 // défaut, et c'est elle qui donne sa matière à FINANCE · MOTO.
-await page.click('.atelier-tete:has-text("Budget ·")')
+await page.click('.atelier-tete:has-text("Budget, année")')
 await page.click('.ligne-atelier.poste:has-text("Pneus")')
-await page.fill('.champ[placeholder="montant en €"]', '389,90')
+await page.fill('.champ[placeholder="Montant en €"]', '389,90')
 await page.click('.bouton.secondaire:has-text("Ajouter à")')
 // La saisie se REFERME quand l'écriture a abouti : attendre sa disparition, c'est
 // attendre la ligne en base. Un délai fixe attendrait autre chose que ce qui
 // compte, et se tromperait un jour sur deux.
-await page.waitForSelector('.champ[placeholder="montant en €"]',
+await page.waitForSelector('.champ[placeholder="Montant en €"]',
   { state: 'detached', timeout: 20_000 })
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ④ LES RANGÉES SE SONT RECOMPOSÉES — et chaque puce mène quelque part
    ═══════════════════════════════════════════════════════════════════════════ */
-await onglet('ANALYSE')
+await onglet('Analyse')
 await page.waitForSelector('.analyse-ecran', { timeout: 20_000 })
 const domaines = (await puces('Domaine').allTextContents()).map(ranger)
 verifier('④ les trois domaines sont là, dans l\'ordre de la table',
-  domaines.join(' · ') === 'MAINTENANCE · FINANCE · PERFORMANCE', domaines.join(' · '))
+  domaines.join(' · ') === 'Maintenance · Finance · Performance', domaines.join(' · '))
 verifier('   l\'onglet ouvre sur un écran NEUTRE : le premier domaine vivant',
   await puces('Domaine').nth(0).getAttribute('data-actif') === '1')
-await parcourir([SAISON], 'MAINTENANCE')
+await parcourir([SAISON], 'Maintenance')
 
 /* ── ④bis LA TROISIÈME RANGÉE, ET CE QU'ELLE CHANGE AU TITRE ───────────────
    La période est la seule rangée qui ne recompose pas les deux autres mais qui
@@ -368,20 +368,20 @@ await parcourir([SAISON], 'MAINTENANCE')
 // On revient d'abord au croisement neutre : le parcours finit sur le chrono, qui se
 // lit sur toute l'histoire et n'a donc pas de rangée des périodes.
 await puces('Domaine').nth(0).click()
-await attendreTitre(lecture([SAISON])['MAINTENANCE|Moto'])
+await attendreTitre(lecture([SAISON])['Maintenance|Moto'])
 const periodes = (await puces('Période').allTextContents()).map(ranger)
 verifier('④bis la rangée des périodes arrive avec la deuxième saison',
-  periodes.join(' · ') === [...new Set([SAISON, ROULEE, 2025]), 'TOUTES'].join(' · '),
+  periodes.join(' · ') === [...new Set([SAISON, ROULEE, 2025]), 'Toutes'].join(' · '),
   periodes.join(' · '))
 verifier('   et elle démarre sur la saison la plus récente',
   await puces('Période').nth(0).getAttribute('data-actif') === '1')
 
-await page.click('.analyse-choix .puces[aria-label="Période"] .puce:has-text("TOUTES")')
-verifier('   « TOUTES » réécrit la phrase, verbe accordé',
-  await attendreTitre(lecture([])['MAINTENANCE|Moto']), await titreLu())
+await page.click('.analyse-choix .puces[aria-label="Période"] .puce:has-text("Toutes")')
+verifier('   « Toutes » réécrit la phrase, verbe accordé',
+  await attendreTitre(lecture([])['Maintenance|Moto']), await titreLu())
 await puces('Période').nth(0).click()
 verifier('   et la saison la ramène telle qu\'elle était',
-  await attendreTitre(lecture([SAISON])['MAINTENANCE|Moto']), await titreLu())
+  await attendreTitre(lecture([SAISON])['Maintenance|Moto']), await titreLu())
 
 /* ═══════════════════════════════════════════════════════════════════════════
    ⑤ LES PORTES PRÉ-RÉGLÉES ARRIVENT SUR LES PUCES DÉJÀ TOURNÉES
@@ -409,29 +409,29 @@ const arriveeSur = async (domaine, mot, annees) => {
 // se lit sur la vie de la machine. Les deux autres nomment la leur et ouvrent
 // dessus ; celle-ci ouvre sur la période où son garde a été mesuré, sans quoi le
 // lien pouvait être offert sur toutes les saisons et retomber sur une saison vide.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.lien:has-text("Ce que chaque moto t\'a coûté")', { timeout: 20_000 })
 await page.click('.lien:has-text("Ce que chaque moto t\'a coûté")')
-await arriveeSur('FINANCE', 'Moto', [])
+await arriveeSur('Finance', 'Moto', [])
 
 // UNE JOURNÉE D'AUJOURD'HUI. La porte suivante vit dans le bilan de la dernière
 // saison ROULÉE, et n'existe que si cette saison-là a coûté quelque chose. Or une
 // dépense appartient à l'année où elle est payée : dès janvier, tout l'argent saisi
 // plus haut est dans une année sans roulage.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=/Saisir (mon premier roulage|un roulage)/')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.click('text=Continuer')
 await page.waitForSelector('.molettes', { timeout: 30_000 })
 
 // LA PORTE DU BILAN DE SAISON — FINANCE · POSTE.
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.saison', { timeout: 20_000 })
 // Le bilan est replié depuis le lot 3, et la porte vit à l'intérieur.
 const teteSaison = page.locator('.saison .atelier-tete')
 if (await teteSaison.getAttribute('aria-expanded') === 'false') await teteSaison.click()
 await page.click('.saison .lien:has-text("Cet argent, poste par poste")')
-await arriveeSur('FINANCE', 'Poste', [SAISON])
+await arriveeSur('Finance', 'Poste', [SAISON])
 
 // LA PORTE DU BILAN D'UNE JOURNÉE — PERFORMANCE · CIRCUIT, sous la courbe. Elle
 // est la seule des trois qui change de DOMAINE ET d'axe d'un coup, et la seule
@@ -440,22 +440,22 @@ await arriveeSur('FINANCE', 'Poste', [SAISON])
 // quel que soit le jour où ce banc tourne, donc la seule qui ouvre à coup sûr un
 // bilan et non un écran de préparation. La courbe qu'elle porte est celle du
 // CIRCUIT, pas de la journée : ses quatre points sont là dès la première.
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.glissable', { timeout: 20_000 })
 // « Passés » ne montre que les trois dernières journées : la plus ancienne est
 // sous le pli, et le lien qui l'ouvre COMPTE ce qu'il révèle (lot 3).
-const resteRoulages = page.locator('.groupe-roulages .lien:has-text("Voir les")')
+const resteRoulages = page.locator('.groupe-roulages .lien:has-text("Voir l")')
 if (await resteRoulages.count()) await resteRoulages.first().click()
 await page.locator('[data-jour="2026-04-18"] .glissable').click()
 await page.waitForSelector('.courbe', { timeout: 30_000 })
 await page.click('.lien:has-text("Tes chronos, circuit par circuit")')
-await arriveeSur('PERFORMANCE', 'Circuit', [SAISON])
+await arriveeSur('Performance', 'Circuit', [SAISON])
 // UN CHRONO NE S'AGRÈGE JAMAIS SANS SON CIRCUIT : un tracé PAR circuit, et
 // chacun nomme le sien. « 1'38 à Pau-Arnos » et « 1'38 à Nogaro » ne se
 // comparent pas — c'est faux, pas imprécis.
-const courbes = await page.$$eval('.analyse-ecran .courbe .libelle',
-  (n) => n.map((x) => x.textContent.trim()).filter((t) => t.startsWith('À ')))
-verifier('   chaque courbe nomme son circuit', courbes.length >= 1
+const courbes = await page.$$eval('.analyse-ecran .courbe', (n) => n.map((x) =>
+  `${x.querySelector('h2')?.textContent.trim()} · ${x.textContent.match(/\d+ roulages/)?.[0]}`))
+verifier('   chaque courbe nomme son circuit, et dit sur combien de roulages', courbes.length >= 1
   && courbes.every((t) => /^À .+ · \d+ roulages$/.test(t)), courbes.join(' | '))
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -471,7 +471,7 @@ await puces('Domaine').nth(1).click()
 // serait satisfaite par celles-là, et le banc relirait l'écran d'AVANT en croyant
 // lire celui d'après. FINANCE ne connaît pas l'axe du circuit — la dérivation
 // retombe donc sur son premier axe vivant, le poste.
-await attendreTitre(lecture([SAISON])['FINANCE|Poste'])
+await attendreTitre(lecture([SAISON])['Finance|Poste'])
 const argent = await relire()
 
 // Les mots qui RANGENT, qui JUGENT ou qui PROJETTENT. Frontières de mot

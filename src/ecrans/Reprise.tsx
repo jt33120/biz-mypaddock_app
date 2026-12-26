@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import { dejaConnue, montantDe, NOM_ETAT, prixAu, type Etat } from '../plan/calcul'
 import { lireAgenda } from '../plan/agenda'
-import { anneeDe, dansLaPhrase, enJournees, jourDuMois, joursDe } from '../plan/ecrit'
+import { anneeDe, capitale, dansLaPhrase, enJournees, jourDuMois, joursDe } from '../plan/ecrit'
 import {
   DIRE_LECTURE, lireFichier, lireFragment, type DateDuFichier, type Lecture, type SaisonRecue,
 } from '../plan/lien'
@@ -166,7 +166,7 @@ function ACocher({ db, matiere, jour, onFini, onAnnuler }: {
           <div className="puces">
             {(['etude', 'retenue'] as const).map((x) => (
               <button key={x} type="button" className="puce" data-actif={etat === x ? '1' : '0'}
-                      aria-pressed={etat === x} onClick={() => setEtat(x)}>{NOM_ETAT[x]}</button>
+                      aria-pressed={etat === x} onClick={() => setEtat(x)}>{capitale(NOM_ETAT[x])}</button>
             ))}
           </div>
         </div>

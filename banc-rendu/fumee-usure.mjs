@@ -21,7 +21,7 @@ const pret = () => page.waitForFunction(() => !document.body.textContent.include
 await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.fill('.champ[placeholder="Honda"]', 'Honda')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'CBR 1000 RR · 83')
 await page.click('text=Déclarer ma moto')
@@ -35,7 +35,7 @@ await page.waitForTimeout(1500)
 // repartir plutôt qu'un écran plus bas.
 const pageEntretien = async () => {
   if (await page.isVisible('.poste-page.entretien')) return
-  if (await page.isVisible('.poste-page')) await page.click('.poste-page .lien:has-text("garage")')
+  if (await page.isVisible('.poste-page')) await page.click('.poste-page .entete-retour')
   await page.click('button.atelier:has-text("Entretien")')
   await page.waitForSelector('.poste-page.entretien', { timeout: 20_000 })
 }
@@ -52,7 +52,7 @@ console.log('   compte sans échoir, et le dit :', sans.includes('sans échoir')
 
 // ── ① FR-40 : la complétude est là, sans avoir rien touché.
 console.log('② complétude affichée sans interaction :',
-  /sur \d+ roulages? saisis?/.test(sans) ? 'oui' : 'NON — FR-40 VIOLÉE')
+  /sur \d+ roulages? saisis?/i.test(sans) ? 'oui' : 'NON — FR-40 VIOLÉE')
 console.log('   les roulages sans groupe sont signalés :',
   sans.includes('sans groupe') ? 'oui' : 'NON')
 

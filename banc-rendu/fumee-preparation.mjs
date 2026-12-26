@@ -55,15 +55,15 @@ await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.fill('input[type=date]', hier)
 await page.click('text=Continuer')
 await page.waitForSelector('.molettes', { timeout: 20_000 })
-await page.click('text=Retour')
+await page.click('.bouton:has-text("Annuler")')
 await page.waitForTimeout(500)
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await page.waitForTimeout(600)
 verifier('① aucune liste sur une journée déjà passée',
   !await page.isVisible('.preparation'))
 
 // ── Une machine, une pièce achetée non montée, et un roulage à venir.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage-titre', { timeout: 20_000 })
 await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
@@ -74,8 +74,8 @@ await page.click('text=Consigner un geste')
 await page.fill('.champ[placeholder="Plaquettes avant"]', 'Plaquettes avant')
 await page.click('text=Acheté, pas encore monté')
 await page.waitForTimeout(700)
-await page.click('.poste-page .lien:has-text("garage")')
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('.poste-page .entete-retour')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await preparationPrete()
 await page.waitForTimeout(500)
 
@@ -108,7 +108,7 @@ await page.waitForSelector('.garage', { timeout: 20_000 })
 verifier('   « Plaquettes » mène au garage', await page.isVisible('.garage'))
 
 // ── ⑤ CE QU'ON AJOUTE À LA MAIN SE COCHE ; ce qui est dérivé, non.
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await preparationPrete()
 // Retour sur l'accueil : la préparation y repart repliée (c'est un aperçu, et
 // le pli est un état de rendu qui ne survit pas au changement d'écran). La
@@ -136,7 +136,7 @@ verifier('   une tâche dérivée ne se coche pas',
 //    on note d'abord ce qu'il reste à faire, on charge ensuite.
 await page.click('.preparation .coche')          // « Passer chercher le bidon » : fait.
 await page.waitForTimeout(400)
-await page.click('.bloc:has-text("Prochain roulage")')
+await page.click('.entete-accueil:has-text("Prochain roulage") .time-card')
 await page.waitForTimeout(800)
 
 await ouvrirTousLesPlis(page)
@@ -165,7 +165,7 @@ if (composable) {
 }
 
 // ── ⑦ Le bloc ne déborde pas — le champ d'ajout l'a déjà fait une fois.
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await preparationPrete()
 verifier('⑦ le bloc tient dans l\'écran',
   await page.$eval('.preparation', n => n.scrollWidth <= n.clientWidth + 1))

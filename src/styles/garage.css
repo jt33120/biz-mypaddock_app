@@ -13,6 +13,10 @@
 }
 .tete-inventaire svg { flex: none; width: 20px; height: 20px; }
 
+/* Sans moto, le garage est un formulaire : ses champs gardent la largeur d'une ligne
+   qu'on relit, pas celle d'un écran de bureau. */
+.garage-selection.vide { --largeur: var(--reading-width); width: 100%; max-width: calc(var(--largeur) - 2 * var(--bord)); margin-inline: auto; }
+
 /* Le nom prend toute la largeur ; le numéro de course, quand il y en a un, a sa plaque. */
 .garage-vehicle .modele {
   --place: 0px;
@@ -131,5 +135,6 @@
 /* « 1 145,90 € » dans un tiers d'écran : la seule case qui porte des centimes. */
 .garage .chiffres .va.poste-depense { font-size: 1.5rem; line-height: 1.35; }
 .geste-tete { display: flex; flex-direction: column; gap: 2px; }
+.geste-tete .note::first-letter { text-transform: uppercase; }
 .geste-tete .texte { font: italic 800 1.5rem/1.05 var(--font-display); overflow-wrap: anywhere; }
 .geste-atelier .lien:not(.destructif), .poste-page .bloc .materiel .lien:not(.destructif) { background: var(--surface-2); }

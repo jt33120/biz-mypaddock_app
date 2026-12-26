@@ -95,6 +95,7 @@ label { display: flex; flex-direction: column; gap: 6px; color: var(--encre-2); 
   width: 100%; min-height: 52px; padding: 10px 14px; background: var(--surface); color: var(--encre);
   border: 1.5px solid var(--filet-vif); font-size: 1.0625rem; font-weight: 600;
 }
+.champ::placeholder { color: var(--encre-3); opacity: 1; }
 .ajout { display: flex; flex-direction: column; gap: var(--space-4); }
 .deux { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px; }
 .sortir .deux { grid-template-columns: 1fr 1fr; }

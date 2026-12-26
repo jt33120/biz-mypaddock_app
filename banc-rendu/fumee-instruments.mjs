@@ -21,7 +21,7 @@ const onglet = async (n) => {
   // COMPTE est descendu dans la barre basse — « ça fait pas app mobile », et il
   // portait la sauvegarde. La SONDE, elle, s'atteint depuis le compte : c'est un
   // instrument, pas un lieu du produit.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   const diagnostic = page.locator('details.compte-diagnostic')
   if ((await diagnostic.getAttribute('open')) == null)
@@ -62,7 +62,7 @@ await page.waitForSelector('text=Instruments de bord')
 console.log('① au démarrage :', (await page.textContent('.bloc.pile')).replace(/\s+/g, ' ').slice(0, 200))
 
 // ── Une saisie doit la marquer.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir mon premier roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Pau-Arnos')
 await page.click('text=Continuer')
@@ -72,10 +72,10 @@ await page.waitForSelector('text=Instruments de bord')
 const apres = (await page.textContent('.bloc.pile')).replace(/\s+/g, ' ')
 console.log('② après saisie :', apres.slice(0, 240))
 console.log('   ouverture marquée (0 / 1) :', /0 \/ 1/.test(apres) ? 'oui' : 'NON')
-console.log('   délai calculé :', /Délai roulage → saisie/.test(apres) ? 'oui' : 'NON')
+console.log('   délai calculé :', /Délai entre roulage et saisie\s*(< 1 h|\d+ h)/.test(apres) ? 'oui' : 'NON')
 
 // ── AD-16 : on refuse, on recharge, et RIEN de nouveau ne doit être écrit.
-await onglet('COMPTE')
+await onglet('Compte')
 // Sur l'écran du COMPTE, « Sauvegarde » et « Données et confidentialité » se
 // replient depuis le lot 3, comme « Diagnostic et aide » avant elles : l'écran
 // mesurait 2130 px pour 759 utiles. Ce qu'on vient lire est DEDANS.

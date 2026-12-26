@@ -824,6 +824,7 @@ export default function App() {
           <Depense db={db}
                    roulageId={depenseLibre ? null : courant}
                    dateRoulage={depenseLibre ? null : bilan?.date ?? null}
+                   retour={depenseLibre ? 'Accueil' : 'La journée'}
                    onFini={async (centimes) => {
                      await rafraichir(db)
                      if (depenseLibre) {
@@ -1422,7 +1423,7 @@ function BlocCout({ c, annee, onDepense, onBudget }: {
           <div className="somme">
             <input id="budget" className="champ chiffre" value={saisie}
                    onChange={(e) => setSaisie(e.target.value)}
-                   inputMode="decimal" placeholder={`pour toute l'année ${annee}`}
+                   inputMode="decimal" placeholder={`Pour toute l'année ${annee}`}
                    autoComplete="off" />
             <span className="unite periode"><span>€</span><span>par an</span></span>
           </div>

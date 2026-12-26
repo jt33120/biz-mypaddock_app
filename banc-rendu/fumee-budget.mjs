@@ -65,11 +65,11 @@ await page.waitForSelector('section.depense', { timeout: 20_000 })
 const ordreSaisie = await page.$$eval('section.depense input, section.depense button.puce',
   (n) => n.map((x) => x.id || x.textContent.trim()))
 verifier('   le montant arrive avant le poste',
-  ordreSaisie[0] === 'montant' && ordreSaisie.indexOf('ENGAGEMENT') > 0, ordreSaisie.join(' · '))
+  ordreSaisie[0] === 'montant' && ordreSaisie.indexOf('Engagement') > 0, ordreSaisie.join(' · '))
 await page.click('section.depense .bouton.secondaire:has-text("Annuler la saisie")')
 await page.waitForSelector('.action-depense', { timeout: 20_000 })
 
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 
 // ── ③ AVANT TOUTE MACHINE ──────────────────────────────────────────────────
 await page.waitForSelector('section.garage.vide', { timeout: 20_000 })
@@ -77,12 +77,12 @@ verifier('③ le budget existe sans machine', await page.isVisible('.atelier.bud
 verifier('   l\'équipement aussi', await page.isVisible('.atelier.equipement'))
 
 // ── ① LE BUDGET ────────────────────────────────────────────────────────────
-await page.click('.atelier-tete:has-text("Budget ·")')
+await page.click('.atelier-tete:has-text("Budget, année")')
 const POSTES = [['Engagement', '230'], ['Pneus', '389,90'], ['Essence', '96,40']]
 let totalAttendu = 0
 for (const [poste, montant] of POSTES) {
   await page.click(`.ligne-atelier.poste:has-text("${poste}")`)
-  await page.fill('.champ[placeholder="montant en €"]', montant)
+  await page.fill('.champ[placeholder="Montant en €"]', montant)
   await page.click('.bouton.secondaire:has-text("Ajouter à")')
   totalAttendu += enCentimes(montant)
   // La relecture du total est asynchrone : attendre son résultat, pas 400 ms.
@@ -132,25 +132,25 @@ const moisCourant = `${MOIS[new Date().getMonth()]} ${new Date().getFullYear()}`
  *  La rangée des domaines se tait tant qu'un seul domaine a de la matière :
  *  on ne clique donc dessus que si elle est là. */
 const moisSelonLAnalyse = async () => {
-  await page.click('nav.barre .onglet:has-text("ANALYSE")')
+  await page.click('nav.barre .onglet:has-text("Analyse")')
   await page.waitForSelector('.analyse-ecran', { timeout: 20_000 })
   const finance = page.locator(
     '.analyse-choix .puces[aria-label="Domaine"] .puce:has-text("FINANCE")')
   if (await finance.count()) await finance.first().click()
   await page.click('.analyse-choix .puces[aria-label="Selon quoi"] .puce:has-text("Mois")')
   await page.waitForFunction(() => {
-    const n = document.querySelector('.analyse-ecran .sous-titre')
+    const n = document.querySelector('.analyse-ecran .lecture')
     return !!n && n.textContent.includes('mois après mois')
   }, null, { timeout: 20_000 })
   const t = (await page.textContent('.analyse-ecran')).replace(/\s+/g, ' ')
-  await page.click('nav.barre .onglet:has-text("GARAGE")')
+  await page.click('nav.barre .onglet:has-text("Garage")')
   await page.waitForSelector('.atelier.budget', { timeout: 20_000 })
   // ⚠ LE MODULE REVIENT REPLIÉ : changer d'onglet démonte le garage, et `ouvert`
   // repart à faux. On le rouvre donc SI besoin — cliquer l'en-tête sans regarder
   // le refermerait un jour sur deux, et l'essai suivant chercherait des lignes
   // qui existent mais ne sont pas rendues. C'est exactement ce qui est arrivé.
   if (!await page.locator('.ligne-atelier.poste').count()) {
-    await page.click('.atelier-tete:has-text("Budget ·")')
+    await page.click('.atelier-tete:has-text("Budget, année")')
     await page.waitForSelector('.ligne-atelier.poste', { timeout: 20_000 })
   }
   return t
@@ -215,12 +215,12 @@ await page.fill('.champ[placeholder="Combinaison cuir"]', 'Casque Shoei X-SPR Pr
 // le préfixe, `fill` visait le premier, c'est-à-dire l'autre formulaire, et
 // l'essai constatait l'absence d'une date qu'il n'avait jamais saisie.
 await page.fill('.atelier.equipement .champ[type=month]', '2019-05')
-await page.fill(`.champ[placeholder="ce que ça a coûté, si tu l'as"]`, '780')
+await page.fill(`.champ[placeholder="Ce que ça a coûté, si tu l'as"]`, '780')
 await page.click('.bouton.secondaire:has-text("Déclarer")')
 await page.waitForSelector('text=Casque Shoei X-SPR Pro', { timeout: 15_000 })
 
 const equip = (await page.textContent('.atelier.equipement')).replace(/\s+/g, ' ')
-verifier('② la date d\'achat s\'énonce telle quelle', equip.includes('acheté en mai 2019'), equip.slice(0, 140))
+verifier('② la date d\'achat s\'énonce telle quelle', equip.includes('Acheté en mai 2019'), equip.slice(0, 140))
 // Un casque de 2019 : c'est ICI qu'un âge ou un verdict apparaîtrait s'il devait
 // apparaître. Aucun de ces mots ne doit exister nulle part dans le module.
 // ⚠ FRONTIÈRES DE MOT OBLIGATOIRES. La première version cherchait « ans » en
@@ -251,7 +251,7 @@ verifier('   la ligne ne déborde pas de l\'écran', large)
    constat, elle se lit comme une prévision — ce que les deux clauses d'argent
    refusent ligne à ligne. La journée reste la CIBLE de la dépense ; elle ne lui
    donne plus le jour. */
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await page.waitForSelector('text=/Saisir (mon premier roulage|un roulage)/', { timeout: 20_000 })
 await page.click('text=/Saisir (mon premier roulage|un roulage)/')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Pau-Arnos')
@@ -265,7 +265,7 @@ await page.click('.preparation .tache:has-text("L\'engagement")')
 await page.waitForSelector('section.depense', { timeout: 20_000 })
 const saisie = (await page.textContent('section.depense')).replace(/\s+/g, ' ')
 verifier('④ la journée visée est dite comme CIBLE, pas comme jour',
-  saisie.includes(enFrancais(dansQuaranteJours)) && /pas le jour où tu l'as payée/.test(saisie),
+  saisie.includes(enFrancais(dansQuaranteJours)) && /Le jour où tu l'as payée se saisit plus bas/.test(saisie),
   saisie.slice(0, 200))
 // ⚠ LE CŒUR DU RÉCIT : le champ jour arrive rempli à AUJOURD'HUI, jamais à la
 // date de la journée. C'est là que le défaut se voyait, avant même d'écrire.
@@ -284,9 +284,9 @@ await page.waitForSelector('.journee-page', { timeout: 30_000 })
 // de Greenwich le 1er d'un mois bascule sur le mois précédent, et l'essai
 // chercherait alors un mois que le produit n'a aucune raison d'afficher.
 const moisFutur = `${MOIS[Number(dansQuaranteJours.slice(5, 7)) - 1]} ${dansQuaranteJours.slice(0, 4)}`
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.waitForSelector('.atelier.budget', { timeout: 20_000 })
-await page.click('.atelier-tete:has-text("Budget ·")')
+await page.click('.atelier-tete:has-text("Budget, année")')
 await page.waitForSelector('.atelier.budget .ligne-atelier', { timeout: 20_000 })
 const apresEngagement = await moisSelonLAnalyse()
 verifier('   l\'engagement tombe dans le mois du PAIEMENT',
@@ -302,7 +302,7 @@ verifier('   et AUCUN mois à venir n\'apparaît dans le tracé',
    (FR-24, App.tsx) : il faut donc une journée vécue et une dépense dessus. On
    passe par le chemin réel — celui de fumee-cout — plutôt que d'écrire dans la
    base : un essai qui éprouve autre chose que ce qui part n'éprouve rien. */
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await page.waitForSelector('text=/Saisir (mon premier roulage|un roulage)/', { timeout: 20_000 })
 await page.click('text=/Saisir (mon premier roulage|un roulage)/')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
@@ -337,9 +337,9 @@ await page.waitForSelector('.jauge', { timeout: 20_000 })
 // Ce paragraphe n'était rendu par AUCUN essai du dépôt. C'est pourtant le seul
 // endroit du budget où une projection s'écrirait naturellement : c'est là qu'on
 // tient un plafond et un total de mois côte à côte.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.waitForSelector('.atelier.budget', { timeout: 20_000 })
-await page.click('.atelier-tete:has-text("Budget ·")')
+await page.click('.atelier-tete:has-text("Budget, année")')
 await page.waitForSelector('.atelier.budget .ligne-atelier', { timeout: 20_000 })
 const avecPlafond = (await page.textContent('.atelier.budget')).replace(/\s+/g, ' ')
 verifier('⑤ le repère du mois est écrit — 2 000 € posés, divisés par douze',
@@ -378,7 +378,7 @@ verifier('   aucune barre qui se remplit vers le repère — plafond posé',
    accepté se retrouve vraiment là où le produit a promis qu'il serait. */
 const totalAvantRaccourci = enCentimes(
   await page.textContent('.atelier.budget .atelier-tete .chiffre'))
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await page.waitForSelector('.raccourci-depense', { timeout: 20_000 })
 await page.click('.action-depense')
 await page.waitForSelector('section.depense', { timeout: 20_000 })
@@ -400,7 +400,7 @@ verifier('   l\'écran dit POURQUOI, sans corriger la date en douce',
 await page.fill('section.depense input[type=date]', `${anneeEnCours}-01-15`)
 await page.waitForTimeout(300)
 await page.click('section.depense .bouton:not(.secondaire)')
-await page.waitForSelector('.raccourci-depense + .note', { timeout: 20_000 })
+await page.waitForSelector('.accueil-note', { timeout: 20_000 })
 const annonce = (await page.textContent('.ecran')).replace(/\s+/g, ' ')
 verifier('   notée, l\'annonce désigne le garage',
   /Dépense notée · 42 €/.test(annonce), annonce.slice(0, 220))
@@ -409,9 +409,9 @@ verifier('   et relit le total exact de la saison',
   enCentimes(totalAnnonce) === totalAvantRaccourci + 4200,
   `${totalAvantRaccourci} + 4200 → ${totalAnnonce}`)
 
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.waitForSelector('.atelier.budget', { timeout: 20_000 })
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 verifier('   la confirmation part après avoir quitté l’accueil',
   !await page.isVisible('text=Dépense notée'))
 // ⚠ ET ON LA CHERCHE DANS LE TRACÉ DES MOIS, PAS DANS LE BUDGET. Le raccourci
@@ -424,7 +424,10 @@ verifier('   la confirmation part après avoir quitté l’accueil',
 const verifie = await moisSelonLAnalyse()
 const attenduEnJanvier = new Date().getMonth() === 0 ? totalAnnonce.trim() : '42'
 verifier('   et elle Y EST — l\'annonce était vraie',
-  new RegExp(`janvier ${anneeEnCours}[^€]*${attenduEnJanvier} €`).test(verifie.replace(/\s/g, ' ')),
+  // Une composition écrit le mois puis le montant ; une suite borne son tracé dans l'autre
+  // sens, « 42 € janvier ». Les deux disent la même chose, et rien d'autre ne passe.
+  new RegExp(`janvier ${anneeEnCours}[^€]*${attenduEnJanvier} €|(?<!\\d)${attenduEnJanvier} € janvier ${anneeEnCours}`)
+    .test(verifie.replace(/\s/g, ' ')),
   verifie.slice(verifie.indexOf(`janvier ${anneeEnCours}`),
     verifie.indexOf(`janvier ${anneeEnCours}`) + 220))
 

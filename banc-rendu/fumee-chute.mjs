@@ -29,7 +29,7 @@ await pret()
 
 // Une moto réelle permet de vérifier que la réparation entre dans le carnet ET
 // dans le budget par une seule dépense.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.garage.vide')
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
@@ -38,7 +38,7 @@ await page.click('text=Déclarer ma moto')
 await page.waitForSelector('.garage .modele', { timeout: 20_000 })
 
 // Une journée avec un chrono, puis son bilan.
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir mon premier roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.click('text=Continuer')
@@ -60,7 +60,7 @@ verifier('   aucune question ni jugement',
 await page.click('.dossier-crash .lien:has-text("Déclarer aucun crash")')
 await page.waitForFunction(() => document.querySelector('.dossier-crash')?.textContent.includes('Aucun crash'))
 await page.reload({ waitUntil: 'networkidle' }); await pret()
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click('.glissable:has-text("Nogaro")')
 await page.waitForFunction(() => document.querySelector('.dossier-crash')?.textContent.includes('Aucun crash'))
 verifier('② « aucun crash » est une déclaration persistée',
@@ -146,7 +146,7 @@ null, { timeout: 20_000 })
 const coutJournee = await texte('.bloc:has-text("Ce que la journée a coûté")')
 verifier('   la journée reçoit aussi la réparation une seule fois',
   coutJournee.includes('123,45 €') && !coutJournee.includes('246,90 €'), coutJournee)
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.atelier.budget .atelier-tete', { timeout: 20_000 })
 /* ⚠ LA LECTURE SE FAIT DANS L'ATTENTE, PAS APRÈS ELLE — 1er septembre 2026.
    Attendre le montant puis le relire dans un second appel laisse un intervalle,
@@ -172,7 +172,7 @@ verifier('   la réparation liée existe aussi dans l’Atelier',
 
 // Le statut, les liens et le marqueur survivent à un vrai rechargement.
 await page.reload({ waitUntil: 'networkidle' }); await pret()
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.glissable:has-text("Nogaro")', { timeout: 20_000 })
 const carte = await texte('.ligne-glissante:has-text("Nogaro")')
 verifier('⑥ la carte montre l’icône custom et le mot Crash',
@@ -205,7 +205,7 @@ verifier('   récit, réparation et photo sont relus',
 await page.click('.dossier-crash .lien:has-text("Documenter un autre crash")')
 await page.waitForFunction(() => document.querySelectorAll('.chute').length === 2)
 await page.click('.chute:last-of-type .lien:has-text("Fermer la saisie")')
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('.ligne-glissante:has-text("Nogaro") .marqueur-crash')
 verifier('⑦ plusieurs crashs restent visibles',
   (await texte('.ligne-glissante:has-text("Nogaro")')).includes('2 crashs'))
