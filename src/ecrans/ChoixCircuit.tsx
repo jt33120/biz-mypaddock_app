@@ -41,7 +41,7 @@ export function ChoixCircuit({ db, valeur, sur }: {
           {propositions.map((c) => (
             <button key={c.nom} className="circuit" type="button" onClick={() => sur(c.nom)}>
               <span className="nom">{c.nom}</span>
-              {c.source === 'deja' && <span className="libelle">déjà roulé</span>}
+              {c.source === 'deja' && <span className="libelle">Déjà roulé</span>}
             </button>
           ))}
         </div>

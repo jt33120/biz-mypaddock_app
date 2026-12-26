@@ -120,10 +120,10 @@ export function Checklist({ db, roulageId, jour }: {
          l'en-tête, donc sans ouvrir : un pli qui obligerait à taper pour
          apprendre qu'il est vide serait pire que le bloc qu'il remplace. */
       <div className="bloc pile chargement-vide">
-        <TeteRepli titre="Chargement" etat="rien de préparé"
+        <TeteRepli titre="Chargement" etat="Rien de préparé"
                    ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
         {ouvert && (<>
-          <p className="sous-titre">
+          <p className="note">
             Ce que tu emportes : la moto, ce que tu portes, ce que l'organisateur publie.
           </p>
           <button type="button" className="lien" onClick={() => void creer()}>
@@ -155,16 +155,17 @@ export function Checklist({ db, roulageId, jour }: {
         {/* Un DÉCOMPTE, pas une progression : « 8 chargés » énonce ce qui est
             dans le camion. « 8 sur 11 » énoncerait ce qui manque. */}
         <span className="libelle faible" aria-live="polite">
-          {cochees ? `${cochees} chargé${cochees > 1 ? 's' : ''}` : `${liste.length} lignes`}
-          {enregistrement ? ' · enregistrement…' : ''}
+          {enregistrement ? 'Enregistrement…'
+            : cochees ? `${cochees} chargé${cochees > 1 ? 's' : ''}` : `${liste.length} lignes`}
         </span>
+        <span className="signe" aria-hidden="true">{ouverte ? '–' : '+'}</span>
       </button>
 
       {erreur && <p className="note erreur" role="alert">{erreur}</p>}
 
       {ouverte && parCategorie.map(([c, l]) => (
         <div className={`pile ${c}`} key={c}>
-          <div className="libelle faible">{NOM_CATEGORIE[c]}</div>
+          <h3 className="libelle">{NOM_CATEGORIE[c]}</h3>
           {c === 'conformite' && !l.length && (
             /* FR-50 — le produit DIT ce qu'il ne sait pas, au lieu de laisser
                un silence qu'on lirait comme « rien n'est exigé ». Et il ne
@@ -202,7 +203,7 @@ export function Checklist({ db, roulageId, jour }: {
                 {!ligne.source_url && (
                   <button type="button" className="lien destructif"
                           onClick={() => void retirer(db, ligne.id).then(charger)}>
-                    retirer
+                    Retirer
                   </button>
                 )}
                 {ligne.source_url && (
@@ -210,10 +211,10 @@ export function Checklist({ db, roulageId, jour }: {
                      Le produit rapporte ce qu'un organisateur a publié ; il ne
                      certifie rien, et il ne masque pas qu'une machine a lu la
                      page à sa place (QO-6). */
-                  <span className="libelle faible">
+                  <span className="note">
                     {direPublication(ligne.publie_le ?? '', ligne.publie_par)}
-                    {mois > MOIS_AVANT_DOUTE ? ` · ${direLAge(mois)}` : ''}
-                    {ligne.extrait_par_ia ? ' · relevé automatiquement sur la page' : ''}
+                    {mois > MOIS_AVANT_DOUTE ? `, ${direLAge(mois)}` : ''}
+                    {ligne.extrait_par_ia ? ', relevé automatiquement sur la page' : ''}
                   </span>
                 )}
               </div>
@@ -232,13 +233,13 @@ export function Checklist({ db, roulageId, jour }: {
       ))}
 
       {ouverte && (
-        <div className="rang">
+        <div className="rang ajout-tache">
           <input className="champ" value={ajout} onChange={(e) => setAjout(e.target.value)}
-                 placeholder="autre chose à charger" autoComplete="off" />
-          <button type="button" className="lien" disabled={!ajout.trim()}
+                 placeholder="Autre chose à charger" autoComplete="off" />
+          <button type="button" className="bouton secondaire" disabled={!ajout.trim()}
                   onClick={() => void ajouter(db, roulageId, ajout, 'machine')
                     .then(() => { setAjout(''); return charger() })}>
-            ajouter
+            Ajouter
           </button>
         </div>
       )}

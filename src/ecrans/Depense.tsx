@@ -7,6 +7,7 @@ import { EXEMPLE_POSTE, jourDansLAnnee, NOM_POSTE, POSTES, type Poste } from '..
 import { aujourdhui } from '../db/vecu'
 import { anneeDe, jourComplet } from '../plan/ecrit'
 import { ecrireDepenseUneFois, type VerrouEcritureDepense } from './ecriture-depense'
+import { Entete } from './Entete'
 
 /**
  * SAISIR UNE DÉPENSE — récit 5.1.
@@ -152,14 +153,14 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
 
   if (enregistree != null) return (
     <section className="depense pile" data-enregistree="1">
-      <p className="libelle">Dépense enregistrée</p>
+      <Entete titre="Dépense enregistrée" />
       <p className="texte" role="status">
         La dépense est gardée. Il reste seulement à relire le total.
       </p>
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
       <button type="button" className="bouton" disabled={occupe}
               onClick={() => void relire()}>
-        {occupe ? 'relecture…' : 'Relire le total'}
+        {occupe ? 'Relecture…' : 'Relire le total'}
       </button>
       <button type="button" className="bouton secondaire" disabled={occupe}
               onClick={onAnnuler}>Retour</button>
@@ -168,7 +169,7 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
 
   return (
     <section className="depense">
-      <p className="libelle">Ce que ça a coûté</p>
+      <Entete titre="Ce que ça a coûté" />
 
       <div className="pile">
         <label className="libelle" htmlFor="montant">Montant</label>
@@ -193,12 +194,12 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
           {POSTES.map((p) => (
             <button key={p} type="button" className="puce" data-actif={poste === p ? '1' : '0'}
                     aria-pressed={poste === p}
-                    onClick={() => setPoste(p)}>{NOM_POSTE[p].toUpperCase()}</button>
+                    onClick={() => setPoste(p)}>{NOM_POSTE[p]}</button>
           ))}
         </div>
         {/* Un repère, jamais une règle : « transport » ne dit rien tout seul,
             « remorque, péage, hôtel » se reconnaît immédiatement. */}
-        <p className="note">{EXEMPLE_POSTE[poste]}</p>
+        <p className="note exemple">{EXEMPLE_POSTE[poste]}</p>
       </div>
 
       <div className="pile">
@@ -207,16 +208,16 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
           {roulageId && (
             <button type="button" className="puce" data-actif={cible === 'roulage' ? '1' : '0'}
                     aria-pressed={cible === 'roulage'}
-                    onClick={() => setCible('roulage')}>CETTE JOURNÉE</button>
+                    onClick={() => setCible('roulage')}>Cette journée</button>
           )}
           {/* FR-26 : ce qui est une pièce se rattache à la MOTO, jamais au
               roulage pendant lequel on l'a achetée. */}
           <button type="button" className="puce" data-actif={cible === 'machine' ? '1' : '0'}
                   aria-pressed={cible === 'machine'}
-                  onClick={() => setCible('machine')}>PIÈCE OU ENTRETIEN</button>
+                  onClick={() => setCible('machine')}>Une moto</button>
           <button type="button" className="puce" data-actif={cible === 'saison' ? '1' : '0'}
                   aria-pressed={cible === 'saison'}
-                  onClick={() => setCible('saison')}>LA SAISON</button>
+                  onClick={() => setCible('saison')}>La saison</button>
         </div>
         {/* ⚠ CE QUE LA JOURNÉE DONNE, ET CE QU'ELLE NE DONNE PAS. Elle est la
             CIBLE — la dépense lui est rattachée par `roulage_id` et compte dans
@@ -226,8 +227,8 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
             à l'écran ne permettait de s'en apercevoir. */}
         {cible === 'roulage' && dateRoulage && (
           <p className="note">
-            Rattachée à la journée du {jourComplet(dateRoulage, anneeDe(aujourdhui()))}. C'est ce qu'elle vise, pas le jour
-            où tu l'as payée — celui-là se saisit plus bas.
+            Rattachée à la journée du {jourComplet(dateRoulage, anneeDe(aujourdhui()))}. Le jour
+            où tu l'as payée se saisit plus bas.
           </p>
         )}
       </div>
@@ -240,7 +241,7 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
               {machines.map((m) => (
                 <button key={m.id} type="button" className="puce" data-actif={machineId === m.id ? '1' : '0'}
                         aria-pressed={machineId === m.id}
-                        onClick={() => setMachineId(m.id)}>{m.modele.toUpperCase()}</button>
+                        onClick={() => setMachineId(m.id)}>{m.modele}</button>
               ))}
             </div>
           ) : (
@@ -272,7 +273,7 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
       </div>
 
       <div className="pile">
-        <label className="libelle" htmlFor="libelle">Quoi · facultatif</label>
+        <label className="libelle" htmlFor="libelle">Quoi, facultatif</label>
         <input id="libelle" className="champ" value={libelle} onChange={(e) => setLibelle(e.target.value)}
                placeholder="Pneus, essence, engagement…" autoComplete="off" />
       </div>
@@ -280,14 +281,13 @@ export function Depense({ db, roulageId, dateRoulage, onFini, onAnnuler }: Props
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
 
       <button type="button" className="bouton" disabled={!pret || occupe} onClick={() => void valider()}>
-        {occupe ? 'enregistrement…' : 'Enregistrer la dépense'}
+        {occupe ? 'Enregistrement…' : 'Enregistrer la dépense'}
       </button>
       <button type="button" className="bouton secondaire" onClick={onAnnuler}>Annuler la saisie</button>
 
       <p className="note">
-        La saison, c'est {anneeSaison(leJour)} — l'année du PAIEMENT, fixée maintenant
-        et jamais recalculée. Une journée visée dans une autre année n'y change rien :
-        l'argent est sorti quand il est sorti.
+        Elle compte dans la saison {anneeSaison(leJour)}, l'année où tu l'as payée, même si
+        la journée tombe l'année d'après.
       </p>
     </section>
   )

@@ -56,7 +56,10 @@ const direDate = (iso: string) =>
    pilotes qui la comparent doivent reconnaître la même. Ses couleurs viennent des
    jetons ; les deux de l'écart sont celles de la nuit, parce qu'elles se lisent sur le
    noir du bas. */
-const { marque: ROUGE, bande: NOIR, 'sur-bande': BLANC, 'sur-bande-2': GRIS, turquoise: TURQUOISE, 'surface-2': CLAIR } = design.themes.jour
+const { marque: ROUGE, bande: NOIR, 'sur-bande': BLANC, 'sur-bande-2': GRIS, turquoise: TURQUOISE } = design.themes.jour
+/** Le fond des portraits, le même que dans le garage : leur détourage laisse
+ *  transparent ce qui était sombre, et un fond clair blanchirait les pneus. */
+const SCENE = design.communs.scene
 const { mieux: MIEUX, 'plus-lent': PLUS_LENT } = design.themes.nuit
 
 const M = 72
@@ -128,7 +131,7 @@ export const composer = async (m: Matiere, gabarit: Gabarit, masquerBudget: bool
      circuit prend toute la place. */
   const seul = !m.fond && !m.sprite
   const ROUGE_BAS = seul ? 800 : 392, NOIR_HAUT = 880
-  c.fillStyle = CLAIR
+  c.fillStyle = SCENE
   c.fillRect(0, 0, LARGEUR, HAUTEUR)
 
   if (m.fond) {

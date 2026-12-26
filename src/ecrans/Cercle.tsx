@@ -70,7 +70,7 @@ export function Cercle({ identite, circuit }: {
          compte » est une promesse du produit sur lui-même, et une promesse qu'on
          efface est une promesse qu'on ne tient plus. */
       <div className="bloc pile">
-        <TeteRepli titre="cercle" etat="demande un compte"
+        <TeteRepli titre="Cercle" etat="Demande un compte"
                    ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
         {ouvert && (
           <p className="texte">
@@ -85,12 +85,12 @@ export function Cercle({ identite, circuit }: {
   return (
     <div className="bloc pile cercle">
       <div className="rang">
-        <span className="libelle">cercle</span>
+        <h2 className="titre-section">Cercle</h2>
         {liste.length > 1 && (
           <div className="puces">
             {liste.map((c) => (
               <button key={c.id} className="puce" data-actif={c.id === actif?.id ? '1' : '0'}
-                      onClick={() => setActif(c)}>{c.nom.toUpperCase()}</button>
+                      onClick={() => setActif(c)}>{c.nom}</button>
             ))}
           </div>
         )}
@@ -98,7 +98,7 @@ export function Cercle({ identite, circuit }: {
 
       {actif ? (
         <>
-          <p className="texte">{actif.nom} · {gens.length} pilote{gens.length > 1 ? 's' : ''}</p>
+          <p className="texte">{actif.nom}, {gens.length} pilote{gens.length > 1 ? 's' : ''}</p>
           <p className="note">
             Code à donner de vive voix : <b>{actif.code}</b>. Il n'y a aucun classement, ici ni
             ailleurs — et aucun cercle public.
@@ -106,14 +106,14 @@ export function Cercle({ identite, circuit }: {
 
           {circuit && (
             <>
-              <div className="libelle faible">à {circuit}</div>
+              <h3 className="libelle">À {circuit}</h3>
               {panne ? <p className="mot-erreur">{panne}</p> : lignes.length ? lignes.map((l) => (
                 <div className="rang ligne-atelier" key={l.id}>
                   <span className="texte">{l.pseudo}</span>
-                  <span className="libelle faible">{jourLisible(l.date_jour, anneeDe(aujourdhui()))}</span>
+                  <span className="note">{jourLisible(l.date_jour, anneeDe(aujourdhui()))}</span>
                   {/* FR-19 — un pilote invisible apparaît SANS son chrono, à sa
                       date, comme les autres. Jamais en creux, jamais en dernier. */}
-                  <span className="chiffre hud-16 miami">
+                  <span className="chiffre hud-16">
                     {l.meilleur_ms != null ? formaterChrono(l.meilleur_ms) : '—'}
                   </span>
                 </div>
@@ -136,10 +136,10 @@ export function Cercle({ identite, circuit }: {
         </>
       ) : mode === 'creer' ? (
         <>
-          <div className="libelle">nom du cercle</div>
+          <div className="libelle">Nom du cercle</div>
           <input className="champ" value={nom} onChange={(e) => setNom(e.target.value)}
                  placeholder="Les copains du samedi" autoComplete="off" />
-          <div className="libelle">ton pseudo dedans</div>
+          <div className="libelle">Ton pseudo dedans</div>
           <input className="champ" value={pseudo} onChange={(e) => setPseudo(e.target.value)}
                  placeholder="Julian" autoComplete="off" />
           {souci && <p className="mot-erreur">{souci}</p>}
@@ -153,10 +153,10 @@ export function Cercle({ identite, circuit }: {
         </>
       ) : (
         <>
-          <div className="libelle">le code qu'on t'a donné</div>
+          <div className="libelle">Le code qu'on t'a donné</div>
           <input className="champ" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
                  placeholder="K7M2QX" autoComplete="off" />
-          <div className="libelle">ton pseudo dedans</div>
+          <div className="libelle">Ton pseudo dedans</div>
           <input className="champ" value={pseudo} onChange={(e) => setPseudo(e.target.value)}
                  placeholder="Julian" autoComplete="off" />
           {souci && <p className="mot-erreur">{souci}</p>}

@@ -12,7 +12,7 @@
   color: var(--sur-bande-2); font-size: .9375rem; font-weight: 600; line-height: 1;
 }
 .entete-annees svg { width: 20px; height: 20px; }
-.plan-total { color: var(--sur-bande-2); }
+.plan-total { width: max-content; color: var(--sur-bande-2); }
 .plan-total .chiffre { margin-block: 2px; color: var(--sur-bande); }
 .plan-total .chiffre[data-long] { font-size: var(--text-3xl); }
 

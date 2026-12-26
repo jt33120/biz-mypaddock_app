@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, ChartNoAxesCombined, House, UserRound, Wrench } from 'lucide-react'
+import { CalendarDays, ChartNoAxesCombined, Eye, EyeOff, House, UserRound, Wrench } from 'lucide-react'
 import { ENVIRONNEMENT, EST_PRODUCTION, MOT_ENVIRONNEMENT } from './product'
 import { suivreLaBande } from './theme'
 import { demanderPersistance, ouvrirBase } from './db/powersync'
@@ -883,7 +883,7 @@ export default function App() {
             retirer du chemin. Une sortie qui ne ramène pas d'où l'on vient est
             un cul-de-sac déguisé. */}
         {ecran === 'circuit' && circuitVu && (
-          <Circuit db={db} nom={circuitVu}
+          <Circuit db={db} nom={circuitVu} retour={courant ? 'La journée' : 'Ma saison'}
                    onFermer={() => { if (courant) void ouvrirRoulage(courant); else setEcran('saison') }} />
         )}
       </div>
@@ -1053,7 +1053,7 @@ function Nouveau({ db, retour, onValider, onAnnuler }: {
           l'écriture ; le verrou est dans `useGeste`, `occupe` ne fait que le montrer. */}
       <button className="bouton" disabled={!v.circuit.trim() || occupe}
               onClick={() => void valider(enRoulage(v))}>
-        {occupe ? 'enregistrement…' : 'Continuer'}
+        {occupe ? 'Enregistrement…' : 'Continuer'}
       </button>
       <button className="bouton secondaire" onClick={onAnnuler}>Annuler</button>
     </>
@@ -1114,7 +1114,7 @@ function Modifier({ db, r, onFini, onAnnuler }: {
       </p>
       <button className="bouton" disabled={!v.circuit.trim() || occupe}
               onClick={() => void enregistrer()}>
-        {occupe ? 'enregistrement…' : 'Enregistrer'}
+        {occupe ? 'Enregistrement…' : 'Enregistrer'}
       </button>
       <button className="bouton secondaire" onClick={onAnnuler}>Annuler</button>
     </>
@@ -1135,7 +1135,7 @@ function Session({ onValider, onAnnuler }: {
       <p className="chiffre hud-64 chrono-saisi">{formaterChrono(ms)}</p>
       <Molettes sur={setMs} />
       <button className="bouton" disabled={occupe} onClick={() => void valider(ms)}>
-        {occupe ? 'enregistrement…' : 'Enregistrer la session'}
+        {occupe ? 'Enregistrement…' : 'Enregistrer la session'}
       </button>
       <button className="bouton secondaire" onClick={onAnnuler}>Annuler</button>
     </>
@@ -1314,7 +1314,7 @@ function BlocCout({ c, annee, onDepense, onBudget }: {
   if (!c.journeeCentimes) {
     return (
       <div className="bloc pile">
-        <TeteRepli titre="Ce que la journée a coûté" etat="rien de saisi"
+        <TeteRepli titre="Ce que la journée a coûté" etat="Rien de saisi"
                    ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
         {ouvert && (<>
           <p className="texte">Rien de saisi. Ça se note plus tard, pas maintenant.</p>
@@ -1334,7 +1334,7 @@ function BlocCout({ c, annee, onDepense, onBudget }: {
       {c.auTour ? (
         <>
           <div className="rang">
-            <span className="libelle">Au tour · {c.tours} tour{c.tours > 1 ? 's' : ''}</span>
+            <span className="libelle">Au tour, sur {c.tours} tour{c.tours > 1 ? 's' : ''}</span>
             <span className="chiffre hud-24">{formaterEuros(c.auTour.centimes)}</span>
           </div>
           {/* Jamais séparable du chiffre ci-dessus — et ce n'est plus ce rendu
@@ -1357,7 +1357,7 @@ function BlocCout({ c, annee, onDepense, onBudget }: {
             <span className="libelle">Dépensé sur l'année {annee}</span>
             <span className="rang">
               <span className="chiffre hud-24">{formaterEuros(c.auTour.consommeCentimes)}</span>
-              <span className="libelle faible">
+              <span className="note">
                 sur {formaterEuros(c.auTour.budgetCentimes)} posés pour l'année
               </span>
             </span>
@@ -1465,11 +1465,12 @@ function Visibilite({ db, roulageId }: { db: Db; roulageId: string }) {
   const [visible, setVisible] = useState(false)
   useEffect(() => { void chronoVisible(db, roulageId).then(setVisible) }, [db, roulageId])
   return (
-    <button className="lien discret"
+    <button className="lien discret visibilite" aria-pressed={visible}
             onClick={() => void rendreVisible(db, roulageId, !visible).then(() => setVisible(!visible))}>
-      {visible
+      {visible ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+      <span>{visible
         ? 'Ton chrono de ce jour est visible par ton cercle. Le masquer'
-        : 'Ton chrono de ce jour est masqué. Le montrer à ton cercle'}
+        : 'Ton chrono de ce jour est masqué. Le montrer à ton cercle'}</span>
     </button>
   )
 }
@@ -1527,7 +1528,7 @@ function PieceDeLaTenue({ place, piece }: {
         ? <img className="tenue-sprite" src={portrait} alt={`Illustration de ${piece.nom}`} />
         : (
           <p className="tenue-absente">
-            {piece ? 'pas encore de portrait' : 'rien de déclaré'}
+            <span>{piece ? 'pas encore de portrait' : 'rien de déclaré'}</span>
           </p>
         )}
       {/* Le nom de la place d'abord, la pièce ensuite : sur une place vide, la
@@ -1627,7 +1628,7 @@ function Tenue({ db, roulageId }: { db: Db; roulageId: string }) {
       {/* Sans temps grammatical : ce bloc est le MÊME nœud sur le bilan et sur
           l'écran de préparation. « ce que tu portais » mentirait sur l'un,
           « ce que tu porteras » sur l'autre. */}
-      <p className="libelle">La tenue de ce jour-là</p>
+      <h2 className="titre-section">La tenue de ce jour-là</h2>
 
       <div className="tenue-scene">
         {/* ⚠ LES TROIS PLACES SUIVENT LA MÊME RÈGLE, et la moto y a échappé une

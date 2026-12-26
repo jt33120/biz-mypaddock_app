@@ -141,3 +141,7 @@ export const compter = (n: number, un: string, plusieurs: string): string =>
   `${n} ${n > 1 ? plusieurs : un}`
 
 export const enJournees = (n: number) => compter(n, 'journée', 'journées')
+
+/** Un mot en tête d'une puce ou d'une ligne prend sa capitale ; au milieu d'une phrase,
+ *  le même mot n'en a pas. On écrit donc l'état une seule fois, en minuscules. */
+export const capitale = (mot: string) => mot.charAt(0).toUpperCase() + mot.slice(1)

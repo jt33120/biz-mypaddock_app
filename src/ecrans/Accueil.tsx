@@ -131,7 +131,7 @@ export function Accueil({ db, src, conseil, abri, annee, depenseNote, onNouveau,
               c'est le montrer à ceux qui sont déjà protégés. */}
           <Abrite abri={abri} />
           {conseil && <Conseil texte={conseil} />}
-          <button className="lien discret a-propos" onClick={onLegal}>à propos</button>
+          <button className="lien discret a-propos" onClick={onLegal}>À propos</button>
         </div>
       </div>
     </>
@@ -263,14 +263,14 @@ function Argent({ db, annee }: { db: PowerSyncDatabase; annee: number }) {
     <section className="argent" aria-label={`L’argent de la saison ${annee}`}>
       <div className="argent-rang">
         <div>
-          {manque && <p className="libelle">{manque}</p>}
           <p className="libelle">{tout.dates ? `Inscriptions ${annee}` : `Dépensé en ${annee}`}</p>
+          {manque && <p className="note">{manque}</p>}
           <p className="chiffre argent-montant">{formaterEuros(principal)}</p>
         </div>
         <p className="argent-face">
           {plafond ? (<>
             Plafond {formaterEuros(plafond)}
-            <b>{ecart >= 0 ? `reste ${formaterEuros(ecart)}` : `${formaterEuros(-ecart)} au-dessus`}</b>
+            <b>{ecart >= 0 ? `Reste ${formaterEuros(ecart)}` : `${formaterEuros(-ecart)} au-dessus`}</b>
           </>) : enJournees(tout.journees)}
         </p>
       </div>
@@ -284,7 +284,7 @@ function Argent({ db, annee }: { db: PowerSyncDatabase; annee: number }) {
         </div>
       )}
       {tout.dates > 0 && autres > 0 && (
-        <p className="note argent-autres">et {formaterEuros(autres)} d’autres frais notés pour {annee}</p>
+        <p className="note argent-autres">Et {formaterEuros(autres)} d’autres frais notés pour {annee}</p>
       )}
     </section>
   )
@@ -349,7 +349,7 @@ function ZoneChiffres({ db }: { db: PowerSyncDatabase }) {
           <button className="lien" onClick={() => setRegler(false)}>Terminé</button>
         </div>
       ) : (
-        <button className="lien discret" onClick={() => setRegler(true)}>changer ces chiffres</button>
+        <button className="lien discret" onClick={() => setRegler(true)}>Changer ces chiffres</button>
       )}
     </>
   )

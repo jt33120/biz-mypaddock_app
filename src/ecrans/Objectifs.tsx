@@ -110,10 +110,10 @@ export function Objectifs({ db, roulage }: {
 
   return (
     <div className="bloc pile objectifs">
-      <p className="libelle">Objectif</p>
+      <h2 className="titre-section">Objectif</h2>
 
       {poses.length || enAttente.length ? (
-        <div className="pile" style={{ gap: 6 }}>
+        <div className="pile">
           {poses.map((o) => (
             <div className="rang ligne-atelier" key={o.id}>
               {/* ⚠ CE N'EST PAS UN BOUTON DE COCHE, ET LA BALISE LE DIT. La
@@ -123,14 +123,14 @@ export function Objectifs({ db, roulage }: {
                   dessus voudrait dire « atteint ». */}
               <span className="texte">{o.libelle}</span>
               <button type="button" className="lien destructif"
-                      aria-label={`retirer « ${o.libelle} »`}
-                      onClick={() => void retirer(o)}>Retirer l'objectif</button>
+                      aria-label={`Retirer « ${o.libelle} »`}
+                      onClick={() => void retirer(o)}>Retirer</button>
             </div>
           ))}
           {enAttente.map((o) => (
             <div className="rang ligne-atelier" key={o.id} aria-live="polite">
               <span className="texte">{o.libelle}</span>
-              <span className="libelle faible">enregistrement…</span>
+              <span className="note">Enregistrement…</span>
             </div>
           ))}
         </div>
@@ -142,7 +142,7 @@ export function Objectifs({ db, roulage }: {
            garder : l'essai qui refuse ces mots à l'écran ne sait pas lire une
            négation, et un garde qui doit comprendre « ne… pas » est un garde qui
            se trompera. On dit donc la même chose sans le mot. */
-        <p className="sous-titre">
+        <p className="note">
           Rien de posé. Ce que tu poses ici se relit le soir : rien ne se coche, et rien
           ne juge.
         </p>
@@ -157,25 +157,25 @@ export function Objectifs({ db, roulage }: {
         <div className="pile">
           {offres.length > 0 && (
             <>
-              <span className="sous-titre">ce que le produit sait de ce jour-là</span>
+              <span className="libelle">Tiré de ce que tu as déjà fait ici</span>
               {/* ⚠ LES PROPOSITIONS D'ABORD, LE CHAMP APRÈS. C'est tout ce qui
                   sépare cet écran du champ vide que Julian a rejeté. */}
               <div className="puces">
                 {offres.map((o) => (
                   <button key={o} type="button" className="puce"
-                          onClick={() => poser(o)}>{o.toUpperCase()}</button>
+                          onClick={() => poser(o)}>{o.charAt(0).toUpperCase() + o.slice(1)}</button>
                 ))}
               </div>
             </>
           )}
-          <div className="rang">
+          <div className="rang ajout-tache">
             <input className="champ" value={libre} onChange={(e) => setLibre(e.target.value)}
-                   placeholder="autre chose" autoComplete="off"
+                   placeholder="Autre chose" autoComplete="off"
                    onKeyDown={(e) => {
                      if (e.key === 'Enter') { e.preventDefault(); poser(libre) }
                    }} />
             <button type="button" className="bouton secondaire" disabled={!libre.trim()}
-                    onClick={() => poser(libre)}>Enregistrer l'objectif</button>
+                    onClick={() => poser(libre)}>Ajouter</button>
           </div>
           <button type="button" className="lien" onClick={() => setOuvert(false)}>
             Fermer la saisie

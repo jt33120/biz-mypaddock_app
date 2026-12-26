@@ -142,7 +142,7 @@ export const direLAbri = (a: Abri): { titre: string; texte: string; geste: strin
 
   if (a.systeme === 'ios' && !a.installee) {
     return {
-      titre: 'ta saison vit dans un onglet',
+      titre: 'Ta saison vit dans un onglet',
       texte: 'Safari efface le contenu d’un site resté sept jours sans visite, et ce carnet '
         + 's’ouvre onze fois par an. Posé sur l’écran d’accueil, il n’est plus concerné.',
       geste: 'Appuie sur Partager, puis « Sur l’écran d’accueil ».',
@@ -150,7 +150,7 @@ export const direLAbri = (a: Abri): { titre: string; texte: string; geste: strin
   }
   if (!a.installee) {
     return {
-      titre: 'ta saison vit dans un onglet',
+      titre: 'Ta saison vit dans un onglet',
       texte: 'Tant qu’elle est là, le navigateur peut la libérer quand il manque de place. '
         + 'Installée, elle ne dépend plus de ça.',
       // Le repli quand aucune invitation n'a été retenue — le navigateur en

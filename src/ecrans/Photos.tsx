@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import {
   lirePhoto, oublierPhoto, photosDuRoulage, verserPlusieurs,
@@ -223,7 +224,7 @@ export function Photos({ db, roulageId }: { db: PowerSyncDatabase; roulageId: st
       )}
 
       <label className="bouton secondaire">
-        {occupe ? 'préparation…' : 'Ajouter des photos'}
+        {occupe ? 'Préparation…' : 'Ajouter des photos'}
         {/* ⚠ `multiple`, ET C'EST TOUT LE RÉCIT 18.3. Sans lui, vingt photos
             sont vingt allers-retours dans le sélecteur iOS, et l'album ne se
             remplira jamais. */}
@@ -315,9 +316,9 @@ function EnGrand({ photo, url, rang, total, onFermer, onDeplacer, onRetirer }: {
 
       <div className="plein-pied">
         <button className="lien" disabled={rang === 0}
-                onClick={() => onDeplacer(-1)} aria-label="photo précédente">‹ précédente</button>
+                onClick={() => onDeplacer(-1)} aria-label="photo précédente"><ChevronLeft aria-hidden /> Précédente</button>
         <button className="lien" disabled={rang >= total - 1}
-                onClick={() => onDeplacer(1)} aria-label="photo suivante">suivante ›</button>
+                onClick={() => onDeplacer(1)} aria-label="photo suivante">Suivante <ChevronRight aria-hidden /></button>
       </div>
 
       {confirme ? (
@@ -334,7 +335,7 @@ function EnGrand({ photo, url, rang, total, onFermer, onDeplacer, onRetirer }: {
           <div className="rang">
             <button className="bouton destructif" disabled={occupe}
                     onClick={() => void retirer()}>
-              {occupe ? 'suppression…' : 'Retirer cette photo'}
+              {occupe ? 'Suppression…' : 'Retirer cette photo'}
             </button>
             <button className="lien" disabled={occupe}
                     onClick={() => setConfirme(false)}>Garder</button>

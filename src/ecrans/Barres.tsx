@@ -150,8 +150,8 @@ export function Barres({ titre, barres, description }: {
   const sommet = Math.max(...barres.map((b) => b.centimes), 1)
 
   return (
-    <div className="pile trace-argent">
-      <span className="sous-titre">{titre}</span>
+    <div className="bloc pile trace-argent">
+      <h2 className="titre-section lecture">{titre}</h2>
       {description && <p className="note">{description}</p>}
       {barres.map((b) => (
         <div className="pile barre-argent-ligne" key={b.cle ?? b.nom}>

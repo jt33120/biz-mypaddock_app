@@ -1,8 +1,7 @@
 /* LE GARAGE — la bande est noire, et c'est la moto du pilote qui la remplit.
 
    L'accueil est rouge et montre la piste ; ici il fait nuit dans le box, une seule chose
-   est éclairée. Le fond reste sombre de jour comme de nuit : un portrait détouré de
-   blanc disparaîtrait sur une carte blanche. */
+   est éclairée. */
 .garage-vehicle { padding-bottom: calc(var(--pente) + 20px); }
 .garage-titre { display: flex; flex-direction: column; gap: 4px; }
 .garage-tete { margin-top: -12px; }
@@ -56,18 +55,25 @@
 /* ─── LA SCÈNE ─────────────────────────────────────────────────────────────── */
 .garage-showroom { display: grid; justify-items: center; align-items: end; min-height: 190px; margin-top: 14px; }
 .garage-showroom > img { display: block; width: 100%; max-height: 26rem; object-fit: contain; }
-/* Une photo, elle, va d'un bord à l'autre et finit sous la coupe de la bande. */
-.garage-showroom > .photo-machine {
-  width: calc(100% + 2 * var(--gouttiere)); max-width: none; height: clamp(15rem, 68vw, 26rem); object-fit: cover;
+/* Photo ou portrait, l'image va d'un bord à l'autre et finit sous la coupe de la bande.
+
+   ⚠ UN PORTRAIT SE POSE SUR --scene, PARTOUT ET DE JOUR COMME DE NUIT. Le détourage
+   laisse transparent ce qui était sombre : sur une carte blanche, les pneus et le
+   réservoir de la CBR devenaient blancs ; sur la bande noire, ils disparaissaient. */
+.garage-showroom:has(> img) {
   margin: 0 calc(-1 * var(--gouttiere)) calc(-1 * (var(--pente) + 20px));
   clip-path: polygon(0 var(--pente), 100% 0, 100% calc(100% - var(--pente)), 0 100%);
+}
+.garage-showroom > .photo-machine { max-height: none; height: clamp(15rem, 68vw, 26rem); object-fit: cover; }
+.garage-showroom:has(> :is(.sprite, .portrait-night)) {
+  padding: calc(var(--pente) * .9 + 8px) var(--gouttiere) calc(var(--pente) + 10px); background: var(--scene);
 }
 .silhouette { display: grid; justify-items: center; gap: 12px; width: 100%; padding-top: 12px; color: var(--sur-bande-2); }
 .silhouette .absente { max-width: 26rem; font-weight: 500; line-height: 1.45; text-align: center; }
 .silhouette .deux-gestes { width: 100%; }
 .silhouette .lien { background: color-mix(in srgb, var(--sur-bande) 13%, transparent); color: var(--sur-bande); }
 
-.garage-apercu { display: grid; place-items: center; padding: 14px; background: var(--bande); }
+.garage-apercu { display: grid; place-items: center; padding: 14px; background: var(--scene); }
 .garage-apercu > img { display: block; width: 100%; max-height: 24rem; object-fit: contain; }
 .garage .sprite, .tenue .sprite, .scene-equipement .sprite { image-rendering: pixelated; }
 .garage-modifier > .titre-section:not(:first-child) { margin-top: 10px; }
@@ -80,13 +86,12 @@
    le nom du circuit sortait de sa carte par la droite. */
 .garage .chiffres[data-charge] { grid-template-columns: minmax(0, .72fr) minmax(0, 1.12fr) minmax(0, 1.16fr); }
 .garage .chiffres[data-charge] .va { font-size: 1.875rem; line-height: 1.2; }
-.garage .chiffres .garage-circuit-name { font-size: 1.5rem; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; }
+.garage .chiffres[data-charge] .garage-circuit-name { font-size: 1.5rem; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; }
 
 /* ─── LE BUDGET ────────────────────────────────────────────────────────────── */
 .budget-poste { gap: 8px; }
 .budget-poste + .budget-poste { border-top: 1px solid var(--filet); }
 .budget-poste > .formulaire { padding-bottom: 14px; }
-.ligne-atelier > .pile { gap: 0; }
 .ligne-montant { flex: none; display: flex; align-items: center; gap: 6px; }
 
 /* ─── L'ÉQUIPEMENT — le portrait, puis les faits de la pièce ───────────────── */
@@ -98,7 +103,7 @@
 .equipement .actions-materiel > .bouton:first-child { grid-column: 1 / -1; }
 .equipement .materiel > .texte { font: italic 800 1.5rem/1.05 var(--font-display); overflow-wrap: anywhere; }
 /* Le même fond que la scène de la moto : c'est la même fabrique, et le même détourage. */
-.scene-equipement { display: grid; place-items: center; min-height: 200px; padding: 16px; background: var(--bande); }
+.scene-equipement { display: grid; place-items: center; min-height: 200px; padding: 16px; background: var(--scene); }
 .scene-equipement img { display: block; width: 80%; max-width: 280px; height: auto; object-fit: contain; }
 .scene-equipement.vide { min-height: 96px; background: var(--surface); color: var(--encre-3); }
 
@@ -111,7 +116,14 @@
   .garage-tete { margin-top: 0; }
   .garage-vehicle .modele { font-size: clamp(3rem, calc(28rem / (var(--lettres) * .5)), 5rem); }
   .garage-showroom { margin-top: 0; }
-  .garage-showroom > .photo-machine { width: calc(100% + var(--gouttiere)); height: 26rem; margin-inline: 0 calc(-1 * var(--gouttiere)); }
+  /* À côté du nom, l'image touche le haut, la droite et le bas de la bande ; son bord
+     gauche penche comme la plaque. */
+  .garage-showroom:has(> img) {
+    align-self: stretch; align-items: center; margin: -20px calc(-1 * var(--gouttiere)) calc(-1 * (var(--pente) + 20px)) 0;
+    clip-path: polygon(12% 0, 100% 0, 100% calc(100% - var(--pente)), 0 calc(100% - var(--pente) * .47));
+  }
+  .garage-showroom:has(> :is(.sprite, .portrait-night)) { padding: 28px var(--gouttiere) calc(var(--pente) + 20px) 14%; }
+  .garage-showroom > .photo-machine { height: 100%; min-height: 26rem; }
   .garage-selection .chiffres .va { font-size: 2.5rem; }
 }
 

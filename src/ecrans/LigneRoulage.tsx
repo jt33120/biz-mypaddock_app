@@ -126,7 +126,7 @@ export function LigneRoulage({ db, r, annee, montant, note, onOuvrir, onModifier
                 d'avoir fini de lire. Le destructif a maintenant sa forme à lui,
                 et elle ne se confond avec rien. */}
             <button className="bouton destructif" disabled={occupe} onClick={() => void retirer()}>
-              {occupe ? 'suppression…' : 'Retirer définitivement'}
+              {occupe ? 'Suppression…' : 'Retirer définitivement'}
             </button>
             <button className="lien" onClick={() => setConfirme(false)}>Garder</button>
           </div>

@@ -8,8 +8,8 @@ import {
 } from '../plan/calcul'
 import { ecrireAgenda } from '../plan/agenda'
 import {
-  anneeDe, compter, dansLaPhrase, enCentimes, enJournees, enSaisie, estUnJour, formaterEuros, jourDuMois, joursDe,
-  plageLisible,
+  anneeDe, capitale, compter, dansLaPhrase, enCentimes, enJournees, enSaisie, estUnJour, formaterEuros, jourDuMois,
+  joursDe, plageLisible,
 } from '../plan/ecrit'
 import { adresseSure, aPartager, ecrireFichier, ecrireFragment, NOTE_MAX } from '../plan/lien'
 import { LigneDate } from '../saison/LigneDate'
@@ -338,7 +338,7 @@ function Plafond({ db, saison, onEcrit }: {
       <Montant id="plafond" libelle={`Plafond ${annee}`} valeur={saisie} sur={setSaisie} exemple="3000" />
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
       <button className="bouton" disabled={!centimes || occupe}>
-        {occupe ? 'enregistrement…' : 'Poser ce plafond'}
+        {occupe ? 'Enregistrement…' : 'Poser ce plafond'}
       </button>
       <button type="button" className="lien" onClick={() => setSaisie(null)}>Annuler</button>
     </form>
@@ -386,7 +386,7 @@ function Ligne({ e, db, saison, liste, jour, onOuvrir, onJournee, onModifierJour
         <button className="plan-ouvrir ligne-date" data-etat={e.plan.etat} onClick={onOuvrir}
                 aria-label={direLaDate(e, annee)}>
           <LigneDate date={e.date} jours={e.jours} annee={annee} circuit={e.circuit || 'Circuit non noté'}
-                     etat={etat[0].toUpperCase() + etat.slice(1)} note={note} droite={montant} />
+                     etat={capitale(etat)} note={note} droite={montant} />
         </button>
       )}
     </li>
@@ -521,7 +521,7 @@ function FicheDate({ db, entree, annee, onFini, onAnnuler, onJournee }: {
           <div className="puces">
             {ETATS.map((x) => (
               <button key={x} type="button" className="puce" data-actif={etat === x ? '1' : '0'}
-                      aria-pressed={etat === x} onClick={() => setEtat(x)}>{NOM_ETAT[x]}</button>
+                      aria-pressed={etat === x} onClick={() => setEtat(x)}>{capitale(NOM_ETAT[x])}</button>
             ))}
           </div>
         </div>
@@ -531,7 +531,7 @@ function FicheDate({ db, entree, annee, onFini, onAnnuler, onJournee }: {
             <Montant id="plan-regle" libelle={jours > 1 ? 'Ce qu’elle coûte, tous jours compris' : 'Ce qu’elle coûte'}
                      valeur={reglement} sur={setRegle} exemple="135" />
             <div className="puces">
-              {([[true, 'payée'], [false, 'pas encore payée']] as const).map(([oui, mot]) => (
+              {([[true, 'Payée'], [false, 'Pas encore payée']] as const).map(([oui, mot]) => (
                 <button key={mot} type="button" className="puce" data-actif={paye === oui ? '1' : '0'}
                         aria-pressed={paye === oui} onClick={() => setPaye(oui)}>{mot}</button>
               ))}
@@ -603,7 +603,7 @@ function FicheDate({ db, entree, annee, onFini, onAnnuler, onJournee }: {
 
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
       <button className="bouton" disabled={!pret || occupe}>
-        {occupe ? 'enregistrement…' : reserve ? 'Mettre au carnet' : p ? 'Enregistrer' : 'Poser cette date'}
+        {occupe ? 'Enregistrement…' : reserve ? 'Mettre au carnet' : p ? 'Enregistrer' : 'Poser cette date'}
       </button>
       <button type="button" className="bouton secondaire" onClick={onAnnuler}>Annuler</button>
       {p && !auCarnet && (
@@ -648,7 +648,7 @@ function VerifierUnPack({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: 
             <div className="puces">
               {[null, ...circuits].map((c) => (
                 <button key={c ?? ''} type="button" className="puce" data-actif={lieu === c ? '1' : '0'}
-                        aria-pressed={lieu === c} onClick={() => setLieu(c)}>{c ?? 'partout'}</button>
+                        aria-pressed={lieu === c} onClick={() => setLieu(c)}>{c ?? 'Partout'}</button>
               ))}
             </div>
           </div>

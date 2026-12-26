@@ -178,7 +178,7 @@ function ACocher({ db, matiere, jour, onFini, onAnnuler }: {
       </p>
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
       <button className="bouton" disabled={!gardees.length || occupe} onClick={() => void garder()}>
-        {occupe ? 'enregistrement…' : gardees.length > 1 ? `Garder ${gardees.length} dates` : 'Garder cette date'}
+        {occupe ? 'Enregistrement…' : gardees.length > 1 ? `Garder ${gardees.length} dates` : 'Garder cette date'}
       </button>
       <button className="bouton secondaire" onClick={onAnnuler}>Ne rien garder</button>
     </section>

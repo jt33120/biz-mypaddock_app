@@ -5,6 +5,7 @@ import { NOM_BASE, VFS_DEMANDE, opfsDisponible, ouvrirBase, vfsReel } from '../d
 import { SEUIL_H, tableauDeBord, type Tableau } from '../db/mesures'
 import { capaciteLocale, inventaireDuCoffre } from '../db/coffre'
 import { aujourdhui, TOUTES_JOURNEES } from '../db/vecu'
+import { Entete } from './Entete'
 
 type Etat = { cle: string; val: string; ton?: 'oui' | 'non' | 'attente' }
 
@@ -34,7 +35,7 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
     const l: Etat[] = []
     const autonome = window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as unknown as { standalone?: boolean }).standalone === true
-    l.push({ cle: '① INSTALLÉE', val: autonome ? 'OUI' : 'NON — onglet Safari', ton: autonome ? 'oui' : 'non' })
+    l.push({ cle: '① Installée', val: autonome ? 'Oui' : 'Non, onglet Safari', ton: autonome ? 'oui' : 'non' })
     if (navigator.storage?.persisted) {
       const p = await navigator.storage.persisted()
       l.push({ cle: 'Persistance', val: p ? 'accordée' : 'non accordée', ton: p ? 'oui' : 'non' })
@@ -46,7 +47,7 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
       l.push({ cle: 'Utilisé (estim.)', val: mo(e.usage), ton: 'attente' })
     }
     const reel = await vfsReel()
-    l.push({ cle: '② VFS RÉEL', val: reel, ton: reel.startsWith('OPFS confirmé') ? 'oui' : reel.startsWith('REPLI') ? 'non' : 'attente' })
+    l.push({ cle: '② VFS réel', val: reel, ton: reel.startsWith('OPFS confirmé') ? 'oui' : reel.startsWith('REPLI') ? 'non' : 'attente' })
     l.push({ cle: '   (demandé)', val: VFS_DEMANDE, ton: 'attente' })
     l.push({ cle: 'OPFS', val: await opfsDisponible(), ton: 'attente' })
 
@@ -61,7 +62,7 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
     // repli, un Safari d'avant la 26 n'a rien qui attend — il écrit ailleurs, et
     // il écrit. La ligne redevient ce qu'elle est : un renseignement.
     l.push({
-      cle: '③ ÉCRIRE UN FICHIER',
+      cle: '③ Écrire un fichier',
       val: coffre.createWritable
         ? 'createWritable présent'
         : 'createWritable absent (Safari < 26) — sans conséquence',
@@ -80,7 +81,7 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
     const inv = await inventaireDuCoffre()
     l.push({ cle: '   fichiers rangés', val: `OPFS ${inv.opfs} · IndexedDB ${inv.indexeddb}`, ton: 'attente' })
 
-    l.push({ cle: '④ RÉSEAU', val: navigator.onLine ? 'en ligne' : 'MODE AVION', ton: navigator.onLine ? 'attente' : 'oui' })
+    l.push({ cle: '④ Réseau', val: navigator.onLine ? 'en ligne' : 'mode avion', ton: navigator.onLine ? 'attente' : 'oui' })
     l.push({ cle: 'Build', val: __BUILD__, ton: 'attente' })
     setEtats(l)
   }, [])
@@ -145,20 +146,20 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
 
   return (
     <>
+      <Entete titre="Instruments" sous="Ce qui sert au projet, pas au pilote" retour="Compte" onRetour={onFermer} />
       <Instruments db={db} />
 
-      <div className="libelle">Sonde 0.1 — instrument</div>
-      <div className="bloc">
+      <h2 className="titre-section">Sonde 0.1</h2>
+      <div className="bloc pile sonde">
         {etats.map((e) => (
-          <div className="rang" key={e.cle} style={{ padding: '4px 0' }}>
-            <span className="libelle" style={{ fontSize: 12 }}>{e.cle}</span>
-            <span className={'hud-12 ' + (e.ton === 'oui' ? 'mieux' : e.ton === 'non' ? 'plus-lent' : 'faible')}
-                  style={{ textAlign: 'right' }}>{e.val}</span>
+          <div className="rang" key={e.cle}>
+            <span className="note">{e.cle}</span>
+            <span className={'etat-sonde ' + (e.ton === 'oui' ? 'mieux' : e.ton === 'non' ? 'plus-lent' : 'faible')}>{e.val}</span>
           </div>
         ))}
       </div>
       <button className="bouton" onClick={ecrire} disabled={occupe}>
-        {occupe ? 'écriture…' : 'Écrire 40 tours'}
+        {occupe ? 'Écriture…' : 'Écrire 40 tours'}
       </button>
       <button className="bouton secondaire" onClick={() => void compter()}>Compter ce qui a survécu</button>
       {/* ⚠ L'ÉPIQUE N'AVAIT PAS RECENSÉ CELUI-CI, et c'est le plus large de
@@ -175,10 +176,9 @@ export function Sonde({ db, onFermer }: { db: PowerSyncDatabase; onFermer: () =>
       </button>
       {journal.length > 0 && (
         <div className="plat pile">
-          {journal.map((m, i) => <div key={i} className="libelle" style={{ fontSize: 12, textTransform: 'none' }}>{m}</div>)}
+          {journal.map((m, i) => <p key={i} className="note">{m}</p>)}
         </div>
       )}
-      <button className="bouton secondaire" onClick={onFermer}>Retour au compte</button>
     </>
   )
 }
@@ -221,34 +221,34 @@ function Instruments({ db }: { db: PowerSyncDatabase }) {
 
   return (
     <>
-      <div className="libelle">Instruments de bord — le projet, pas le pilote</div>
+      <h2 className="titre-section">Instruments de bord</h2>
       <div className="bloc pile">
         <div className="rang">
-          <span className="libelle">① Délai roulage → saisie</span>
+          <span className="libelle">① Délai entre roulage et saisie</span>
           <span className={'chiffre hud-24 ' + (t.delai.seuilFranchi ? 'plus-lent' : 'mieux')}>
             {h(t.delai.medianeH)}
           </span>
         </div>
         <div className="rang">
-          <span className="libelle" style={{ fontSize: 11 }}>
-            pire cas {h(t.delai.maxH)} · seuil {SEUIL_H} h · {t.delai.roulages} roulage{t.delai.roulages > 1 ? 's' : ''}
+          <span className="note">
+            Pire cas {h(t.delai.maxH)}, seuil {SEUIL_H} h, {t.delai.roulages} roulage{t.delai.roulages > 1 ? 's' : ''}
           </span>
-          <span className={'hud-12 ' + (t.delai.seuilFranchi ? 'plus-lent' : 'faible')}>
-            {t.delai.seuilFranchi ? 'SEUIL FRANCHI' : 'sous le seuil'}
+          <span className={'etat-sonde ' + (t.delai.seuilFranchi ? 'plus-lent' : 'faible')}>
+            {t.delai.seuilFranchi ? 'Seuil franchi' : 'Sous le seuil'}
           </span>
         </div>
 
         <div className="rang">
-          <span className="libelle">② Récaps produits → postés</span>
-          <span className="chiffre hud-24">{t.recapsGeneres} → {t.recapsPostes}</span>
+          <span className="libelle">② Récaps produits, puis postés</span>
+          <span className="chiffre hud-24">{t.recapsGeneres} puis {t.recapsPostes}</span>
         </div>
 
         <div className="rang">
           <span className="libelle">③ Ouvertures sans saisie</span>
-          <span className="chiffre hud-24 miami">{t.ouverturesSansSaisie} / {t.ouvertures}</span>
+          <span className="chiffre hud-24">{t.ouverturesSansSaisie} / {t.ouvertures}</span>
         </div>
         {/* Dit ici plutôt que laissé à l'interprétation : ce chiffre doit MONTER. */}
-        <p className="libelle" style={{ fontSize: 11, textTransform: 'none' }}>
+        <p className="note">
           ③ n'est pas un échec à réduire : c'est exactement ce que l'accueil temporel cherche à
           provoquer. Une ouverture qui ne saisit rien est une ouverture quand même.
         </p>

@@ -5,6 +5,7 @@ import { formaterChrono, formaterEcart } from '../db/depot'
 import { courbeDuCircuit, type Courbe as DonneesCourbe } from '../db/courbe'
 import { Courbe } from './Courbe'
 import { Trophee } from './Trophee'
+import { Entete } from './Entete'
 import { aujourdhui } from '../db/vecu'
 import { anneeDe, jourDuMois } from '../plan/ecrit'
 
@@ -30,8 +31,10 @@ import { anneeDe, jourDuMois } from '../plan/ecrit'
  * meilleur est un FAIT MESURÉ — « tu as pris 12 secondes ici » — jamais une
  * cible, jamais un « il te reste ». Le produit énonce, il ne décerne pas.
  */
-export function Circuit({ db, nom, onFermer }: {
-  db: PowerSyncDatabase; nom: string; onFermer: () => void
+export function Circuit({ db, nom, retour, onFermer }: {
+  db: PowerSyncDatabase; nom: string
+  /** Où mène la flèche du haut : la journée d'où l'on vient, ou la saison. */
+  retour: string; onFermer: () => void
 }) {
   const [f, setF] = useState<FicheCircuit | null>(null)
   /** LA COURBE DE CE CIRCUIT — `null` tant qu'il n'a pas trois journées
@@ -42,7 +45,7 @@ export function Circuit({ db, nom, onFermer }: {
   useEffect(() => { void ficheCircuit(db, nom).then(setF) }, [db, nom])
   useEffect(() => { void courbeDuCircuit(db, nom).then(setCourbe) }, [db, nom])
 
-  if (!f) return <div className="libelle">…</div>
+  if (!f) return <Entete titre={nom} retour={retour} onRetour={onFermer} />
 
   const { reference: r, sien } = f
   const progres = sien.premierChronoMs != null && sien.meilleurMs != null
@@ -52,27 +55,16 @@ export function Circuit({ db, nom, onFermer }: {
 
   return (
     <section className="garage circuit-page">
-      <header className="garage-tete">
-        <button className="lien" onClick={onFermer}>← retour</button>
-        {r?.pays && <p className="libelle">{r.pays}</p>}
-      </header>
-
-      <div className="garage-titre">
-        <p className="marque">circuit</p>
-        <h1 className="modele">{f.nom}</h1>
-        {/* La longueur et le sens viennent du référentiel : ils peuvent manquer,
-            et alors ils ne s'affichent pas. Ni tiret, ni « inconnu » — l'absence
-            d'une information n'est pas une information. */}
-        {(r?.longueur_m || r?.nb_virages || r?.sens) && (
-          <p className="sous-titre">
-            {[formaterLongueur(r?.longueur_m ?? null),
-              r?.nb_virages ? `${r.nb_virages} virages` : null,
-              r?.sens === 'horaire' ? 'sens horaire'
-                : r?.sens === 'antihoraire' ? 'sens antihoraire' : null,
-            ].filter(Boolean).join(' · ')}
-          </p>
-        )}
-      </div>
+      {/* La longueur et le sens viennent du référentiel : ils peuvent manquer, et alors ils
+          ne s'affichent pas. Ni tiret, ni « inconnu » — l'absence d'une information n'est
+          pas une information. */}
+      <Entete retour={retour} onRetour={onFermer} titre={f.nom}
+              sous={[formaterLongueur(r?.longueur_m ?? null),
+                r?.nb_virages ? `${r.nb_virages} virages` : null,
+                r?.sens === 'horaire' ? 'sens horaire'
+                  : r?.sens === 'antihoraire' ? 'sens antihoraire' : null,
+                r?.pays,
+              ].filter(Boolean).join(', ') || undefined} />
 
       {/* ─── CE QUE TU Y AS FAIT — en tête, toujours ────────────────────── */}
       <div className="chiffres">
@@ -87,7 +79,7 @@ export function Circuit({ db, nom, onFermer }: {
           ) : <p className="va">—</p>}
         </div>
         <div>
-          <p className="et">depuis la première</p>
+          <p className="et">progrès</p>
           {/* Un écart PORTE TOUJOURS SON SIGNE : la couleur seule ne se
               distingue pas en deutéranopie. Et il est libellé « depuis la
               première fois » — un constat daté, pas un score. */}
@@ -96,7 +88,7 @@ export function Circuit({ db, nom, onFermer }: {
               <p className={'va ' + (progres < 0 ? 'mieux' : 'plus-lent')}>
                 {formaterEcart(progres)}
               </p>
-              <p className="ou">depuis {sien.premiere}</p>
+              {sien.premiere && <p className="ou">depuis le {jourDuMois(sien.premiere, anneeDe(aujourdhui()))}</p>}
             </>
           ) : <p className="va">—</p>}
         </div>
@@ -132,7 +124,7 @@ export function Circuit({ db, nom, onFermer }: {
       {/* ─── LE PLAN ────────────────────────────────────────────────────── */}
       {r?.plan_url && (
         <div className="bloc pile">
-          <p className="libelle">Le tracé</p>
+          <h2 className="titre-section">Le tracé</h2>
           {/* `loading="lazy"` et un repli silencieux : au paddock il n'y a pas
               de réseau, et une image cassée avec son icône de fichier absent
               est pire qu'une image absente. */}
@@ -144,10 +136,10 @@ export function Circuit({ db, nom, onFermer }: {
       {/* ─── LES VIRAGES, un par ligne ──────────────────────────────────── */}
       {f.virages.length > 0 && (
         <div className="bloc pile">
-          <p className="libelle">Les virages</p>
+          <h2 className="titre-section">Les virages</h2>
           {f.virages.map((v, i) => (
             <div className="rang ligne-atelier" key={i}>
-              <span className="pile" style={{ gap: 0 }}>
+              <span className="pile">
                 <span className="texte">
                   {v.numero != null ? `${v.numero}. ` : ''}{v.nom ?? '—'}
                 </span>
@@ -161,7 +153,7 @@ export function Circuit({ db, nom, onFermer }: {
       {/* ─── BON À SAVOIR ──────────────────────────────────────────────── */}
       {r?.bon_a_savoir && (
         <div className="bloc pile">
-          <p className="libelle">Bon à savoir</p>
+          <h2 className="titre-section">Bon à savoir</h2>
           <p className="texte">{r.bon_a_savoir}</p>
         </div>
       )}

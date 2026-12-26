@@ -12,7 +12,7 @@ Shared components cover home, garage, equipment, account, rides, workshop, budge
 
 The exact motorcycle illustration selected by the user (D1) is reused. This refinement made two built-in image-generation calls to redraw the helmet and suit from their original personal reference photographs; it made zero Gemini calls. The earlier limitation about reconstructing suit panels from track photos no longer describes these final equipment references. Generation used the built-in tool, not on-device inference. Personal references, outputs and prompts remain under the ignored `.local/night-session/` directory; see [private portrait provenance](../.local/night-session/v2/README.md).
 
-The generic landscape remains a public asset at [night-session.webp](../public/images/night-session.webp), subdued to grayscale in the home interface. It contains no account-specific reference photograph.
+The generic landscape is kept, out of the published app, at [night-session.webp](images/night-session.webp), subdued to grayscale in the home interface. It contains no account-specific reference photograph.
 
 Image import is available per motorcycle and equipment item: PNG/JPEG/WebP, dimension checks before decoding, browser resize/compression, a candidate preview, cancel and explicit save. The source photo is retained. Saved imported WebP portraits take priority over private development overrides after reload, including in the daily outfit and recap. The existing paid pixel generator remains separately labeled and collapsed in the regular application; the private preview cannot invoke it.
 

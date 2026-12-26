@@ -28,8 +28,8 @@
 .accueil-scene { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; margin-top: 14px; }
 .accueil-scene > div { position: relative; z-index: 1; padding-top: 12px; }
 .plaque {
-  display: grid; place-items: center; min-width: 118px; height: 112px; padding: 0 12px;
-  background: var(--bande); color: var(--sur-bande); transform: skewX(-8deg);
+  display: grid; place-items: center; width: max-content; min-width: 118px; height: 112px; padding: 0 12px;
+  background: var(--bande); color: var(--sur-bande); transform: skewX(-8deg); transform-origin: 0 100%;
 }
 .plaque > span { font: italic 800 5.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; transform: skewX(8deg); }
 .plaque[data-long] { height: 88px; padding: 0 16px; }
@@ -41,6 +41,16 @@
   grid-column: 2; justify-self: end; width: 64.6vw; max-width: none; height: auto; aspect-ratio: 252 / 216;
   margin-right: calc(-1 * var(--gouttiere)); object-fit: cover; object-position: 38% 50%;
   clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* SANS SAISON, RIEN À COMPTER : la photo prend toute la largeur, et son bord haut suit
+   la pente de la bande. À droite d'une plaque absente, elle laissait un trou rouge. */
+@media (max-width: 759.98px) {
+  .entete-accueil[data-genre="vide"] .accueil-scene { display: block; margin-inline: calc(-1 * var(--gouttiere)); }
+  .entete-accueil[data-genre="vide"] .accueil-scene img {
+    display: block; width: 100%; margin: 0; aspect-ratio: 390 / 268; object-position: 50% 60%;
+    clip-path: polygon(0 var(--pente), 100% 0, 100% calc(100% - var(--pente)), 0 100%);
+  }
 }
 
 /* Le bouton couvre la bande ; il ne dessine rien, sinon son contour au clavier. */
@@ -69,7 +79,7 @@
   .accueil-rang { grid-column: 1 / -1; }
   .accueil-scene { display: contents; }
   .accueil-scene > div { grid-column: 1; padding-bottom: 56px; }
-  .accueil-scene img { grid-column: 2; grid-row: 2 / span 4; align-self: end; width: calc(100% + var(--gouttiere)); height: 24rem; aspect-ratio: auto; object-position: 40% 50%; }
+  .accueil-scene img { grid-column: 2; grid-row: 2 / span 4; align-self: end; width: calc(100% + var(--gouttiere)); height: 24rem; margin-top: 14px; aspect-ratio: auto; object-position: 40% 50%; }
 }
 @media (min-width: 960px) {
   .accueil-corps { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-8); padding-top: 28px; }

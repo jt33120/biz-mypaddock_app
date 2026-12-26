@@ -86,9 +86,9 @@ export function Saison({ db, onArgentParPoste }: {
           d'être cliquable sans que rien ne le dise. Elles descendent donc dans
           le corps déplié, où elles servent : choisir une saison est un geste
           qu'on fait en regardant le bilan, pas en le repliant. */}
-      <button className="rang atelier-tete" onClick={() => setOuvert(!ouvert)}
+      <button type="button" className="rang atelier-tete" onClick={() => setOuvert(!ouvert)}
               aria-expanded={ouvert}>
-        <span className="pile" style={{ gap: 1 }}>
+        <span className="pile">
           <span className="libelle">Saison {b.annee}</span>
           {/* FR-55 — LA COMPLÉTUDE D'ABORD, et elle reste dehors quand le reste
               est plié : voir le commentaire de `ouvert` ci-dessus. */}
@@ -112,7 +112,7 @@ export function Saison({ db, onArgentParPoste }: {
       {b.du && b.au && (
         <p className="note">
           Du {jourDuMois(b.du, annee ?? undefined)} au {jourDuMois(b.au, annee ?? undefined)}
-          {jours > 0 ? ` · ${jours} jours` : ''} — c'est ce que tu as saisi qui la borne,
+          {jours > 0 ? `, ${jours} jours` : ''}. C'est ce que tu as saisi qui la borne,
           pas un calendrier.
         </p>
       )}
@@ -145,8 +145,8 @@ export function Saison({ db, onArgentParPoste }: {
       {b.budgetCentimes != null && (
         <p className="note">
           Plafond posé pour l'année {b.annee} : {formaterEuros(b.budgetCentimes)}
-          {repereDuMois != null && <>{' '}· soit un repère de {formaterEuros(repereDuMois)} par mois</>}
-          {' '}· dépensé sur l'année {formaterEuros(b.depenseCentimes)}
+          {repereDuMois != null && <>, soit un repère de {formaterEuros(repereDuMois)} par mois</>}.
+          {' '}Dépensé sur l'année : {formaterEuros(b.depenseCentimes)}.
         </p>
       )}
 
@@ -181,7 +181,7 @@ export function Saison({ db, onArgentParPoste }: {
            plus intelligente, serait moins vraie, et appartiendrait au produit
            plutôt qu'au pilote. */
         <div className="bloc pile">
-          <div className="libelle">pour {report.depuis + 1}</div>
+          <div className="libelle">Pour {report.depuis + 1}</div>
           <p className="texte">
             {report.depuis} t'a coûté {formaterEuros(report.centimes)}.
           </p>

@@ -158,7 +158,7 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
           <details className="compte compte-groupe compte-diagnostic">
             <summary className="titre-section">Diagnostic et aide</summary>
             <button type="button" className="lien" onClick={onSonde}>
-              Ouvrir les instruments
+              Instruments et sonde
             </button>
             {/* Le numéro reste atteignable pour distinguer une PWA restée sur
                 un ancien paquet de la production courante. */}

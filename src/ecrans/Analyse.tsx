@@ -8,6 +8,7 @@ import {
 } from '../db/analyse'
 import { Barres } from './Barres'
 import { Courbe, Suite } from './Courbe'
+import { Entete } from './Entete'
 
 /**
  * L'ANALYSE — UN LIEU, TROIS RANGÉES DE PUCES, UNE PHRASE DE TROIS MOTS.
@@ -198,6 +199,7 @@ export function Analyse({ db, depart }: {
 
   return (
     <div className="pile analyse-ecran">
+      <Entete titre="Analyse" sous="Ce que tes saisies racontent, une question à la fois" />
       {choix && (
         <div className="pile analyse-choix">
           {domaines.length > 1 && (
@@ -249,7 +251,7 @@ export function Analyse({ db, depart }: {
                   vide, la seule valeur qui ne se confonde avec aucune saison —
                   et l'axe ANNÉE n'existe que sous elle (`TOUTES_ANNEES`). */}
               <button className="puce" data-actif={periode.length === 0 ? '1' : '0'}
-                      onClick={() => setPeriode(TOUTES_ANNEES)}>TOUTES</button>
+                      onClick={() => setPeriode(TOUTES_ANNEES)}>Toutes</button>
             </div>
           )}
         </div>
@@ -278,7 +280,7 @@ export function Analyse({ db, depart }: {
           lecture au-dessus du lot, comme `Barres` et `Suite` posent la leur. */}
       {forme === 'chrono' && (
         <>
-          <span className="sous-titre">{lecture}</span>
+          <h2 className="titre-section lecture">{lecture}</h2>
           {description && <p className="note">{description}</p>}
           {chronos.map((c) => <Courbe key={c.circuit} d={c} />)}
         </>

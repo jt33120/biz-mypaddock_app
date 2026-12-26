@@ -138,7 +138,7 @@ export function Budget({ db, annee, machineId, onEcrit }: {
           dans l'en-tête y mettrait un second montant, et c'est précisément la confusion
           que 19.1 a fermée. */}
       <TeteRepli titre={`Budget · année ${annee}`} etat="Les dépenses que tu as notées, poste par poste"
-                 chiffre={total ? formaterEuros(total) : '—'}
+                 chiffre={total ? formaterEuros(total) : undefined}
                  ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
 
       {ouvert && (
@@ -887,7 +887,7 @@ function DeclarerMateriel({ db, onFini }: { db: PowerSyncDatabase; onFini: () =>
              placeholder="Ce que ça a coûté, si tu l'as" inputMode="decimal" />
       <button className="bouton secondaire" disabled={!nom.trim() || occupe}
               onClick={() => void poser()}>
-        {occupe ? 'enregistrement…' : 'Déclarer'}
+        {occupe ? 'Enregistrement…' : 'Déclarer'}
       </button>
       <button className="lien" onClick={onFini}>Annuler</button>
     </div>
