@@ -283,6 +283,8 @@ afin que je mesure des réponses réelles avant d'automatiser.
 
 ### Story 27.5: L'essai NanoCorp (demande Julian)
 
+> **En réserve.** Julian a choisi notre moteur seul le 25 décembre 2026. Ne pas lancer sans sa demande.
+
 En tant que fondateur,
 je veux comparer un exécutant extérieur,
 afin que je garde le meilleur des deux.

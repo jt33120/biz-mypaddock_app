@@ -31,9 +31,13 @@ const lireRetenu = (): Retenu => {
   try { return relire(localStorage.getItem(CLE_PAGE)) } catch { return auDepart() }
 }
 
+/** « d’Ana », « de Léo ». Le titre est la première chose que lit un organisateur
+ *  à qui l’on écrit : son propre nom ne peut pas y être de travers. */
+const deQui = (nom: string) => /^[aeiouœæ]/i.test(nom.normalize('NFD')) ? `d’${nom}` : `de ${nom}`
+
 const titreDe = (s: SaisonRecue): string => s.genre === 'organisateur'
-  ? `Les journées ${s.annee}${s.nom ? ` de ${s.nom}` : ''}`
-  : s.nom ? `La saison ${s.annee} de ${s.nom}` : `Une saison ${s.annee}`
+  ? `Les journées ${s.annee}${s.nom ? ` ${deQui(s.nom)}` : ''}`
+  : s.nom ? `La saison ${s.annee} ${deQui(s.nom)}` : `Une saison ${s.annee}`
 
 /** Une date de la page, au format du plan : le calcul, le lien et l'agenda sont
  *  ceux de l'application. */

@@ -10,17 +10,24 @@
  * fabriquer un. Longueurs bornées, nombres bornés, adresses `https` seulement,
  * et un défaut n'importe où rend `abime` au lieu d'une saison à moitié lue.
  */
+import { deflateSync, inflateSync } from 'fflate'
 import { ETATS, JOURS_MAX, type DatePlan, type Etat } from './calcul.ts'
 import { anneeDe, estUnJour } from './ecrit.ts'
 
 /** Le numéro en tête du lien. Il monte le jour où un vieux lien ne se lit plus
- *  avec le nouveau code — pas avant : ceux qui circulent ne se rappellent pas. */
-export const VERSION = 1
+ *  avec le nouveau code — pas avant : ceux qui circulent ne se rappellent pas.
+ *
+ *  `2` est comprimé. Le calendrier d'un organisateur faisait 6 600 caractères,
+ *  qu'une messagerie peut couper ; il en fait moins de 1 000. `1` se lit toujours. */
+export const VERSION = 2
 export const DATES_MAX = 60
 const TEXTE_MAX = 60
 const LIEN_MAX = 300
 const PRIX_MAX = 1_000_000 // 10 000 €
 const FRAGMENT_MAX = 24_000
+/** Soixante dates aux bornes tiennent dedans. Quelques lettres peuvent se déplier en
+ *  mégaoctets : au-delà d'ici, on n'écrit plus, et le contenu coupé se lit `abime`. */
+const DEPLIE_MAX = 65_536
 
 /** Une date telle qu'elle voyage : ce que l'organisateur publie, et rien de ce
  *  que le pilote a payé ou noté. */
@@ -102,19 +109,20 @@ type Compact = {
   d: (string | number)[][]
 }
 
-const versBase64Url = (s: string): string => {
+const versBase64Url = (octets: Uint8Array): string => {
   let binaire = ''
-  for (const o of new TextEncoder().encode(s)) binaire += String.fromCharCode(o)
+  for (const o of octets) binaire += String.fromCharCode(o)
   return btoa(binaire).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-const depuisBase64Url = (s: string): string => {
-  const binaire = atob(s.replace(/-/g, '+').replace(/_/g, '/'))
-  return new TextDecoder('utf-8', { fatal: true })
-    .decode(Uint8Array.from(binaire, (c) => c.charCodeAt(0)))
-}
+const depuisBase64Url = (s: string): Uint8Array =>
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
-/** `s=1.eyJ…` — à poser derrière un `#`. */
+const enTexte = (o: Uint8Array): string => new TextDecoder('utf-8', { fatal: true }).decode(o)
+
+const deplier = (o: Uint8Array): Uint8Array => inflateSync(o, { out: new Uint8Array(DEPLIE_MAX) })
+
+/** `s=2.dY9…` — à poser derrière un `#`. */
 export const ecrireFragment = (s: SaisonRecue): string => {
   const c: Compact = {
     g: s.genre === 'organisateur' ? 'o' : 'p',
@@ -132,7 +140,7 @@ export const ecrireFragment = (s: SaisonRecue): string => {
       return l
     }),
   }
-  return `s=${VERSION}.${versBase64Url(JSON.stringify(c))}`
+  return `s=${VERSION}.${versBase64Url(deflateSync(new TextEncoder().encode(JSON.stringify(c)), { level: 9 }))}`
 }
 
 /** Le contenu d'une adresse, ou `null` quand elle ne porte aucune saison. */
@@ -142,9 +150,11 @@ export const lireFragment = (fragment: string): Lecture | null => {
   if (brut.length > FRAGMENT_MAX) return { ok: false, raison: 'abime' }
   const m = brut.match(/^(\d{1,3})\.([A-Za-z0-9_-]+)$/)
   if (!m) return { ok: false, raison: 'abime' }
-  if (Number(m[1]) !== VERSION) return { ok: false, raison: 'version' }
+  const version = Number(m[1])
+  if (version !== 1 && version !== VERSION) return { ok: false, raison: 'version' }
   try {
-    const c = JSON.parse(depuisBase64Url(m[2])) as Partial<Compact> | null
+    const octets = depuisBase64Url(m[2])
+    const c = JSON.parse(enTexte(version === 1 ? octets : deplier(octets))) as Partial<Compact> | null
     if (!c || (c.g !== 'o' && c.g !== 'p') || !Array.isArray(c.d)) return { ok: false, raison: 'abime' }
     const dates = c.d.slice(0, DATES_MAX).map((l) => Array.isArray(l) ? propre({
       date: l[0], jours: l[1], circuit: l[2], organisateur: l[3], prixCentimes: l[4],
