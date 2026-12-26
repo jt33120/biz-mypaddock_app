@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, CalendarDays, ChartNoAxesCombined, Flag, Gauge, House, MoreHorizontal, ShieldCheck, UserRound, Wrench } from 'lucide-react'
-import { ENVIRONNEMENT, EST_PRODUCTION, MOT_ENVIRONNEMENT, PRODUCT_NAME } from './product'
+import { CalendarDays, ChartNoAxesCombined, House, UserRound, Wrench } from 'lucide-react'
+import { ENVIRONNEMENT, EST_PRODUCTION, MOT_ENVIRONNEMENT } from './product'
+import { suivreLaBande } from './theme'
 import { demanderPersistance, ouvrirBase } from './db/powersync'
-import { direLAbri, lireAbri, proposerInstallation, surAbri, type Abri } from './db/abri'
+import { lireAbri, surAbri, type Abri } from './db/abri'
 import {
   ajouterSession, anneeSaison, bilanRoulage, coutDuRoulage, creerRoulage, depenseSaison, formaterChrono,
-  classerRoulages, listerMachines, type Machine,
+  listerMachines, type Machine,
   enCentimes, formaterEcart, formaterEuros, listerRoulages, normaliserCircuits,
-  modifierRoulage, normaliserEtats, poserBudget, poserPieceDeTenue, supprimerRoulage,
-  type ContenuDuRoulage,
+  modifierRoulage, normaliserEtats, poserBudget, poserPieceDeTenue,
   type CoutRoulage,
 } from './db/depot'
 import {
@@ -17,7 +17,6 @@ import {
 import { Depense } from './ecrans/Depense'
 import { Credits } from './ecrans/Credits'
 import { jaugeBudget, repereMensuel } from './db/budget'
-import { NoterUneDepense } from './ecrans/Budget'
 import { surCompte, type Identite } from './db/compte'
 import { creerConnecteur, powersyncConfigure } from './db/connecteur'
 import { adopter, estAdopte, marquerPremiereSauvegardeDite, premiereSauvegardeDite } from './db/sauvegarde'
@@ -27,16 +26,16 @@ import { surRetourDeReseau, televerserEnAttente } from './db/photos'
 import { televerserVideosEnAttente } from './db/video'
 import { Photos } from './ecrans/Photos'
 import { TeteRepli } from './ecrans/Repli'
-import { Icone } from './ecrans/Icones'
-import { useGlissement } from './ecrans/glissement'
+import { Entete } from './ecrans/Entete'
+import { Accueil } from './ecrans/Accueil'
+import type { Liste } from './ecrans/LigneRoulage'
 import { Recap } from './ecrans/Recap'
 import { lireLocale, nomLocal, photosDuRoulage } from './db/photos'
 import { gestesDuRoulage, listerCaps } from './db/gestes'
 import type { Matiere } from './recap/composer'
-import { conseilDuJour, direAVenir, direPasse, sourceAccueil, type Source } from './db/accueil'
+import { conseilDuJour, direLeJour, sourceAccueil, type Source } from './db/accueil'
 import { anneeAffichee, demenager, suivreLaJournee } from './db/plan'
-import { montantDe, NOM_ETAT, prixAu } from './plan/calcul'
-import { anneeDe, jourComplet, jourDuMois, jourLisible, plageLisible } from './plan/ecrit'
+import { anneeDe } from './plan/ecrit'
 import { lireFragment, type Lecture } from './plan/lien'
 import { retenirProvenance } from './plan/provenance'
 import { Compte } from './ecrans/Compte'
@@ -47,18 +46,11 @@ import { Legal } from './ecrans/Legal'
 import { Courbe } from './ecrans/Courbe'
 import { Checklist } from './ecrans/Checklist'
 import { ChoixCircuit } from './ecrans/ChoixCircuit'
-import { Saison } from './ecrans/Saison'
 import { Cercle } from './ecrans/Cercle'
 import { chronoVisible, rendreVisible } from './db/cercle'
 import { courbeDuCircuit, type Courbe as DonneesCourbe } from './db/courbe'
-import { evenements, viserEvenement, type Evenement } from './db/atelier'
-import {
-  chiffresChoisis, ETIQUETTES as ETIQUETTES_CHIFFRES, MAX as MAX_CHIFFRES,
-  poserChiffres, valeurs as valeursChiffres, type Cle, type Valeur as ValeurChiffre,
-} from './db/chiffres'
 import { televerserDocuments } from './db/documents'
 import { Chutes } from './ecrans/Chute'
-import { Preparation } from './ecrans/Preparation'
 import { retirerLEcranDeChargement } from './chargement'
 import { surveillerMotoDeChargement } from './visuals/splash-personalization'
 import { Circuit } from './ecrans/Circuit'
@@ -89,9 +81,8 @@ export type Adoption =
   | { etat: 'faite' }
   | { etat: 'partielle'; refus: number; motif: string }
   | { etat: 'echec'; motif: string }
-type Ecran = 'accueil' | 'garage' | 'roulages' | 'plan' | 'reprise' | 'analyse' | 'nouveau' | 'modifier' | 'session' | 'bilan' | 'journee' | 'depense' | 'recap' | 'compte' | 'sonde' | 'legal' | 'circuit'
+type Ecran = 'accueil' | 'garage' | 'saison' | 'reprise' | 'analyse' | 'nouveau' | 'modifier' | 'session' | 'bilan' | 'journee' | 'depense' | 'recap' | 'compte' | 'sonde' | 'legal' | 'circuit'
 type Bilan = Awaited<ReturnType<typeof bilanRoulage>>
-type Liste = Awaited<ReturnType<typeof listerRoulages>>
 
 /** Le groupe se saisit sur l'échelle de SON organisateur. Pau-Arnos annonce
  *  2 à 4 groupes nommés Initiation/Intermédiaire/Confirmé/Expert, pas
@@ -205,6 +196,10 @@ export default function App() {
   }, [pretPremierEcran, panne])
   const [ecran, setEcran] = useState<Ecran>(LOCAL_NIGHT_PREVIEW ? 'garage' : 'accueil')
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [ecran])
+  // La barre du navigateur prolonge la bande du haut : rouge à l'accueil, noire ailleurs.
+  useEffect(() => suivreLaBande(ecran === 'accueil'), [ecran])
+  /** D'où la journée ouverte a été ouverte : c'est là que son retour ramène. */
+  const [origine, setOrigine] = useState<'accueil' | 'saison'>('accueil')
   /** UNE SAISON REÇUE PAR L'ADRESSE — `/#s=…` (FR-76). Elle se lit, puis l'adresse
    *  se nettoie : recharger la page ne doit pas rouvrir la reprise. Un second lien
    *  ouvert dans le même onglet n'émet que `hashchange`. */
@@ -403,7 +398,7 @@ export default function App() {
    * produit, une donnée périmée est un mensonge.
    */
   useEffect(() => {
-    if (db && ecran === 'roulages') void rafraichir(db)
+    if (db && ecran === 'saison') void rafraichir(db)
   }, [db, ecran, rafraichir])
 
   /**
@@ -512,8 +507,7 @@ export default function App() {
   // et le pilote conclut que l'application ne marche pas.
   if (panne) return (
     <div className="ecran">
-      <p className="libelle">l'application n'a pas pu s'ouvrir</p>
-      <h1 className="titre">Le stockage a refusé</h1>
+      <Entete titre="Le stockage a refusé" sous="L’application n’a pas pu s’ouvrir" />
       <p className="texte">
         Ce navigateur n'a pas accordé à MyPaddock l'espace dont il a besoin. C'est fréquent
         quand l'application s'ouvre à l'intérieur d'une autre — depuis Instagram ou Facebook,
@@ -651,27 +645,27 @@ export default function App() {
     : ecran === 'analyse' ? 'analyse'
     : ['compte', 'sonde', 'legal'].includes(ecran) ? 'compte'
     : ecran === 'accueil' || (ecran === 'depense' && depenseLibre) ? 'accueil'
-    : 'roulages'
+    : 'saison'
+  const actif = (vers: typeof ongletActif) => ({
+    'data-actif': ongletActif === vers ? '1' : '0',
+    'aria-current': ongletActif === vers ? 'page' as const : undefined,
+  })
+  /** ⚠ LA CONFIRMATION D'UNE DÉPENSE SE LIT SUR L'ACCUEIL, UNE FOIS : elle part dès qu'on
+   *  va ailleurs, sinon elle se redirait au retour comme une nouvelle. */
+  const aller = (vers: Ecran) => { setDepenseNote(null); setEcran(vers) }
+  const retour = origine === 'saison' ? 'Ma saison' : 'Accueil'
 
   return (
-    <div className="app-shell">
-      <div className="sol" aria-hidden />
+    <div className="app-shell" data-ecran={ecran}>
       {/* ⚠ LE BANDEAU N'EST PAS DÉCORATIF. Recette et production sont identiques
           au pixel près et parlent à la MÊME base : sans ces mots, on retire une
           vraie journée en croyant éprouver un bouton. Il est en haut, il ne se
           referme pas, et il dit la conséquence — pas seulement le nom. */}
       {!EST_PRODUCTION && (
         <p className="bandeau-environnement" role="status">
-          {LOCAL_NIGHT_PREVIEW ? 'APERÇU LOCAL · Copie de ton garage, sans synchronisation avec ton compte' : MOT_ENVIRONNEMENT[ENVIRONNEMENT as Exclude<typeof ENVIRONNEMENT, 'production'>]}
+          {LOCAL_NIGHT_PREVIEW ? 'Aperçu local. Copie de ton garage, sans synchronisation avec ton compte.' : MOT_ENVIRONNEMENT[ENVIRONNEMENT as Exclude<typeof ENVIRONNEMENT, 'production'>]}
         </p>
       )}
-      <header className="app-header">
-        <button className="app-brand" onClick={() => setEcran('accueil')} aria-label={`${PRODUCT_NAME} · Accueil`}>
-          <Flag aria-hidden="true" /><span className="app-wordmark">{PRODUCT_NAME}</span>
-          <span className="app-edition">Night Session</span>
-        </button>
-        <span className="app-season"><Gauge aria-hidden="true" /> Saison {annee}</span>
-      </header>
       <div className="ecran" data-ecran={ecran} data-environnement={ENVIRONNEMENT}
            data-abri={abri ? (abri.menace ? 'menace' : 'persistant') : 'inconnu'}>
         {/* ⚠ EN HAUT À GAUCHE, ET DANS LA COQUE — donc sur tous les écrans. Les
@@ -686,18 +680,17 @@ export default function App() {
             réclame rien, elle ne se referme par aucun tap obligatoire, et elle
             disparaît au changement d'écran comme un fait qu'on a lu. */}
         {premiereSauvegarde && (
-          <p className="note premiere-sauvegarde">
+          <p className="fait premiere-sauvegarde" role="status">
             C'est gardé. Ta saison est maintenant sur ton compte en plus de ce téléphone —
             elle redescendra sur tes autres appareils, et tu n'auras plus rien à faire pour ça.
           </p>
         )}
         {ecran === 'accueil' && (
           <Accueil db={db} src={src} conseil={conseil} abri={abri}
-                   onNouveau={() => { setDepenseNote(null); setEcran('nouveau') }}
-                   onOuvrir={(id) => { setDepenseNote(null); return ouvrirRoulage(id) }}
-                   onGarage={() => { setDepenseNote(null); setEcran('garage') }}
-                   onLegal={() => { setDepenseNote(null); setEcran('legal') }}
-                   annee={annee} onPlan={() => { setDepenseNote(null); setEcran('plan') }}
+                   onNouveau={() => { setOrigine('accueil'); aller('nouveau') }}
+                   onOuvrir={(id) => { setDepenseNote(null); setOrigine('accueil'); void ouvrirRoulage(id) }}
+                   onGarage={() => aller('garage')} onLegal={() => aller('legal')}
+                   annee={annee} onPlan={() => aller('saison')}
                    depenseNote={depenseNote}
                    onDepense={() => {
                      setDepenseNote(null); setDepenseLibre(true); setEcran('depense')
@@ -718,31 +711,27 @@ export default function App() {
                      else setEcran('garage')
                    }} />
         )}
-        {ecran === 'plan' && (
-          <Plan db={db} annee={annee} onJournee={(id) => void ouvrirRoulage(id)}
+        {ecran === 'saison' && (
+          <Plan db={db} annee={annee} liste={liste}
+                onJournee={(id) => { setOrigine('saison'); void ouvrirRoulage(id) }}
+                onModifier={(id) => { setAModifier(id); setEcran('modifier') }}
+                onNouveau={() => { setOrigine('saison'); setEcran('nouveau') }}
                 onReprendre={() => { setRecue(null); setEcran('reprise') }}
-                onEcrit={() => void rafraichir(db)} />
+                onEcrit={() => void rafraichir(db)}
+                /* Le bilan nomme SA saison : l'analyse s'ouvre sur l'argent de cette
+                   année-là, poste par poste. */
+                onArgentParPoste={porte.poste
+                  ? (periode) => {
+                    setDepartAnalyse({ domaine: 'finance', axe: 'poste', periode: [periode] })
+                    setEcran('analyse')
+                  }
+                  : null} />
         )}
         {ecran === 'reprise' && (
           <Reprise key={recuePassage} db={db} recue={recue}
-                   onFini={(a) => { setRecue(null); setAnnee(a); setEcran('plan'); void rafraichir(db) }}
-                   onAnnuler={() => { setRecue(null); setEcran('plan') }} />
+                   onFini={(a) => { setRecue(null); setAnnee(a); setEcran('saison'); void rafraichir(db) }}
+                   onAnnuler={() => { setRecue(null); setEcran('saison') }} />
         )}
-        {ecran === 'roulages' && <Roulages db={db} liste={liste} onOuvrir={ouvrirRoulage}
-                                            annee={annee} onPlan={() => setEcran('plan')}
-                                            onModifier={(id) => { setAModifier(id); setEcran('modifier') }}
-                                            onNouveau={() => setEcran('nouveau')}
-                                            onEcrit={() => void rafraichir(db)}
-                                            onArgentParPoste={porte.poste
-                                              ? (annee) => {
-                                                // La porte ouvre sur LA saison qu'on regardait, pas
-                                                // sur celle que l'analyse choisirait par défaut.
-                                                setDepartAnalyse({
-                                                  domaine: 'finance', axe: 'poste', periode: [annee],
-                                                })
-                                                setEcran('analyse')
-                                              }
-                                              : null} />}
         {/* ⚠ LA LIGNE VIENT DE `liste`, ET C'EST VOULU : elle porte déjà le
             circuit, la date, le groupe et la machine, lus dans la même requête
             que la liste. Une seconde lecture par identifiant ferait un second
@@ -751,8 +740,8 @@ export default function App() {
             depuis un autre onglet — l'écran ne se monte simplement pas. */}
         {ecran === 'modifier' && aModifier && liste.some((r) => r.id === aModifier) && (
           <Modifier db={db} r={liste.find((r) => r.id === aModifier)!}
-                    onFini={() => { setAModifier(null); setEcran('roulages'); void rafraichir(db) }}
-                    onAnnuler={() => { setAModifier(null); setEcran('roulages') }} />
+                    onFini={() => { setAModifier(null); setEcran('saison'); void rafraichir(db) }}
+                    onAnnuler={() => { setAModifier(null); setEcran('saison') }} />
         )}
         {ecran === 'nouveau' && (
           <Nouveau db={db} onValider={async (r) => {
@@ -766,7 +755,7 @@ export default function App() {
                du soir en rentrant du circuit, et il ne change pas. */
             if (estAVenir(r.date)) await ouvrirRoulage(id)
             else setEcran('session')
-          }} onAnnuler={() => setEcran('accueil')} />
+          }} retour={retour} onAnnuler={() => setEcran(origine)} />
         )}
         {ecran === 'session' && courant && (
           <Session onValider={async (ms) => {
@@ -785,7 +774,7 @@ export default function App() {
           <BilanEcran
             db={db} b={bilan} courbe={courbe} identite={identite}
             onSession={() => setEcran('session')}
-            onAccueil={() => setEcran('accueil')}
+            retour={retour} onRetour={() => setEcran(origine)}
             onRecap={gestesDeLaJournee.onRecap}
             photos={gestesDeLaJournee.photos}
             chutes={gestesDeLaJournee.chutes}
@@ -825,7 +814,7 @@ export default function App() {
             }}
             onSession={() => setEcran('session')}
             onCircuit={() => { setCircuitVu(bilan.circuit); setEcran('circuit') }}
-            onAccueil={() => setEcran('accueil')}
+            retour={retour} onRetour={() => setEcran(origine)}
           />
         )}
         {ecran === 'recap' && matiere && courant && (
@@ -895,7 +884,7 @@ export default function App() {
             un cul-de-sac déguisé. */}
         {ecran === 'circuit' && circuitVu && (
           <Circuit db={db} nom={circuitVu}
-                   onFermer={() => { if (courant) void ouvrirRoulage(courant); else setEcran('roulages') }} />
+                   onFermer={() => { if (courant) void ouvrirRoulage(courant); else setEcran('saison') }} />
         )}
       </div>
 
@@ -965,766 +954,43 @@ export default function App() {
       </p>
 
       <nav className="barre" aria-label="Navigation principale">
-        <button className="onglet" data-actif={ongletActif === 'accueil' ? '1' : '0'} onClick={() => setEcran('accueil')} aria-current={ongletActif === 'accueil' ? 'page' : undefined}><House aria-hidden="true" /><span>ACCUEIL</span></button>
-        <button className="onglet" data-actif={ongletActif === 'garage' ? '1' : '0'} onClick={() => { setDepenseNote(null); setEcran('garage') }} aria-current={ongletActif === 'garage' ? 'page' : undefined}><Wrench aria-hidden="true" /><span>GARAGE</span></button>
-        <button className="onglet" data-actif={ongletActif === 'roulages' ? '1' : '0'} onClick={() => { setDepenseNote(null); setEcran('roulages') }} aria-current={ongletActif === 'roulages' ? 'page' : undefined}><Flag aria-hidden="true" /><span>ROULAGES</span></button>
-        {analysable(porte) && <button className="onglet" data-actif={ongletActif === 'analyse' ? '1' : '0'}
-          onClick={() => { setDepenseNote(null); setDepartAnalyse(null); setEcran('analyse') }}
-          aria-current={ongletActif === 'analyse' ? 'page' : undefined}><ChartNoAxesCombined aria-hidden="true" /><span>ANALYSE</span></button>}
-        <button className="onglet" data-actif={ongletActif === 'compte' ? '1' : '0'} onClick={() => { setDepenseNote(null); setEcran('compte') }} aria-current={ongletActif === 'compte' ? 'page' : undefined}><UserRound aria-hidden="true" /><span>COMPTE</span></button>
+        <button className="onglet" {...actif('accueil')} onClick={() => setEcran('accueil')}><House aria-hidden="true" /><span>Accueil</span></button>
+        <button className="onglet" {...actif('saison')} onClick={() => aller('saison')}><CalendarDays aria-hidden="true" /><span>Saison</span></button>
+        <button className="onglet" {...actif('garage')} onClick={() => aller('garage')}><Wrench aria-hidden="true" /><span>Garage</span></button>
+        {analysable(porte) && (
+          <button className="onglet" {...actif('analyse')} onClick={() => { setDepartAnalyse(null); aller('analyse') }}><ChartNoAxesCombined aria-hidden="true" /><span>Analyse</span></button>
+        )}
+        <button className="onglet" {...actif('compte')} onClick={() => aller('compte')}><UserRound aria-hidden="true" /><span>Compte</span></button>
       </nav>
     </div>
   )
 }
 
-/* ─── ACCUEIL — ce qui est le plus proche dans le temps ────────────────────
-   UJ-2 : on n'ouvre jamais sur du vide, et jamais sur des cadres en attente.
-   Une seule action quand il n'y a rien. */
-/* ─── L'ACCUEIL TEMPOREL — récits 6.1 et 6.2 ───────────────────────────────
-   DEUX ZONES, et leur propriété n'est pas la même.
 
-   · La ZONE TEMPORELLE est en tête et APPARTIENT AU SYSTÈME (FR-15). Le pilote
-     n'y touche pas : c'est le produit qui décide de ce qui est le plus proche
-     dans le temps, et c'est ce qui lui permet de changer tout seul entre deux
-     roulages sans que rien n'ait tourné pendant la fermeture (AD-6).
-   · La ZONE DES CHIFFRES est en dessous et appartient au pilote.
+/* ─── CE QUI SITUE UNE JOURNÉE — sélecteurs plutôt que clavier partout où c'est possible.
+   Les mêmes champs à la saisie et à la correction : deux copies se contrediraient à la
+   première retouche. */
+type Reperes = { circuit: string; date: string; rang: number | null; machineId: string | null }
 
-   FR-13, testé ligne par ligne : chaque libellé ÉNONCE UN FAIT et jamais une
-   échéance ni une injonction. Pas d'impératif, pas d'exclamation, pas de mot de
-   rareté. Un libellé qui y échoue est un défaut au même titre qu'un calcul faux. */
-function Accueil({ db, src, conseil, abri, annee, depenseNote, onNouveau, onOuvrir, onPlan, onLegal, onGarage, onDepense, onAller }: {
-  db: Db; src: Source | null; conseil: string | null; abri: Abri | null
-  annee: number; onPlan: () => void
-  depenseNote: string | null
-  onNouveau: () => void; onOuvrir: (id: string) => void
-  onLegal: () => void
-  onGarage: () => void
-  onDepense: () => void
-  /** Chaque tâche de préparation MÈNE QUELQUE PART. Une liste de rappels dont
-   *  les lignes ne mènent nulle part se lit une fois et ne se relit jamais. */
-  onAller: (vers: 'atelier' | 'usure' | 'budget', roulageId: string) => void
+const enRoulage = ({ circuit, date, rang, machineId }: Reperes) => ({
+  circuit: circuit.trim(), date, groupeNom: rang ? GROUPES[rang - 1] : null,
+  rang, total: rang ? GROUPES.length : null, machineId,
+})
+
+function ChampsDeLaJournee({ db, v, sur, machines }: {
+  db: Db; v: Reperes; sur: (change: Partial<Reperes>) => void; machines: Machine[]
 }) {
-  // RIEN DE SAISI : la phrase qui dit ce que fait le produit prend la place du
-  // slogan, qui passe en second (FR-78). Un inconnu ne devine pas « Repeat ».
-  const inconnu = src?.genre === 'vide'
   return (
     <>
-      <header className="tete">
-        <div className="home-heading"><span className="libelle">Le plaisir, entre deux sessions</span><h1 className="titre">Ton paddock.</h1></div>
-        <nav className="reglages"><button className="lien" onClick={onLegal}>à propos</button></nav>
-      </header>
-      <section className="night-hero" aria-labelledby="night-title">
-        <img src="/images/night-session.webp" alt="" width="1536" height="1024" fetchPriority="high" />
-        <div className="night-hero-copy">
-          {inconnu ? (<>
-            <span className="night-hero-kicker"><Flag aria-hidden="true" /> Ride. Remember. Repeat.</span>
-            <h2 id="night-title" className="phrase">Pose ta saison, sache ce qu’elle coûte, garde ta moto prête.</h2>
-          </>) : (<>
-            <span className="night-hero-kicker"><Flag aria-hidden="true" /> La piste. Ta moto. Ton histoire.</span>
-            <h2 id="night-title">Ride.<br /><span>Remember.</span><br />Repeat.</h2>
-            <p>Les journées qui comptent.<br />La moto qui les accompagne.</p>
-          </>)}
-          <div className="night-hero-portes">
-            <button className="bouton" onClick={onPlan}>
-              {inconnu ? 'Poser ma saison' : `Ma saison ${annee}`} <CalendarDays aria-hidden="true" />
-            </button>
-            <button className="bouton secondaire" onClick={onGarage}>
-              Entrer au garage <ArrowUpRight aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </section>
-      <div className="home-dashboard">
-      <div className="home-primary">
-        <h2 className="home-section-title"><CalendarDays aria-hidden="true" /> Dans ton carnet</h2>
-      <ZoneTemporelle src={src} annee={annee} onNouveau={onNouveau} onOuvrir={onOuvrir} onPlan={onPlan} />
-      {/* ⚠ IL EST ICI, ET PAS DANS L'ÉCRAN DU COMPTE. Celui que ça menace est
-          justement celui qui n'a pas de compte : un inconnu venu d'une publicité
-          qui saisit sa première journée dans un onglet. Le mettre derrière le
-          compte, c'est le montrer à ceux qui sont déjà protégés. */}
-      <Abrite abri={abri} />
-      {/* ⚠ LA PRÉPARATION N'APPARAÎT QUE SUR UN ROULAGE À VENIR, et jamais sur
-          le dernier vécu. « Ce qui reste à faire » sur une journée déjà passée
-          serait un reproche, et le produit ne reproche rien.
-
-          Elle vit sous la zone temporelle et au-dessus des chiffres : c'est ce
-          qu'on vient chercher quand une date approche, et ce n'est rien du tout
-          le reste de l'année — où elle est simplement absente. */}
-      {src?.genre === 'a_venir' && (
-        <Preparation db={db} repliable
-                     roulage={{ id: src.roulage.id, machineId: src.roulage.machine_id,
-                                date: src.roulage.date_jour }}
-                     onAller={(vers) => onAller(vers, src.roulage.id)} />
-      )}
-      {/* La saisie vit avant l'analyse et sur tout accueil, même sans roulage :
-          un achat existe toute l'année. Le formulaire s'ouvre sur sa page. */}
-      </div>
-      <div className="home-secondary">
-        <h2 className="home-section-title"><ShieldCheck aria-hidden="true" /> Au fil de la saison</h2>
-      <NoterUneDepense onOuvrir={onDepense} />
-      {depenseNote && <p className="note" role="status">{depenseNote}</p>}
-      {src && src.genre !== 'vide' && <ZoneChiffres db={db} />}
-      {conseil && <Conseil texte={conseil} />}
-      </div>
-      </div>
-    </>
-  )
-}
-
-/** UN SEUL conseil, et il énonce une TECHNIQUE — jamais une performance à
- *  atteindre, jamais un chiffre à battre, et surtout aucun bandeau de
- *  prévention : l'attention à un avertissement chute dès la deuxième exposition,
- *  et une menace sans action facile associée produit de la défense, pas du
- *  changement (Witte & Allen, 93 études). */
-function Conseil({ texte }: { texte: string }) {
-  return (
-    <div className="conseil">
-      <p className="libelle">Une chose à la fois</p>
-      <p className="texte">{texte}</p>
-    </div>
-  )
-}
-
-/**
- * CE QUI MENACE LA SAISON, DIT UNE FOIS, SANS INSISTER.
- *
- * Trois règles tiennent ce bloc, et elles sont plus importantes que son contenu :
- *   ① Il DISPARAÎT dès que le stockage est persistant. Ce n'est pas une campagne
- *     d'installation, c'est l'énoncé d'un état.
- *   ② Il dit la CONSÉQUENCE avant le geste — « sept jours sans visite », pas
- *     « installez notre application ».
- *   ③ Il ne promet rien qu'il ne tienne : sur iOS il n'y a aucun bouton à
- *     offrir, parce que Safari n'a jamais implémenté l'invitation. Un bouton qui
- *     ouvrirait un menu système inexistant serait pire que la phrase.
- */
-function Abrite({ abri }: { abri: Abri | null }) {
-  const [issue, setIssue] = useState<string | null>(null)
-  const [ouvert, setOuvert] = useState(false)
-  if (!abri) return null
-  const mot = direLAbri(abri)
-  if (!mot) return null
-
-  return (
-    <div className="bloc pile abri">
-      {/* ⚠ REPLIÉ PAR DÉFAUT — lot 3, 2 septembre 2026. Mesuré à 216 px sur un
-          accueil qui en faisait 1562 : c'était le deuxième bloc le plus lourd de
-          l'écran le plus ouvert du produit, et il y était À CHAQUE OUVERTURE.
-
-          ⚠ ET CE N'EST PAS UN FAIT DE LA SAISON, C'EST UNE INVITATION. « Une
-          source de l'accueil est CE QU'ON A ENVIE DE VOIR, jamais ce qu'on a
-          oublié de faire » — la règle est écrite en tête de `db/accueil.ts`, et
-          une proposition d'installation est exactement l'autre moitié. Elle
-          n'est pas retirée pour autant : le risque qu'elle nomme est réel, un
-          navigateur PEUT libérer la place et la saison avec. Le titre le dit
-          replié — « ta saison vit dans un onglet » se lit sans ouvrir — et ce
-          qu'il faut faire est derrière un tap au lieu d'un cinquième d'écran. */}
-      <TeteRepli titre={mot.titre} ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
-      {ouvert && (<>
-      <p className="texte">{mot.texte}</p>
-      {abri.proposable ? (
-        <button className="bouton secondaire" onClick={() => void proposerInstallation().then((i) => {
-          // Un refus ne se commente pas : c'est un choix, pas une erreur.
-          if (i === 'impossible') setIssue("Ce navigateur n'a pas ouvert l'installation.")
-        })}>
-          Poser {PRODUCT_NAME} sur l'écran d'accueil
-        </button>
-      ) : mot.geste ? <p className="note">{mot.geste}</p> : null}
-      {issue && <p className="note">{issue}</p>}
-      </>)}
-    </div>
-  )
-}
-
-/* ─── LE PLAN SI-ALORS EST RETIRÉ DE L'ACCUEIL — retour de Julian ──────────
-   « Ça fait un peu gamin, personne va prendre le temps de le remplir. L'utilité
-   est pas clair : c'est un quizz qui rapporte des points ? un message de
-   prévention ? Là l'effet c'est : c'est quoi cette merde. »
-
-   C'était l'intervention comportementale la mieux établie du dossier — d ≈ 0,65
-   sur 94 essais — et je la retire quand même, sans la remplacer. Le motif n'est
-   pas que la littérature ait tort ; c'est que sa condition d'efficacité est que
-   la personne formule la phrase ELLE-MÊME. Une invite qui produit du rejet ne
-   produit pas une phrase, donc elle ne produit aucun effet — elle ne coûte que
-   la confiance dans l'écran où elle apparaît.
-
-   ⚠ CE QUI RESTE : la table `plan_si_alors` reste au schéma et dans l'ordre
-   d'envoi. Retirer une table d'une file de synchronisation déjà déployée est un
-   geste à part entière, et il n'a rien à voir avec ce retour-là. Elle ne porte
-   plus aucun écran ; elle ne coûte rien à personne.
-
-   ⚠ CE QUI N'EST PAS CONCERNÉ : le conseil du jour reste. Il n'a jamais rien
-   demandé au pilote — c'est une phrase à lire, pas un champ à remplir. */
-
-function ZoneTemporelle({ src, annee, onNouveau, onOuvrir, onPlan }: {
-  src: Source | null; annee: number
-  onNouveau: () => void; onOuvrir: (id: string) => void; onPlan: () => void
-}) {
-  // Il n'existe AUCUN écran vide (FR-14) : sans donnée, une seule action, et une
-  // phrase qui dit ce que l'application fait — pas ce qu'il faudrait faire.
-  if (!src || src.genre === 'vide') {
-    return (
-      <>
-        <div className="bloc pile">
-          <div className="libelle">Rien de saisi</div>
-          <div style={{ fontSize: 18 }}>
-            Un premier roulage ouvrira les analyses. Une dépense peut déjà être notée ci-dessous.
-          </div>
-        </div>
-        <button className="bouton" onClick={onNouveau}>Saisir mon premier roulage</button>
-      </>
-    )
-  }
-
-  /* ─── LES QUATRE SOURCES DE L'ATELIER — épique 9 ────────────────────────
-     Chacune énonce UN FAIT et ne demande rien (FR-13). Aucune ne porte de
-     compteur à rebours, aucune ne dit ce qui reste à faire, et aucune ne
-     désigne une saisie manquante — c'est la clause qui a fait réécrire la
-     deuxième ligne du tableau de FR-12. */
-
-  if (src.genre === 'anniversaire') {
-    return (
-      <div className="bloc pile">
-        <div className="libelle">Il y a {src.ans === 1 ? 'un an' : `${src.ans} ans`}, jour pour jour</div>
-        <div className="titre">{src.libelle}</div>
-        <div className="libelle faible">à {src.circuit}</div>
-      </div>
-    )
-  }
-
-  if (src.genre === 'evenement') {
-    return (
-      <div className="bloc pile">
-        <div className="rang">
-          <span className="libelle">Tu vises</span>
-          {/* Une date APPROXIMATIVE se dit approximative. Afficher « dans
-              97 jours » sur un « juin » inventerait une précision. */}
-          {src.jours != null && <span className="hud-16 miami">{direAVenir(src.jours)}</span>}
-        </div>
-        <div className="titre">{src.libelle}</div>
-        {src.centimes != null && (
-          <div className="libelle faible">environ {formaterEuros(src.centimes)} estimés</div>
-        )}
-      </div>
-    )
-  }
-
-  /* UNE DATE POSÉE, RIEN ENCORE DE RÉSERVÉ. Elle tient la place de la prochaine
-     journée tout l'hiver, avec son état : « retenue » n'est pas « réservée ». */
-  if (src.genre === 'plan') {
-    const { date: d } = src
-    const montant = montantDe(prixAu(d, aujourdhui()))
-    return (
-      <>
-        <button className="bloc pile time-card" onClick={onPlan}>
-          <div className="rang">
-            <span className="libelle">Prochaine date · {NOM_ETAT[d.etat]}</span>
-            <span className="hud-16 miami">{direAVenir(src.jours)}</span>
-          </div>
-          <div className="titre">{d.circuit}</div>
-          <div className="rang">
-            <span className="libelle">{plageLisible(d.date, d.jours, annee)}</span>
-            <span className="chiffre hud-16">{montant == null ? 'sans prix' : formaterEuros(montant)}</span>
-          </div>
-        </button>
-        <button className="bouton secondaire" onClick={onNouveau}>Saisir un roulage</button>
-      </>
-    )
-  }
-
-  if (src.genre === 'piece') {
-    return (
-      <div className="bloc pile">
-        <div className="libelle">Au garage</div>
-        <div className="titre">{src.libelle}</div>
-        <div className="libelle faible">
-          {src.n > 1 ? `et ${src.n - 1} autre${src.n > 2 ? 's' : ''} · ` : ''}
-          sur la {src.machine}
-        </div>
-      </div>
-    )
-  }
-
-  if (src.genre === 'reparations') {
-    return (
-      <div className="bloc pile">
-        <div className="libelle">Ça peut attendre</div>
-        <div className="titre">
-          {src.n} chose{src.n > 1 ? 's' : ''} à regarder
-        </div>
-        <div className="libelle faible">sur la {src.machine}</div>
-      </div>
-    )
-  }
-
-  const r = src.roulage
-  const aVenir = src.genre === 'a_venir'
-
-  return (
-    <>
-      <button className="bloc pile time-card" onClick={() => onOuvrir(r.id)}>
-        <div className="rang">
-          <span className="libelle">{aVenir ? 'Prochain roulage' : 'Dernier roulage'}</span>
-          {/* « dans 12 jours » et « il y a 3 jours » énoncent. Ni « plus que »,
-              ni « encore », ni « reste » — ces mots-là fabriquent une pression. */}
-          <span className="hud-16 miami">
-            {aVenir ? direAVenir(src.jours) : direPasse(src.jours)}
-          </span>
-        </div>
-
-        <div className="titre">{r.circuit_nom}</div>
-        {aVenir && <div className="libelle">{jourLisible(r.date_jour, annee)}</div>}
-
-        {aVenir ? (
-          // FR-12 : sur un roulage à venir, le seul chiffre qui a du sens est le
-          // meilleur tour DÉJÀ FAIT ICI. Pas un objectif, pas un écart à combler.
-          <div className="rang">
-            <span className="libelle">
-              {src.meilleurIci != null ? 'Ton meilleur tour ici' : 'Jamais roulé ici'}
-            </span>
-            {src.meilleurIci != null && (
-              <span className="chiffre hud-40 miami avec-trophee">
-                <Trophee taille={20} />{formaterChrono(src.meilleurIci)}
-              </span>
-            )}
-          </div>
-        ) : (
-          <>
-            {r.meilleur != null && (
-              <div className="rang">
-                <span className="libelle">Meilleur tour du jour</span>
-                {/* Le trophée marque un FAIT MESURÉ — le meilleur tour — et rien
-                    d'autre. Il n'est jamais posé sur un objectif ni sur un reste
-                    à faire : le produit constate, il ne décerne pas. */}
-                <span className="chiffre hud-40 miami avec-trophee">
-                  <Trophee taille={20} />{formaterChrono(r.meilleur)}
-                </span>
-              </div>
-            )}
-            <div className="rang">
-              <span className="libelle">
-                {r.sessions} session{r.sessions > 1 ? 's' : ''}
-              </span>
-              {/* Le coût s'affiche s'il existe, et RIEN ne le réclame s'il
-                  manque : une source de l'accueil est ce qu'on a envie de voir,
-                  jamais ce qu'on a oublié de faire. */}
-              {r.cout_centimes > 0 && (
-                <span className="chiffre hud-16">{formaterEuros(r.cout_centimes)}</span>
-              )}
-            </div>
-          </>
-        )}
-      </button>
-
-      <button className="bouton secondaire" onClick={onNouveau}>Saisir un roulage</button>
-
-    </>
-  )
-}
-
-/**
- * LES ÉVÉNEMENTS VISÉS — FR-54, « un objet léger ».
- *
- * Sa pauvreté est le sujet, pas un manque : une date APPROXIMATIVE et un coût
- * ESTIMÉ. Exiger un jour précis transformerait un désir en engagement, et le
- * pilote cesserait d'en poser. Rien ici ne relance, rien ne décompte.
- */
-function Evenements({ db, onEcrit }: { db: Db; onEcrit: () => void }) {
-  const [liste, setListe] = useState<Evenement[]>([])
-  const [saisie, setSaisie] = useState(false)
-  const [libelle, setLibelle] = useState('')
-  const [date, setDate] = useState('')
-  const [cout, setCout] = useState('')
-
-  const charger = useCallback(async () => setListe(await evenements(db)), [db])
-  useEffect(() => { void charger() }, [charger])
-
-  const poser = async () => {
-    await viserEvenement(db, {
-      libelle, date: date || null, centimes: cout.trim() ? enCentimes(cout) : null,
-    })
-    setLibelle(''); setDate(''); setCout(''); setSaisie(false)
-    await charger(); onEcrit()
-  }
-
-  return (
-    <>
-      {liste.length > 0 && <div className="libelle">Ce que tu vises</div>}
-      {liste.map((e) => (
-        <div key={e.id} className="bloc rang">
-          <span className="texte">{e.libelle}</span>
-          <span className="libelle faible">
-            {e.date_approx ? `vers le ${jourDuMois(e.date_approx, anneeDe(aujourdhui()))}` : 'sans date'}
-            {e.cout_estime_centimes != null ? ` · ~${formaterEuros(e.cout_estime_centimes)}` : ''}
-          </span>
-        </div>
-      ))}
-      {saisie ? (
-        <div className="bloc pile">
-          <div className="libelle">Ce que tu vises</div>
-          <input className="champ" value={libelle} onChange={(e) => setLibelle(e.target.value)}
-                 placeholder="Bol d'Or" autoComplete="off" />
-          <div className="libelle">Quand, à peu près</div>
-          <input className="champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <div className="libelle">Ce que ça coûterait, à vue de nez</div>
-          <input className="champ" value={cout} onChange={(e) => setCout(e.target.value)}
-                 placeholder="600" inputMode="decimal" />
-          <button className="bouton" disabled={!libelle.trim()} onClick={() => void poser()}>
-            Le viser
-          </button>
-          <button className="lien" onClick={() => setSaisie(false)}>Annuler</button>
-        </div>
-      ) : (
-        <button className="lien" onClick={() => setSaisie(true)}>Viser un événement</button>
-      )}
-    </>
-  )
-}
-
-/** La zone des chiffres — elle appartient au pilote. Elle porte sa saison, pas
- *  la journée : la zone du dessus s'en charge déjà. */
-/**
- * LA ZONE DES CHIFFRES — FR-15, la seule moitié de l'accueil qui appartient au
- * pilote. Deux clauses la tiennent, et elles se voient :
- *   · la disposition par défaut est complète et utilisable telle quelle ;
- *   · le réarrangement n'est JAMAIS une étape d'installation — pas d'assistant,
- *     pas d'invite, pas de pastille. Un lien discret, sous la zone, pour qui
- *     le cherche.
- */
-function ZoneChiffres({ db }: { db: Db }) {
-  const [choisis, setChoisis] = useState<Cle[]>(chiffresChoisis)
-  const [vals, setVals] = useState<Record<Cle, ValeurChiffre> | null>(null)
-  const [regler, setRegler] = useState(false)
-  useEffect(() => { void valeursChiffres(db).then(setVals) }, [db])
-  if (!vals) return null
-
-  const basculer = (c: Cle) => {
-    const l = choisis.includes(c)
-      // On ne descend jamais sous UN chiffre : une zone vide sous-délivre, et
-      // un écran qui sous-délivre signale l'abandon (FR-14).
-      ? (choisis.length > 1 ? choisis.filter((x) => x !== c) : choisis)
-      : (choisis.length < MAX_CHIFFRES ? [...choisis, c] : choisis)
-    setChoisis(l); poserChiffres(l)
-  }
-
-  return (
-    <>
-      {/* ⚠ LE MEILLEUR TOUR PORTE SON CIRCUIT ICI AUSSI. Julian l'a relevé sur le
-          garage — « ça n'a pas de sens sinon au global comme ça » — et le même
-          chiffre était faux sur l'accueil, à l'identique : 1'38 à Pau-Arnos et
-          1'38 à Nogaro ne se comparent pas. Le contexte descend donc dans la
-          valeur, pour les seuls chiffres qui en ont un. */}
-      <div className="chiffres-saison">
-        {choisis.map((c) => (
-          <div key={c}>
-            <p className="et">{ETIQUETTES_CHIFFRES[c]}</p>
-            <p className="va">{vals[c].valeur}</p>
-            {vals[c].ou && <p className="ou">{vals[c].ou}</p>}
-          </div>
-        ))}
-      </div>
-      {regler ? (
-        <div className="bloc pile">
-          <div className="libelle">ce que tu veux voir · {choisis.length} sur {MAX_CHIFFRES}</div>
-          <div className="puces">
-            {(Object.keys(ETIQUETTES_CHIFFRES) as Cle[]).map((c) => (
-              <button key={c} className="puce" data-actif={choisis.includes(c) ? '1' : '0'}
-                      onClick={() => basculer(c)}>
-                {ETIQUETTES_CHIFFRES[c].toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <button className="lien" onClick={() => setRegler(false)}>Terminé</button>
-        </div>
-      ) : (
-        <button className="lien discret" onClick={() => setRegler(true)}>changer ces chiffres</button>
-      )}
-    </>
-  )
-}
-
-function Roulages({ db, liste, annee, onPlan, onOuvrir, onModifier, onNouveau, onEcrit, onArgentParPoste }: {
-  db: Db; liste: Liste; annee: number; onPlan: () => void
-  onOuvrir: (id: string) => void; onModifier: (id: string) => void
-  onNouveau: () => void; onEcrit: () => void
-  /** La porte du bilan de saison vers l'analyse — FINANCE · POSTE. `null` quand
-   *  aucune dépense n'est saisie : le bilan ne montre alors rien à ouvrir. */
-  onArgentParPoste: ((annee: number) => void) | null
-}) {
-  const groupes = classerRoulages(liste)
-  return (
-    <>
-      <header className="rides-header"><div><span className="libelle">Le carnet de ta saison</span><h1 className="titre">Tes roulages.</h1><p className="texte faible">Les circuits changent. Les souvenirs restent.</p></div><Flag aria-hidden="true" /></header>
-      {/* Ce qui vient avant ce qui est passé : la saison qu'on prépare s'ouvre
-          d'ici, au-dessus du bilan de celle qu'on a vécue. */}
-      <button className="bouton secondaire" onClick={onPlan}>
-        <CalendarDays aria-hidden="true" /> Ma saison {annee}
-      </button>
-      {/* Le bilan de saison ouvre l'écran des roulages : c'est la vue d'ensemble
-          de ce que la liste détaille en dessous. Consultable à tout moment
-          (FR-55), jamais réservé à une fin de saison. */}
-      <Saison db={db} onArgentParPoste={onArgentParPoste} />
-
-      {/* UN ROULAGE EST UNE JOURNÉE, jamais une session — Julian a eu à le
-          rappeler, ce qui veut dire que l'écran ne le disait pas. Il le dit
-          maintenant, une fois, à l'endroit où l'on compte. */}
-      <div className="libelle rides-count">Roulages · {liste.length} journée{liste.length > 1 ? 's' : ''}</div>
-      {/* ⚠ `seul` : LES SECTIONS VIDES SE TAISENT, SAUF QUAND ELLES SONT SEULES —
-          lot 3, 2 septembre 2026. « Aujourd'hui · Aucun roulage aujourd'hui »
-          coûtait 65 px pour ne rien dire, et il les coûtait TOUS LES JOURS sauf
-          onze par an. C'est la règle que le budget applique déjà à ses postes :
-          « un poste vide ne s'affiche ni à zéro ni en tiret — il n'a rien à
-          dire ».
-
-          ⚠ MAIS UN ÉCRAN ENTIÈREMENT MUET N'EST PAS UN ÉCRAN VIDE, C'EST UN
-          ÉCRAN CASSÉ. Quand AUCUNE section n'a de journée, la phrase est la
-          seule chose que le pilote a à lire : `seul` la laisse alors passer, et
-          seulement là. Sans ce garde, un compte neuf ouvrait ROULAGES sur un
-          titre et un bouton, sans un mot expliquant ce qui manque. */}
-      <SectionRoulages id="aujourdhui" titre="Aujourd'hui" vide="Aucun roulage aujourd'hui."
-                       seul={!liste.length}
-                       db={db} liste={groupes.aujourdhui} onOuvrir={onOuvrir}
-                       onModifier={onModifier} onEcrit={onEcrit} />
-      <SectionRoulages id="a-venir" titre="À venir" vide="Aucun roulage à venir."
-                       seul={false}
-                       db={db} liste={groupes.aVenir} onOuvrir={onOuvrir}
-                       onModifier={onModifier} onEcrit={onEcrit} />
-      <SectionRoulages id="passes" titre="Passés" vide="Aucun roulage passé."
-                       seul={false}
-                       db={db} liste={groupes.passes} onOuvrir={onOuvrir}
-                       onModifier={onModifier} onEcrit={onEcrit} />
-      <button className="bouton" onClick={onNouveau}>Saisir un roulage</button>
-      {/* FR-54 — L'ÉVÉNEMENT VISÉ vit ici et non au garage : il ne touche pas la
-          machine, il vise une SORTIE. « Désiré avant d'être réservé » : c'est
-          exactement ce qui manquait à l'accueil temporel pour avoir quelque
-          chose à montrer quand rien n'est encore réservé. */}
-      <Evenements db={db} onEcrit={onEcrit} />
-    </>
-  )
-}
-
-/** Ce qu'une section montre avant de proposer le reste. Trois journées : c'est
- *  ce qui tient sous le pli avec le titre, et c'est aussi la profondeur à
- *  laquelle on se souvient encore de ce qu'on cherche. */
-const JOURNEES_MONTREES = 3
-
-function SectionRoulages({ id, titre, vide, seul, db, liste, onOuvrir, onModifier, onEcrit }: {
-  id: 'aujourdhui' | 'a-venir' | 'passes'; titre: string; vide: string
-  /** `true` seulement pour la section qui doit parler quand AUCUNE n'a de
-   *  journée — voir le commentaire de l'appelant. */
-  seul: boolean
-  db: Db; liste: Liste
-  onOuvrir: (id: string) => void; onModifier: (id: string) => void; onEcrit: () => void
-}) {
-  /* ⚠ LE RESTE SE DÉPLIE, IL NE DISPARAÎT PAS, ET LE LIEN LE COMPTE. Quatre
-     journées passées faisaient 536 px à elles seules. Montrer les trois
-     dernières et DIRE combien il y en a d'autres n'est pas cacher un fait :
-     c'est le nommer. Une liste tronquée en silence, elle, est un mensonge —
-     Julian s'est déjà retrouvé avec vingt-cinq roulages là où il en avait saisi
-     cinq, et c'est précisément une liste à laquelle on ne peut pas se fier qui
-     a coûté le plus cher à ce produit. */
-  const [tout, setTout] = useState(false)
-  if (!liste.length && !seul) return null
-  const montrees = tout ? liste : liste.slice(0, JOURNEES_MONTREES)
-  const cachees = liste.length - montrees.length
-  return (
-    <section className="pile groupe-roulages" aria-labelledby={`roulages-${id}`}>
-      <h2 id={`roulages-${id}`} className="titre-section">{titre}</h2>
-      {liste.length ? montrees.map((r) => (
-        <LigneRoulage key={r.id} db={db} r={r} onOuvrir={onOuvrir}
-                      onModifier={onModifier} onEcrit={onEcrit} />
-      )) : <p className="note">{vide}</p>}
-      {cachees > 0 && (
-        <button className="lien" onClick={() => setTout(true)}>
-          Voir les {cachees} autre{cachees > 1 ? 's' : ''}
-        </button>
-      )}
-    </section>
-  )
-}
-
-/**
- * UNE JOURNÉE, ET LE MOYEN DE LA RETIRER.
- *
- * Ce bouton manquait, et son absence a coûté cher : Julian s'est retrouvé avec
- * vingt-cinq roulages là où il en avait saisi cinq, sans aucun moyen d'en
- * effacer un. Une liste fausse qu'on ne peut pas corriger n'est pas une gêne
- * d'affichage — c'est la fin de la saisie.
- *
- * DEUX TAPS, et le second est explicite. Un roulage porte ses sessions, ses
- * tours, ses photos et ses gestes : il n'y a pas d'annulation après coup, donc
- * il y a une question avant. Le mot « définitivement » y est parce qu'il est
- * vrai.
- */
-function LigneRoulage({ db, r, onOuvrir, onModifier, onEcrit }: {
-  db: Db; r: Liste[number]; onOuvrir: (id: string) => void
-  onModifier: (id: string) => void; onEcrit: () => void
-}) {
-  const [confirme, setConfirme] = useState(false)
-  const glisse = useGlissement()
-  const [retirer, occupe] = useGeste(async () => {
-    await supprimerRoulage(db, r.id)
-    onEcrit()
-  })
-  const chronoAccessible = r.meilleur != null
-    ? `chrono ${formaterChrono(r.meilleur)}` : estAVenir(r.date_jour) ? 'à venir' : 'aucun chrono'
-  // Une journée à venir n'a pas de crash « à renseigner » (FR-80).
-  const crashAccessible = r.chutes > 0
-    ? r.chutes === 1 ? 'Crash documenté' : `${r.chutes} crashs documentés`
-    : estAVenir(r.date_jour) ? null
-    : r.crash_statut === 'aucun' ? 'Aucun crash déclaré' : 'Crash à renseigner'
-  const cetteAnnee = anneeDe(aujourdhui())
-  const quand = jourComplet(r.date_jour, cetteAnnee)
-
-  /* ⚠ LA PHRASE NOMME CE QUI EST LÀ. La suppression emporte aussi les gestes,
-     la checklist et LES DÉPENSES DE LA JOURNÉE : promettre moins que ce qu'on
-     détruit est le seul mensonge qu'un produit ne peut pas se permettre sur son
-     unique geste irréversible. Les comptes descendent avec la liste, donc la
-     phrase est là au tap — une confirmation qui attend une requête est une
-     confirmation qu'on tape deux fois. */
-  const enumere = (c: ContenuDuRoulage): string => {
-    const p: string[] = []
-    if (c.sessions) p.push(`${c.sessions} session${c.sessions > 1 ? 's' : ''} chronométrée${c.sessions > 1 ? 's' : ''}`)
-    if (c.photos) p.push(`${c.photos} photo${c.photos > 1 ? 's' : ''}`)
-    if (c.gestes) p.push(`${c.gestes} geste${c.gestes > 1 ? 's' : ''} déclaré${c.gestes > 1 ? 's' : ''}`)
-    if (c.chutes) p.push(`${c.chutes} crash${c.chutes > 1 ? 's' : ''} documenté${c.chutes > 1 ? 's' : ''}`)
-    if (c.depenses) p.push(`${c.depenses} dépense${c.depenses > 1 ? 's' : ''} — ${formaterEuros(c.depenses_centimes)}`)
-    if (c.checklist) p.push('sa checklist')
-    if (!p.length) return ''
-    return p.length === 1 ? p[0] : `${p.slice(0, -1).join(', ')} et ${p[p.length - 1]}`
-  }
-
-  return (
-    <div className="bloc pile ligne-glissante" data-ouvert={glisse.ouvert ? '1' : '0'}
-         data-roulage-id={r.id} data-jour={r.date_jour}>
-      {/* ⚠ `touch-action: pan-y` VIT DANS LA FEUILLE, SUR CETTE CLASSE. Sans lui
-          le navigateur ne sait pas qu'il garde le défilement vertical pour lui,
-          et une liste qu'on fait défiler s'entrouvre sous le pouce. */}
-      <div className="ride-card-meta">
-        <span className="libelle">{jourLisible(r.date_jour, cetteAnnee)}</span>
-        <button className="ride-options" aria-expanded={glisse.ouvert}
-                aria-label={`Options pour ${r.circuit_nom}, ${quand}`}
-                onClick={() => { if (glisse.ouvert) glisse.fermer(); else glisse.ouvrir() }}>
-          <MoreHorizontal aria-hidden="true" /> Options
-        </button>
-      </div>
-      <div className="pile glissable" {...glisse.liaisons}
-           role="button" tabIndex={0}
-           aria-label={['Ouvrir ' + r.circuit_nom, quand, chronoAccessible, crashAccessible]
-             .filter(Boolean).join(', ')}
-           onClick={() => { if (!glisse.ouvert) onOuvrir(r.id) }}
-           onKeyDown={(e) => {
-             if (!glisse.ouvert && (e.key === 'Enter' || e.key === ' ')) {
-               e.preventDefault(); onOuvrir(r.id)
-             }
-           }}>
-        <div className="rang">
-          <span className="titre" style={{ fontSize: 20 }}>{r.circuit_nom}</span>
-        </div>
-        <div className="rang">
-          <span className="hud-12 faible">
-            {r.groupe_nom ?? '—'}{r.groupe_rang ? ` · ${r.groupe_rang}/${r.groupe_total}` : ''}
-          </span>
-          <span className="rang ligne-roulage-resultats">
-            {r.chutes > 0 && (
-              <span className="marqueur-crash">
-                <Icone nom="impact" taille={14} />
-                {r.chutes === 1 ? 'Crash' : `${r.chutes} crashs`}
-              </span>
-            )}
-            <span className="chiffre hud-24 miami">
-              {r.meilleur != null ? formaterChrono(r.meilleur) : '—'}
-            </span>
-          </span>
-        </div>
-      </div>
-
-      {confirme ? (
-        <div className="pile">
-          <p className="note">
-            {enumere(r)
-              ? <>Cette journée part définitivement, avec {enumere(r)}.</>
-              : <>Cette journée ne contient rien d'autre : elle part seule.</>}
-          </p>
-          <div className="rang">
-            {/* ⚠ CE BOUTON ET « AJOUTER À ENTRETIEN » PORTAIENT LE MÊME DESSIN.
-                `.bouton.secondaire` servait indifféremment à ajouter et à
-                détruire : gants aux mains, on tape la forme reconnue avant
-                d'avoir fini de lire. Le destructif a maintenant sa forme à lui,
-                et elle ne se confond avec rien. */}
-            <button className="bouton destructif" disabled={occupe} onClick={() => void retirer()}>
-              {occupe ? 'suppression…' : 'Retirer définitivement'}
-            </button>
-            <button className="lien" onClick={() => setConfirme(false)}>Garder</button>
-          </div>
-        </div>
-      ) : (
-        /* ─── LES DEUX LANGUETTES — récit 22.2 ──────────────────────────────
-           ⚠ ELLES SONT DANS LE DOM EN PERMANENCE, et c'est délibéré. Rendues
-           seulement quand le glissement a eu lieu, elles seraient introuvables
-           au clavier et muettes pour un lecteur d'écran : EXPERIENCE.md:46
-           interdit tout geste caché comme SEUL chemin. Le glissement les rend
-           VISIBLES ; il ne les fait pas exister.
-
-           ⚠ ET RIEN N'EST DÉTRUIT PAR LE GESTE. « Supprimer » ouvre la même
-           confirmation qu'avant : le glissement remplace le premier tap, jamais
-           le second. La phrase qui nomme ce qui part reste le dernier mot. */
-        <div className="languettes">
-          {/* ⚠ ELLES PORTENT `lien` ET `lien destructif`, PAS UNE FORME À ELLES.
-              Le rouge du produit est compté — un essai unitaire recompte les
-              `.bouton.destructif` et les `.lien.destructif` contre le nombre
-              écrit dans systeme.css — et une troisième forme de bouton rouge
-              sortirait de ce compte sans que rien ne le dise. C'est le conteneur
-              `.languettes` qui leur donne leur taille de cible (NFR-8, 56 px) et
-              leur partage de largeur, pas leur classe. */}
-          <button className="lien" onClick={() => { glisse.fermer(); onModifier(r.id) }}>
-            <Icone nom="crayon" taille={14} /> Modifier cette journée
-          </button>
-          <button className="lien destructif"
-                  onClick={() => { glisse.fermer(); setConfirme(true) }}
-                  aria-label={`retirer la journée du ${quand} à ${r.circuit_nom}`}>
-            <Icone nom="poubelle" taille={14} /> Retirer cette journée
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/* ─── NOUVEAU ROULAGE — sélecteurs plutôt que clavier partout où c'est possible */
-function Nouveau({ db, onValider, onAnnuler }: {
-  db: Db
-  onValider: (r: { circuit: string; date: string; groupeNom: string | null; rang: number | null; total: number | null; machineId: string | null }) => Promise<void> | void
-  onAnnuler: () => void
-}) {
-  const [circuit, setCircuit] = useState('')
-  const [date, setDate] = useState(aujourdhui())
-  const [rang, setRang] = useState<number | null>(null)
-  // ⚠ `machineId` PARTAIT À NULL, EN DUR. Conséquence invisible à la saisie et
-  // définitive au garage : les trois chiffres de la machine — roulages,
-  // meilleur tour, ce qu'elle a coûté — restaient à zéro pour toujours, quel
-  // que soit le nombre de roulages saisis. L'axe machine d'AD-2 existait dans
-  // le schéma et nulle part dans les données.
-  const [machines, setMachines] = useState<Machine[]>([])
-  const [machineId, setMachineId] = useState<string | null>(null)
-  const [valider, occupe] = useGeste(onValider)
-  useEffect(() => {
-    void listerMachines(db).then((m) => {
-      setMachines(m)
-      // Une seule machine au garage : c'est forcément elle. Demander laquelle
-      // quand il n'y a pas de choix est une question sans réponse possible.
-      if (m.length === 1) setMachineId(m[0].id)
-    })
-  }, [db])
-
-  return (
-    <>
-      <div className="libelle">Nouveau roulage</div>
-
       <div className="pile">
         <div className="libelle">Circuit</div>
-        <ChoixCircuit db={db} valeur={circuit} sur={setCircuit} />
+        <ChoixCircuit db={db} valeur={v.circuit} sur={(circuit) => sur({ circuit })} />
       </div>
-
+      <div className="pile">
+        <label className="libelle" htmlFor="journee-date">Date</label>
+        <input id="journee-date" className="champ" type="date" value={v.date}
+               onChange={(e) => sur({ date: e.target.value })} />
+      </div>
       {/* Le choix ne s'affiche qu'à partir de DEUX machines. AD-2 : un roulage
           sans machine reste valide, donc la sélection se dé-sélectionne. */}
       {machines.length > 1 && (
@@ -1732,44 +998,61 @@ function Nouveau({ db, onValider, onAnnuler }: {
           <div className="libelle">Moto</div>
           <div className="puces">
             {machines.map((m) => (
-              <button key={m.id} className="puce" data-actif={machineId === m.id ? '1' : '0'}
-                      onClick={() => setMachineId(machineId === m.id ? null : m.id)}>
-                {m.modele.toUpperCase()}
+              <button key={m.id} className="puce" data-actif={v.machineId === m.id ? '1' : '0'}
+                      aria-pressed={v.machineId === m.id}
+                      onClick={() => sur({ machineId: v.machineId === m.id ? null : m.id })}>
+                {m.modele}
               </button>
             ))}
           </div>
         </div>
       )}
-
       <div className="pile">
-        <div className="libelle">Date</div>
-        <input className="champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </div>
-
-      <div className="pile">
-        <div className="libelle">Groupe · échelle de l'organisateur</div>
-        <div className="puces">
+        <div className="libelle">Groupe, à l'échelle de l'organisateur</div>
+        <div className="puces deux-colonnes">
           {GROUPES.map((g, i) => (
-            <button key={g} className="puce" data-actif={rang === i + 1 ? '1' : '0'}
-                    onClick={() => setRang(rang === i + 1 ? null : i + 1)}>
-              {g.toUpperCase()}
+            <button key={g} className="puce" data-actif={v.rang === i + 1 ? '1' : '0'}
+                    aria-pressed={v.rang === i + 1}
+                    onClick={() => sur({ rang: v.rang === i + 1 ? null : i + 1 })}>
+              {g}
             </button>
           ))}
         </div>
       </div>
+    </>
+  )
+}
 
-      {/* ⚠ CE BOUTON A ÉCRIT 25 ROULAGES POUR 5 SAISIES. Il restait vivant
-          pendant toute l'écriture — worker OPFS, marquage de saisie, puis quatre
-          requêtes de recalcul de l'accueil — et rien ne bougeait à l'écran. On
-          retape, et chaque tap est une journée de plus, indélébile jusqu'ici.
-          Le verrou est dans `useGeste` et il est mutable, pas d'état : deux taps
-          dans la même image de rendu voient tous les deux l'ancien état. */}
-      <button className="bouton" disabled={!circuit.trim() || occupe}
-              onClick={() => void valider({
-                circuit: circuit.trim(), date,
-                groupeNom: rang ? GROUPES[rang - 1] : null,
-                rang, total: rang ? GROUPES.length : null, machineId,
-              })}>
+function Nouveau({ db, retour, onValider, onAnnuler }: {
+  db: Db; retour: string
+  onValider: (r: ReturnType<typeof enRoulage>) => Promise<void> | void
+  onAnnuler: () => void
+}) {
+  // ⚠ `machineId` PARTAIT À NULL, EN DUR. Conséquence invisible à la saisie et
+  // définitive au garage : les trois chiffres de la machine — roulages,
+  // meilleur tour, ce qu'elle a coûté — restaient à zéro pour toujours, quel
+  // que soit le nombre de roulages saisis. L'axe machine d'AD-2 existait dans
+  // le schéma et nulle part dans les données.
+  const [v, setV] = useState<Reperes>({ circuit: '', date: aujourdhui(), rang: null, machineId: null })
+  const [machines, setMachines] = useState<Machine[]>([])
+  const [valider, occupe] = useGeste(onValider)
+  useEffect(() => {
+    void listerMachines(db).then((m) => {
+      setMachines(m)
+      // Une seule machine au garage : c'est forcément elle. Demander laquelle
+      // quand il n'y a pas de choix est une question sans réponse possible.
+      if (m.length === 1) setV((x) => ({ ...x, machineId: m[0].id }))
+    })
+  }, [db])
+
+  return (
+    <>
+      <Entete titre="Nouveau roulage" retour={retour} onRetour={onAnnuler} />
+      <ChampsDeLaJournee db={db} v={v} machines={machines} sur={(c) => setV((x) => ({ ...x, ...c }))} />
+      {/* ⚠ CE BOUTON A ÉCRIT 25 ROULAGES POUR 5 SAISIES. Il restait vivant pendant toute
+          l'écriture ; le verrou est dans `useGeste`, `occupe` ne fait que le montrer. */}
+      <button className="bouton" disabled={!v.circuit.trim() || occupe}
+              onClick={() => void valider(enRoulage(v))}>
         {occupe ? 'enregistrement…' : 'Continuer'}
       </button>
       <button className="bouton secondaire" onClick={onAnnuler}>Annuler</button>
@@ -1800,86 +1083,36 @@ function Nouveau({ db, onValider, onAnnuler }: {
 function Modifier({ db, r, onFini, onAnnuler }: {
   db: Db; r: Liste[number]; onFini: () => void; onAnnuler: () => void
 }) {
-  const [circuit, setCircuit] = useState(r.circuit_nom ?? '')
-  const [date, setDate] = useState(r.date_jour)
-  const [rang, setRang] = useState<number | null>(r.groupe_rang ?? null)
+  const [v, setV] = useState<Reperes>({
+    circuit: r.circuit_nom ?? '', date: r.date_jour, rang: r.groupe_rang ?? null, machineId: r.machine_id ?? null,
+  })
   const [machines, setMachines] = useState<Machine[]>([])
-  const [machineId, setMachineId] = useState<string | null>(r.machine_id ?? null)
   useEffect(() => { void listerMachines(db).then(setMachines) }, [db])
 
   /* ⚠ LE MÊME VERROU QUE PARTOUT. « Une seule écriture part » est une clause du
-     récit, et c'est exactement le défaut qui a produit 25 roulages pour 5
-     saisies : le bouton reste vivant pendant l'écriture — worker OPFS, marquage
-     de saisie, puis le recalcul de la liste — et rien ne bouge à l'écran.
-     Ici le second tap n'écrirait pas une journée de plus mais rejouerait le même
-     UPDATE ; il remettrait surtout `circuit_id` à nul une seconde fois, donc
-     relancerait la résolution serveur pour rien. */
+     récit, et c'est le défaut qui a produit vingt-cinq roulages pour cinq saisies. */
   const [enregistrer, occupe] = useGeste(async () => {
     await db.writeTransaction(async (tx) => {
-      await modifierRoulage(tx, r.id, {
-        circuit: circuit.trim(), date,
-        groupeNom: rang ? GROUPES[rang - 1] : null,
-        rang, total: rang ? GROUPES.length : null, machineId,
-      })
+      await modifierRoulage(tx, r.id, enRoulage(v))
       // Sa date au plan la suit, sinon la saison compterait la journée deux fois.
       await suivreLaJournee(tx, { date: r.date_jour, circuit: r.circuit_nom ?? '' },
-        { date, circuit: circuit.trim() })
+        { date: v.date, circuit: v.circuit.trim() })
     })
     onFini()
   })
 
   return (
     <>
-      <div className="libelle">Modifier ce roulage</div>
-
-      <div className="pile">
-        <div className="libelle">Circuit</div>
-        <ChoixCircuit db={db} valeur={circuit} sur={setCircuit} />
-      </div>
-
-      {machines.length > 1 && (
-        <div className="pile">
-          <div className="libelle">Moto</div>
-          <div className="puces">
-            {machines.map((m) => (
-              <button key={m.id} className="puce" data-actif={machineId === m.id ? '1' : '0'}
-                      onClick={() => setMachineId(machineId === m.id ? null : m.id)}>
-                {m.modele.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="pile">
-        <div className="libelle">Date</div>
-        <input className="champ" type="date" value={date}
-               onChange={(e) => setDate(e.target.value)} />
-      </div>
-
-      <div className="pile">
-        <div className="libelle">Groupe · échelle de l'organisateur</div>
-        <div className="puces">
-          {GROUPES.map((g, i) => (
-            <button key={g} className="puce" data-actif={rang === i + 1 ? '1' : '0'}
-                    onClick={() => setRang(rang === i + 1 ? null : i + 1)}>
-              {g.toUpperCase()}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ⚠ CE QUI NE BOUGE PAS SE DIT. Une journée porte ses sessions, ses
-          photos, ses gestes et ses dépenses : sans cette phrase, corriger une
-          date ressemble à une opération risquée, et on préfère supprimer et
-          ressaisir — c'est-à-dire exactement ce que cet écran existe pour
-          éviter. */}
+      <Entete titre="Modifier ce roulage" retour="Ma saison" onRetour={onAnnuler} />
+      <ChampsDeLaJournee db={db} v={v} machines={machines} sur={(c) => setV((x) => ({ ...x, ...c }))} />
+      {/* ⚠ CE QUI NE BOUGE PAS SE DIT. Une journée porte ses sessions, ses tours, ses
+          photos : sans cette phrase, on préfère la supprimer et tout ressaisir — c'est
+          exactement ce que cet écran existe pour éviter. */}
       <p className="note">
         Ce que cette journée porte ne bouge pas : ses sessions, ses tours, ses photos, ses
         gestes, ses dépenses et son chargement restent tels quels.
       </p>
-
-      <button className="bouton" disabled={!circuit.trim() || occupe}
+      <button className="bouton" disabled={!v.circuit.trim() || occupe}
               onClick={() => void enregistrer()}>
         {occupe ? 'enregistrement…' : 'Enregistrer'}
       </button>
@@ -1898,22 +1131,20 @@ function Session({ onValider, onAnnuler }: {
   const [valider, occupe] = useGeste(onValider)
   return (
     <>
-      <div className="libelle">Meilleur tour de la session</div>
-      <div className="plat"><Molettes sur={setMs} /></div>
-      <div style={{ textAlign: 'center' }}>
-        <span className="chiffre hud-64 miami">{formaterChrono(ms)}</span>
-      </div>
+      <Entete titre="Meilleur tour de la session" retour="La journée" onRetour={onAnnuler} />
+      <p className="chiffre hud-64 chrono-saisi">{formaterChrono(ms)}</p>
+      <Molettes sur={setMs} />
       <button className="bouton" disabled={occupe} onClick={() => void valider(ms)}>
         {occupe ? 'enregistrement…' : 'Enregistrer la session'}
       </button>
-      <button className="bouton secondaire" onClick={onAnnuler}>Retour</button>
+      <button className="bouton secondaire" onClick={onAnnuler}>Annuler</button>
     </>
   )
 }
 
 /* ─── LE RETOUR IMMÉDIAT — UJ-1 étape 3, sans réseau ───────────────────────
    Le produit ÉNONCE ce qui s'est passé. Il ne décerne jamais. */
-function BilanEcran({ db, b, cout, courbe, identite, photos, chutes, tenue, visibilite, onCircuit, onAnalyse, onSession, onAccueil, onRecap }: {
+function BilanEcran({ db, b, cout, courbe, identite, photos, chutes, tenue, visibilite, onCircuit, onAnalyse, onSession, retour, onRetour, onRecap }: {
   db: Db; b: NonNullable<Bilan>; courbe: DonneesCourbe | null
   identite: Identite | null
   /** ⚠ LE COÛT ET LA VISIBILITÉ ARRIVENT MONTÉS, ILS NE SE COMPOSENT PLUS ICI —
@@ -1944,14 +1175,20 @@ function BilanEcran({ db, b, cout, courbe, identite, photos, chutes, tenue, visi
    *  n'existe pas — voir sous la courbe pourquoi les DEUX gardes sont
    *  nécessaires. */
   onAnalyse: (() => void) | null
-  onSession: () => void; onAccueil: () => void; onRecap: () => void
+  onSession: () => void; onRecap: () => void
+  /** Là d'où l'on est venu, et comment y retourner. */
+  retour: string; onRetour: () => void
 }) {
   const record = b.ecart != null && b.ecart < 0
   return (
     <>
-      <h1 className={'titre ' + (record ? 'record lueur-record' : 'neon')}>
-        {b.circuit}
-      </h1>
+      <Entete titre={b.circuit} sous={direLeJour(b.date)} retour={retour} onRetour={onRetour}
+              droite={b.meilleur != null && (<>
+                <p className="chiffre">{formaterChrono(b.meilleur)}</p>
+                {/* Le trophée marque un FAIT MESURÉ — on n'a jamais tourné aussi vite ici.
+                    Le produit constate, il ne décerne pas. */}
+                <p className="avec-trophee">{record && <Trophee taille={16} />}Meilleur tour du jour</p>
+              </>)} />
       {/* La fiche du circuit s'ouvre d'ici, et de nulle part ailleurs : on
           pense à un circuit en regardant la journée qu'on y a passée. Un lien
           discret sous le titre plutôt qu'un titre cliquable — un titre qui
@@ -1959,31 +1196,17 @@ function BilanEcran({ db, b, cout, courbe, identite, photos, chutes, tenue, visi
           le montre cesse d'être un titre. */}
       <button className="lien" onClick={onCircuit}>Ce que tu sais de ce circuit</button>
 
-      <div className="bloc pile">
-        <div className="libelle">Meilleur tour du jour</div>
-        <div style={{ textAlign: 'center' }}>
-          <span className={'chiffre hud-64 ' + (record ? 'record' : 'miami')}>
-            {b.meilleur != null ? formaterChrono(b.meilleur) : '—'}
-          </span>
-        </div>
-
-        {/* L'écart porte TOUJOURS son signe, jamais seulement sa couleur. */}
-        {b.ecart != null && (
-          <div className="rang">
-            <span className="libelle">À circuit constant</span>
-            <span className={'chiffre hud-24 ' + (b.ecart < 0 ? 'mieux' : 'plus-lent')}>
-              {formaterEcart(b.ecart)}
-            </span>
+      <div className="chiffres-saison">
+        {b.meilleur != null && (
+          <div>
+            <p className="et">À circuit constant</p>
+            {/* L'écart porte TOUJOURS son signe, jamais seulement sa couleur. */}
+            {b.ecart != null
+              ? <p className={'va ' + (record ? 'mieux' : 'plus-lent')}>{formaterEcart(b.ecart)}</p>
+              : <p className="texte">Premier chrono sur ce circuit</p>}
           </div>
         )}
-        {b.ecart == null && b.meilleur != null && (
-          <div className="libelle">Premier chrono sur ce circuit</div>
-        )}
-
-        <div className="rang">
-          <span className="libelle">Sessions</span>
-          <span className="chiffre hud-24">{b.sessions}</span>
-        </div>
+        <div><p className="et">Sessions</p><p className="va">{b.sessions}</p></div>
       </div>
 
       {/* FR-20 — elle n'apparaît QUE quand elle a de quoi dire quelque chose.
@@ -2057,9 +1280,8 @@ function BilanEcran({ db, b, cout, courbe, identite, photos, chutes, tenue, visi
 
       {cout}
 
-      <button className="bouton secondaire" onClick={onRecap}>Voir le récapitulatif</button>
       <button className="bouton" onClick={onSession}>Saisir une session</button>
-      <button className="bouton secondaire" onClick={onAccueil}>Accueil</button>
+      <button className="bouton secondaire" onClick={onRecap}>Voir le récapitulatif</button>
     </>
   )
 }
@@ -2113,7 +1335,7 @@ function BlocCout({ c, annee, onDepense, onBudget }: {
         <>
           <div className="rang">
             <span className="libelle">Au tour · {c.tours} tour{c.tours > 1 ? 's' : ''}</span>
-            <span className="chiffre hud-24 miami">{formaterEuros(c.auTour.centimes)}</span>
+            <span className="chiffre hud-24">{formaterEuros(c.auTour.centimes)}</span>
           </div>
           {/* Jamais séparable du chiffre ci-dessus — et ce n'est plus ce rendu
               qui tient la clause, c'est le type : `auTour` porte son budget. */}
@@ -2131,9 +1353,9 @@ function BlocCout({ c, annee, onDepense, onBudget }: {
               pouvait donc pas plier : il passait PAR-DESSUS le libellé, sur un
               écran de 390 px. Le même défaut avait déjà été trouvé sur la ligne
               d'équipement, et il se répare pareil. */}
-          <div className="pile" style={{ gap: 2 }}>
+          <div className="depense-annee">
             <span className="libelle">Dépensé sur l'année {annee}</span>
-            <span className="rang" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <span className="rang">
               <span className="chiffre hud-24">{formaterEuros(c.auTour.consommeCentimes)}</span>
               <span className="libelle faible">
                 sur {formaterEuros(c.auTour.budgetCentimes)} posés pour l'année
@@ -2246,8 +1468,8 @@ function Visibilite({ db, roulageId }: { db: Db; roulageId: string }) {
     <button className="lien discret"
             onClick={() => void rendreVisible(db, roulageId, !visible).then(() => setVisible(!visible))}>
       {visible
-        ? 'ton chrono de ce jour est visible par ton cercle · le masquer'
-        : 'ton chrono de ce jour est masqué · le montrer à ton cercle'}
+        ? 'Ton chrono de ce jour est visible par ton cercle. Le masquer'
+        : 'Ton chrono de ce jour est masqué. Le montrer à ton cercle'}
     </button>
   )
 }
@@ -2352,7 +1574,7 @@ function ChoixDeTenue({ titre, genre, pieces, portee, occupe, sur }: {
           <button key={p.id} className="puce" disabled={occupe}
                   data-actif={portee?.id === p.id ? '1' : '0'}
                   onClick={() => sur(genre, portee?.id === p.id ? null : p.id)}>
-            {p.nom.toUpperCase()}
+            {p.nom}
           </button>
         ))}
       </div>

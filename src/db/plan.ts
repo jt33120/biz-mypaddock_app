@@ -127,6 +127,20 @@ export const anneeAffichee = async (db: PowerSyncDatabase, jour: string): Promis
   return suivantes[0] ? anneeDe(suivantes[0]) : anneeAPreparer(jour)
 }
 
+/** COMBIEN DE DATES À VENIR, ANNÉE PAR ANNÉE. L'écran n'en regarde qu'une ; en décembre,
+ *  la suivante tombe souvent dans l'autre, et une date qu'on ne voit plus se croit perdue.
+ *  Une date au plan et au carnet n'en fait qu'une : c'est `reunir` qui en juge. */
+export const anneesAVenir = async (
+  db: PowerSyncDatabase, jour: string,
+): Promise<{ annee: number; dates: number }[]> => {
+  const l = await db.getAll<{ annee: string }>(
+    `SELECT DISTINCT substr(date_jour, 1, 4) AS annee FROM roulage ${TOUTES_JOURNEES} WHERE date_jour >= ?
+     UNION
+     SELECT DISTINCT substr(date_jour, 1, 4) AS annee FROM ${TABLE} WHERE date_jour >= ? ORDER BY annee`, [jour, jour])
+  const saisons = await Promise.all(l.map((x) => lireSaison(db, Number(x.annee), jour)))
+  return saisons.map((s) => ({ annee: s.annee, dates: s.entrees.filter((e) => !e.passee).length }))
+}
+
 /** La prochaine date du plan. À égalité de jour, la plus engagée.
  *
  *  ⚠ UN JOUR DÉJÀ AU CARNET N'EST PLUS UN PROJET. Le matin du roulage, une fois la

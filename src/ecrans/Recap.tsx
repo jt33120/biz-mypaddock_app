@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import { composer, enFichier, type Gabarit, type Matiere } from '../recap/composer'
 import { recapGenere, recapPoste } from '../db/mesures'
+import { Entete } from './Entete'
 
 /**
  * LE RÉCAPITULATIF PARTAGEABLE — récits 4.1, 4.2 et 4.3.
@@ -17,9 +18,9 @@ import { recapGenere, recapPoste } from '../db/mesures'
  */
 
 const GABARITS: { cle: Gabarit; nom: string }[] = [
-  { cle: 'perf', nom: 'CHRONO' },
-  { cle: 'budget', nom: 'BUDGET' },
-  { cle: 'geste', nom: 'GESTE' },
+  { cle: 'perf', nom: 'Chrono' },
+  { cle: 'budget', nom: 'Budget' },
+  { cle: 'geste', nom: 'Geste' },
 ]
 
 export function Recap({ db, matiere, onFermer }: {
@@ -72,7 +73,7 @@ export function Recap({ db, matiere, onFermer }: {
 
   return (
     <section className="recap">
-      <p className="libelle">Ta journée</p>
+      <Entete titre="Ta journée" sous="Une image, prête à envoyer" retour="La journée" onRetour={onFermer} />
 
       {url && <img className="recap-image" src={url} alt={`Récapitulatif du roulage à ${matiere.circuit}`} />}
       {souci && <p className="mot-erreur">{souci}</p>}
@@ -81,7 +82,7 @@ export function Recap({ db, matiere, onFermer }: {
           réglage, pas une étape — trois puces et l'image change. */}
       <div className="puces">
         {GABARITS.map((g) => (
-          <button key={g.cle} className="puce" data-actif={gabarit === g.cle ? '1' : '0'}
+          <button key={g.cle} className="puce" data-actif={gabarit === g.cle ? '1' : '0'} aria-pressed={gabarit === g.cle}
                   onClick={() => setGabarit(g.cle)}>{g.nom}</button>
         ))}
       </div>

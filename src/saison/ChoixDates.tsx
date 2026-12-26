@@ -1,7 +1,7 @@
 import { direLePrix, montantDe, prixAu } from '../plan/calcul'
-import { formaterEuros, jourComplet, joursDe, plageLisible } from '../plan/ecrit'
+import { formaterEuros, jourComplet, joursDe } from '../plan/ecrit'
 import type { DateRecue } from '../plan/lien'
-import '../styles/choix-dates.css'
+import { LigneDate } from './LigneDate'
 
 export type DateACocher = DateRecue & {
   /** Déjà au plan ou au carnet : on la signale, et elle arrive décochée. */
@@ -46,21 +46,19 @@ export function ChoixDates({ dates, cochees, jour, annee, onBasculer, onOter }: 
         const oter = onOter?.(d)
         const passee = joursDe(d.date, d.jours).every((j) => j < jour)
         const suite = prix.genre === 'absent' || prix.genre === 'fixe' ? null : direLePrix(prix, annee)
-        const dit = [d.organisateur, suite, passee && 'passée', d.connue && 'déjà dans ta saison']
-          .filter(Boolean).join(' · ')
+        const dit = [d.organisateur, suite].filter(Boolean).join(' · ')
+        const etat = [passee && 'passée', d.connue && 'déjà dans ta saison'].filter(Boolean).join(', ')
         return (
           <li key={cle} data-jour={d.date}>
-            <button type="button" className="coche choix-date" role="checkbox" aria-checked={oui}
+            <button type="button" className="coche ligne-date choix-date" role="checkbox" aria-checked={oui}
                     data-actif={oui ? '1' : '0'} onClick={() => onBasculer(cle)}
                     aria-label={[joursDe(d.date, d.jours).map((j) => jourComplet(j, annee)).join(' et '),
                       d.circuit, d.organisateur, `inscription : ${direLePrix(prix, annee)}`,
                       d.connue && 'déjà dans ta saison'].filter(Boolean).join(', ')}>
-              <span className="choix-quoi">
-                <span className="choix-quand">{plageLisible(d.date, d.jours, annee)}</span>
-                <span className="choix-ou">{d.circuit}</span>
-                {dit && <span className="note">{dit}</span>}
-              </span>
-              <span className="chiffre">{montant == null ? 'sans prix' : formaterEuros(montant)}</span>
+              <LigneDate date={d.date} jours={d.jours} annee={annee} circuit={d.circuit} etat={etat} note={dit}
+                         droite={montant == null
+                           ? <span className="ligne-sans-prix">sans prix</span>
+                           : <span className="chiffre ligne-nombre">{formaterEuros(montant)}</span>} />
             </button>
             {d.lien && !passee && (
               <a className="lien" href={d.lien} target="_blank" rel="noopener noreferrer"

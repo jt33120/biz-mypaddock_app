@@ -52,49 +52,51 @@ const direDate = (iso: string) =>
   new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR',
     { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-const NUIT = design.tokens.nuit
-const ENCRE = design.tokens.encre
-const FAIBLE = design.tokens['encre-faible']
-const MIAMI = design.tokens.miami
-const MAGENTA = design.tokens.magenta
+/* ⚠ L'IMAGE N'A QU'UNE ALLURE, de jour comme de nuit : elle quitte le téléphone, et deux
+   pilotes qui la comparent doivent reconnaître la même. Ses couleurs viennent des
+   jetons ; les deux de l'écart sont celles de la nuit, parce qu'elles se lisent sur le
+   noir du bas. */
+const { marque: ROUGE, bande: NOIR, 'sur-bande': BLANC, 'sur-bande-2': GRIS, turquoise: TURQUOISE, 'surface-2': CLAIR } = design.themes.jour
+const { mieux: MIEUX, 'plus-lent': PLUS_LENT } = design.themes.nuit
+
+const M = 72
+const PENTE = 118
+const TITRE = '"Barlow Condensed", sans-serif'
 
 /** Les fontes DOIVENT être prêtes avant le premier `fillText`. Sinon le canevas
  *  dessine en repli système, silencieusement, et l'image partie est fausse. */
 const attendreLesFontes = async () => {
   try {
     await Promise.all([
-      document.fonts.load('700 96px "Barlow Condensed"'),
-      document.fonts.load('500 32px "Barlow"'),
+      document.fonts.load('italic 800 96px "Barlow Condensed"'),
+      document.fonts.load('600 32px "Barlow"'),
     ])
     await document.fonts.ready
   } catch { /* repli système : l'image sort quand même, moins belle */ }
 }
 
-const fond = (c: CanvasRenderingContext2D) => {
-  c.fillStyle = NUIT
-  c.fillRect(0, 0, LARGEUR, HAUTEUR)
-  const g = c.createLinearGradient(0, HAUTEUR, 0, 0)
-  g.addColorStop(0, design.tokens.horizon); g.addColorStop(0.45, design.tokens['nuit-2']); g.addColorStop(1, NUIT)
-  c.fillStyle = g
-  c.fillRect(0, 0, LARGEUR, HAUTEUR)
-  // La ligne d'horizon du produit — le seul décor, et il est structurel.
-  const h = c.createLinearGradient(0, 0, LARGEUR, 0)
-  h.addColorStop(0, 'transparent'); h.addColorStop(0.22, MIAMI)
-  h.addColorStop(0.5, ENCRE); h.addColorStop(0.78, MAGENTA); h.addColorStop(1, 'transparent')
-  c.fillStyle = h
-  c.fillRect(0, HAUTEUR * 0.62, LARGEUR, 2)
+/** Un aplat d'un bord à l'autre, coupé en biais comme la bande de l'application : plus
+ *  bas à gauche qu'à droite. `haut` et `bas` se mesurent au bord gauche. */
+const aplat = (c: CanvasRenderingContext2D, haut: number, bas: number, teinte: string) => {
+  c.fillStyle = teinte
+  c.beginPath()
+  c.moveTo(0, haut); c.lineTo(LARGEUR, haut - PENTE)
+  c.lineTo(LARGEUR, bas - PENTE); c.lineTo(0, bas)
+  c.fill()
 }
 
-const libelle = (c: CanvasRenderingContext2D, t: string, x: number, y: number) => {
-  c.font = '500 28px "Barlow", sans-serif'
-  c.fillStyle = FAIBLE
-  c.letterSpacing = '4px'
-  c.fillText(t.toUpperCase(), x, y)
-  c.letterSpacing = '0px'
+const libelle = (c: CanvasRenderingContext2D, t: string, x: number, y: number, teinte = GRIS) => {
+  c.font = '600 36px "Barlow", sans-serif'
+  c.fillStyle = teinte
+  c.fillText(t, x, y)
 }
 
-const chiffre = (c: CanvasRenderingContext2D, t: string, x: number, y: number, taille = 120, teinte = ENCRE) => {
-  c.font = `700 ${taille}px "Barlow Condensed", sans-serif`
+/** Un texte de la police des titres, aussi grand que la largeur le permet et jamais plus
+ *  que `max` : « Albi » et « Circuit de la Ferté-Gaucher » remplissent la même place. */
+const titre = (c: CanvasRenderingContext2D, t: string, x: number, y: number, max: number, teinte = BLANC) => {
+  c.font = `italic 800 100px ${TITRE}`
+  const taille = Math.min(max, 100 * (LARGEUR - M - x) / c.measureText(t).width)
+  c.font = `italic 800 ${taille}px ${TITRE}`
   c.fillStyle = teinte
   c.fillText(t, x, y)
 }
@@ -118,98 +120,86 @@ export const composer = async (m: Matiere, gabarit: Gabarit, masquerBudget: bool
   canevas.width = LARGEUR; canevas.height = HAUTEUR
   const c = canevas.getContext('2d')!
 
-  fond(c)
-
-  const M = 72
-  const HAUT = 200, BAS = HAUTEUR * 0.60      // la bande visuelle
-
   /* LA BANDE NE RESTE JAMAIS VIDE, et ce n'est pas une question de décor.
-     Une image partagée dont le milieu est noir se lit comme une image ratée, et
+     Une image partagée dont le milieu est vide se lit comme une image ratée, et
      la vitrine est l'un des deux moteurs d'acquisition du produit. Trois cas,
      par ordre de vérité : la photo du jour, puis le portrait de la machine —
-     déjà local, déjà payé — puis rien, et alors le contenu remonte. */
+     déjà local, déjà payé — puis rien, et alors le rouge descend et le nom du
+     circuit prend toute la place. */
+  const seul = !m.fond && !m.sprite
+  const ROUGE_BAS = seul ? 800 : 392, NOIR_HAUT = 880
+  c.fillStyle = CLAIR
+  c.fillRect(0, 0, LARGEUR, HAUTEUR)
+
   if (m.fond) {
     // Elle est déjà réduite sous le plafond de canevas au moment où elle a été
     // versée : on ne redécode jamais un fichier brut d'appareil photo ici.
     const bmp = await createImageBitmap(m.fond)
-    const ech = Math.max(LARGEUR / bmp.width, (BAS - HAUT) / bmp.height)
+    const haut = ROUGE_BAS - PENTE, place = NOIR_HAUT - haut
+    const ech = Math.max(LARGEUR / bmp.width, place / bmp.height)
     const w = bmp.width * ech, h = bmp.height * ech
     c.save()
-    c.beginPath(); c.rect(0, HAUT, LARGEUR, BAS - HAUT); c.clip()
-    c.drawImage(bmp, (LARGEUR - w) / 2, HAUT + (BAS - HAUT - h) / 2, w, h)
+    c.beginPath(); c.rect(0, haut, LARGEUR, place); c.clip()
+    c.drawImage(bmp, (LARGEUR - w) / 2, haut + (place - h) / 2, w, h)
     c.restore()
     bmp.close()
-    const voile = c.createLinearGradient(0, HAUT, 0, BAS)
-    voile.addColorStop(0, 'rgba(7,11,26,.20)'); voile.addColorStop(1, 'rgba(7,11,26,.95)')
-    c.fillStyle = voile
-    c.fillRect(0, HAUT, LARGEUR, BAS - HAUT)
   } else if (m.sprite) {
     // `enBlob` et non `fetch` : le sprite est une URI `data:`, et `connect-src`
     // ne l'autorise pas. Voir src/pixel/octets.ts — c'est ce qui cassait la
     // vitrine en ligne alors que tout passait en local.
     const bmp = await createImageBitmap(await enBlob(m.sprite))
-    // Illustrations are rendered smoothly at export resolution.
-    c.imageSmoothingEnabled = true
-    const ech = Math.min((LARGEUR - M * 2) / bmp.width, (BAS - HAUT - 60) / bmp.height)
+    const haut = ROUGE_BAS - PENTE / 2, place = NOIR_HAUT - PENTE / 2 - haut
+    const ech = Math.min((LARGEUR - M * 2) / bmp.width, (place - 24) / bmp.height)
     const w = bmp.width * ech, h = bmp.height * ech
-    c.drawImage(bmp, (LARGEUR - w) / 2, HAUT + (BAS - HAUT - h) / 2, w, h)
-    c.imageSmoothingEnabled = true
+    c.drawImage(bmp, (LARGEUR - w) / 2, haut + (place - h) / 2, w, h)
     bmp.close()
   }
 
-  // L'horizon passe SOUS la bande : il pose l'image au lieu de la couper.
-  const h = c.createLinearGradient(0, 0, LARGEUR, 0)
-  h.addColorStop(0, 'transparent'); h.addColorStop(0.22, MIAMI)
-  h.addColorStop(0.5, ENCRE); h.addColorStop(0.78, MAGENTA); h.addColorStop(1, 'transparent')
-  c.fillStyle = h
-  c.fillRect(0, BAS, LARGEUR, 2)
+  aplat(c, 0, ROUGE_BAS + 26, TURQUOISE)
+  aplat(c, 0, ROUGE_BAS, ROUGE)
+  c.fillStyle = NOIR
+  c.beginPath()
+  c.moveTo(0, NOIR_HAUT); c.lineTo(LARGEUR, NOIR_HAUT - PENTE)
+  c.lineTo(LARGEUR, HAUTEUR); c.lineTo(0, HAUTEUR)
+  c.fill()
 
-  libelle(c, direDate(m.date), M, 100)
-  c.font = 'italic 700 76px "Barlow Condensed", sans-serif'
-  c.fillStyle = ENCRE
-  c.fillText(m.circuit, M, 180)
+  libelle(c, direDate(m.date), M, 104, BLANC)
+  titre(c, m.circuit.toUpperCase(), M - 4, seul ? 560 : 258, seul ? 340 : 190)
 
-  let y = BAS + 110
+  let y = NOIR_HAUT + 92
 
   if (gabarit === 'perf') {
     libelle(c, 'Meilleur tour du jour', M, y)
-    chiffre(c, m.meilleurMs != null ? formaterChrono(m.meilleurMs) : '—', M, y + 140, 148, MIAMI)
-    y += 220
+    titre(c, m.meilleurMs != null ? formaterChrono(m.meilleurMs) : '—', M - 6, y + 196, 248)
+    y += 282
     // FR-34 : une première EST un événement. On l'énonce ; on ne la décerne pas.
     if (m.premiere) {
       libelle(c, `Premier roulage à ${m.circuit}`, M, y)
     } else if (m.ecartMs != null) {
       libelle(c, 'À circuit constant', M, y)
-      chiffre(c, formaterEcart(m.ecartMs), M + 430, y + 8, 48, m.ecartMs < 0 ? '#2BE88A' : '#FFD23F')
+      titre(c, formaterEcart(m.ecartMs), M + 330, y + 2, 64, m.ecartMs < 0 ? MIEUX : PLUS_LENT)
     }
-    y += 66
+    y += 62
     libelle(c, `${m.sessions} session${m.sessions > 1 ? 's' : ''}`, M, y)
   }
 
   if (gabarit === 'budget') {
     const co = coutAffichable(m.cout, masquerBudget)
     libelle(c, 'Ce que la journée a coûté', M, y)
-    chiffre(c, co ? formaterEuros(co.journeeCentimes) : '—', M, y + 140, 148, ENCRE)
-    y += 220
+    titre(c, co ? formaterEuros(co.journeeCentimes) : '—', M - 6, y + 196, 248)
+    y += 282
     // Le couple ENTIER, ou rien. Jamais le rapport seul.
     if (co?.auTour) {
-      libelle(c, `Au tour · ${co.tours} tour${co.tours > 1 ? 's' : ''}`, M, y)
-      chiffre(c, formaterEuros(co.auTour.centimes), M + 430, y + 8, 48, MIAMI)
-      y += 66
-      libelle(c, `Saison · ${formaterEuros(co.auTour.consommeCentimes)} sur ${formaterEuros(co.auTour.budgetCentimes)}`, M, y)
+      libelle(c, `${formaterEuros(co.auTour.centimes)} au tour, sur ${co.tours} tour${co.tours > 1 ? 's' : ''}`, M, y)
+      y += 62
+      libelle(c, `Saison : ${formaterEuros(co.auTour.consommeCentimes)} sur ${formaterEuros(co.auTour.budgetCentimes)}`, M, y)
     }
   }
 
   if (gabarit === 'geste') {
     libelle(c, 'Ce qui est arrivé', M, y)
-    y += 100
     const l = m.gestes.length ? m.gestes : ['Roulage saisi']
-    for (const g of l.slice(0, 3)) {
-      c.font = '600 62px "Barlow", sans-serif'
-      c.fillStyle = ENCRE
-      c.fillText(g, M, y)
-      y += 84
-    }
+    l.slice(0, 3).forEach((g, i) => titre(c, g, M - 3, y + 112 + i * 104, 100))
   }
 
   /* ⚠ AUCUNE SIGNATURE DE PRODUIT SUR L'IMAGE, et c'est une contrainte, pas un

@@ -57,13 +57,13 @@ export function Atelier({ db, machineId, onOuvrir }: {
   void machineId
   return (
     <>
-      <p className="libelle">atelier</p>
+      <h2 className="titre-section">Atelier</h2>
       <div className="atelier-raccourcis">
         {(Object.keys(NOM_CATEGORIE) as Categorie[]).map((c) => (
           <button key={c} type="button"
                   className={`bloc atelier atelier-raccourci ${c}`}
                   onClick={() => onOuvrir(c)}>
-            <Icone nom={TRACE[c]} taille={24} className="icone-atelier" />
+            <Icone nom={TRACE[c]} taille={26} className="icone-atelier" />
             <span className="libelle">{NOM_CATEGORIE[c]}</span>
           </button>
         ))}

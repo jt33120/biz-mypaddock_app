@@ -1,0 +1,23 @@
+/* DEUX FAMILLES, TROIS FICHIERS, SERVIS PAR NOUS.
+ *
+ * Barlow Condensed en italique gras dit ce qui se lit de loin : un circuit, un chrono,
+ * un prix. Barlow porte tout le reste. Il n'existe QUE ces trois graisses : demander
+ * autre chose ne charge rien, et `font-synthesis: none` empêche le navigateur d'en
+ * fabriquer une fausse.
+ *
+ * Rien ne vient d'un CDN : hors réseau, une police distante est une police absente.
+ * L'alphabet est le latin : pas de flèche gauche ni droite, pas de coche. Ces
+ * signes-là sont des icônes.
+ */
+@font-face {
+  font-family: 'Barlow Condensed'; font-style: italic; font-weight: 800; font-display: block;
+  src: url('/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/fonts/barlow-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2');
+}

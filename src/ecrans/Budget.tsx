@@ -21,6 +21,7 @@ import {
 } from '../db/depot'
 import { useGeste } from './geste'
 import { Refaire } from './Refaire'
+import { TeteRepli } from './Repli'
 import { aujourdhui } from '../db/vecu'
 
 /**
@@ -132,19 +133,13 @@ export function Budget({ db, annee, machineId, onEcrit }: {
 
           ⚠ ET LE MOT « ANNÉE » RESTE COLLÉ AU MONTANT — récit 19.1 ci-dessus, ce
           n'est pas ce paragraphe qui le lève. */}
-      <button className="rang atelier-tete" onClick={() => setOuvert(!ouvert)}>
-        <span className="pile" style={{ gap: 1 }}>
-          <span className="libelle">Budget · année {annee}</span>
-          {/* Le sous-titre NOMME LE NOMBRE qui est à côté de lui, et il ne nomme
-              que lui. Le repère mensuel se lit en clair une fois le module
-              ouvert : le faire voyager dans l'en-tête y mettrait un second
-              montant, et c'est précisément la confusion que 19.1 a fermée. */}
-          <span className="sous-titre">
-            les dépenses que tu as notées, poste par poste
-          </span>
-        </span>
-        <span className="chiffre hud-16">{total ? formaterEuros(total) : '—'}</span>
-      </button>
+      {/* Le sous-titre NOMME LE NOMBRE qui est à côté de lui, et il ne nomme que lui.
+          Le repère mensuel se lit en clair une fois le module ouvert : le faire voyager
+          dans l'en-tête y mettrait un second montant, et c'est précisément la confusion
+          que 19.1 a fermée. */}
+      <TeteRepli titre={`Budget · année ${annee}`} etat="Les dépenses que tu as notées, poste par poste"
+                 chiffre={total ? formaterEuros(total) : '—'}
+                 ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
 
       {ouvert && (
         <>
@@ -174,22 +169,22 @@ export function Budget({ db, annee, machineId, onEcrit }: {
           {POSTES.map((p) => {
             const l = trouve(p)
             return (
-              <div className="pile" key={p} style={{ gap: 6 }}>
+              <div className="pile budget-poste" key={p}>
                 {/* ⚠ TOUTE LA LIGNE EST LA CIBLE, pas le « + ». Un « + » de vingt
                     pixels est inatteignable avec des gants, et la cible minimale
                     du produit est de 52 px — c'est une contrainte de saisie au
                     paddock, pas une préférence. Trouvé sur la capture, pas à la
                     relecture : le code était juste, le doigt ne l'était pas. */}
-                <button className="rang ligne-atelier poste"
+                <button type="button" className="rang ligne-atelier poste"
                         aria-expanded={saisie === p}
                         onClick={() => setSaisie(saisie === p ? null : p)}>
-                  <span className="pile" style={{ gap: 0 }}>
+                  <span className="pile">
                     <span className="texte">{NOM_POSTE[p]}</span>
                     <span className="sous-titre">
                       {l ? `${l.n} dépense${l.n > 1 ? 's' : ''}` : EXEMPLE_POSTE[p]}
                     </span>
                   </span>
-                  <span className="rang" style={{ gap: 10, flex: '0 0 auto' }}>
+                  <span className="ligne-montant">
                     {/* Le montant ne s'affiche QUE s'il existe. Ni zéro, ni tiret
                         par défaut : un poste jamais utilisé n'est pas un poste à
                         zéro, c'est un poste dont on n'a rien à dire. */}
@@ -211,7 +206,7 @@ export function Budget({ db, annee, machineId, onEcrit }: {
               été fait. Elles sont dites pour ce qu'elles sont. */}
           {sansPoste && (
             <div className="rang ligne-atelier">
-              <span className="pile" style={{ gap: 0 }}>
+              <span className="pile">
                 <span className="texte faible">Sans poste</span>
                 <span className="sous-titre">
                   saisies avant que les postes existent
@@ -322,18 +317,18 @@ function Ajouter({ db, poste, machineId, annee, onFini, onAnnuler }: {
   })
 
   return (
-    <div className="pile" style={{ paddingLeft: 10 }}>
+    <div className="pile">
       <input className="champ" value={montant} onChange={(e) => setMontant(e.target.value)}
-             placeholder="montant en €" inputMode="decimal" autoComplete="off" />
+             placeholder="Montant en €" inputMode="decimal" autoComplete="off" />
       <input className="champ" value={libelle} onChange={(e) => setLibelle(e.target.value)}
-             placeholder="ce que c'était, si tu veux" autoComplete="off" />
-      <div className="rang" style={{ gap: 8 }}>
+             placeholder="Ce que c'était, si tu veux" autoComplete="off" />
+      <div className="ligne-montant">
         <input className="champ" type="date" value={jour}
                min={`${annee}-01-01`} max={`${annee}-12-31`}
-               onChange={(e) => setJour(e.target.value)} style={{ flex: 1 }} />
+               onChange={(e) => setJour(e.target.value)} />
         {/* AD-18 : c'est l'année du jour qui fixe la saison, à la saisie et pour
             toujours. Elle est donc écrite à côté du champ — on ne la devine pas. */}
-        <span className="sous-titre">saison {anneeSaison(leJour)}</span>
+        <span className="sous-titre">Saison {anneeSaison(leJour)}</span>
       </div>
       {/* ⚠ CE QUI EST REFUSÉ SE DIT, ET NE SE CORRIGE PAS EN DOUCE. Remplacer
           silencieusement un jour hors bornes par aujourd'hui écrirait une date
@@ -349,14 +344,14 @@ function Ajouter({ db, poste, machineId, annee, onFini, onAnnuler }: {
       {machineId && (
         <div className="puces">
           <button className="puce" data-actif={cible === 'machine' ? '1' : '0'}
-                  onClick={() => setCible('machine')}>SUR LA MOTO</button>
+                  onClick={() => setCible('machine')}>Sur la moto</button>
           <button className="puce" data-actif={cible === 'saison' ? '1' : '0'}
-                  onClick={() => setCible('saison')}>SUR LA SAISON</button>
+                  onClick={() => setCible('saison')}>Sur la saison</button>
         </div>
       )}
       <button className="bouton secondaire" disabled={centimes == null || occupe || !dansLAnnee}
               onClick={() => void poser()}>
-        {occupe ? 'enregistrement…' : `Ajouter à ${NOM_POSTE[poste].toLowerCase()}`}
+        {occupe ? 'Enregistrement…' : `Ajouter à ${NOM_POSTE[poste].toLowerCase()}`}
       </button>
       <button className="lien" onClick={onAnnuler}>Annuler</button>
     </div>
@@ -480,18 +475,10 @@ export function Equipement({ db, onEcrit, appele }: {
 
   return (
     <div className="bloc pile atelier equipement" ref={bloc}>
-      <button className="rang atelier-tete" onClick={() => setOuvert(!ouvert)}>
-        <span className="pile" style={{ gap: 1 }}>
-          <span className="libelle">Équipement</span>
-          <span className="sous-titre">
-            ce qui sert une journée circuit sans appartenir à une moto
-          </span>
-        </span>
-        <span className="libelle faible">
-          {liste.length ? `${liste.length} pièce${liste.length > 1 ? 's' : ''}` : '—'}
-          {cout ? ` · ${formaterEuros(cout)}` : ''}
-        </span>
-      </button>
+      <TeteRepli titre="Équipement" chiffre={cout ? formaterEuros(cout) : undefined}
+                 etat={liste.length ? `${liste.length} pièce${liste.length > 1 ? 's' : ''}`
+                   : 'Ce qui sert une journée circuit sans appartenir à une moto'}
+                 ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
 
       {ouvert && (
         <>
@@ -506,8 +493,8 @@ export function Equipement({ db, onEcrit, appele }: {
             const dedans = liste.filter((e) => e.categorie === c)
             if (!dedans.length) return null
             return (
-              <div className="pile" key={c} style={{ gap: 6 }}>
-                <span className="sous-titre">{NOM_EQUIPEMENT[c]}</span>
+              <div className="pile" key={c}>
+                <h3 className="libelle">{NOM_EQUIPEMENT[c]}</h3>
                 {/* Dite UNE FOIS pour le groupe, jamais sous chaque pièce : c'est
                     une règle du groupe, pas un fait de la pièce. Répétée, elle
                     faisait défiler trois fois la même chose — et une phrase qu'on
@@ -519,10 +506,12 @@ export function Equipement({ db, onEcrit, appele }: {
                     Facultatif : la plupart des pièces n'ont pas à l'être.
                   </p>
                 )}
-                {dedans.map((e) => (
-                  <LigneMateriel key={e.id} db={db} e={e} genre={genres.get(e.id) ?? null}
-                                 onEcrit={() => void charger().then(onEcrit)} />
-                ))}
+                <div className="pile pieces-equipement">
+                  {dedans.map((e) => (
+                    <LigneMateriel key={e.id} db={db} e={e} genre={genres.get(e.id) ?? null}
+                                   onEcrit={() => void charger().then(onEcrit)} />
+                  ))}
+                </div>
               </div>
             )
           })}
@@ -702,14 +691,12 @@ function LigneMateriel({ db, e, genre, onEcrit }: {
           — vu sur la capture, invisible à la relecture. Une ligne vide se lit
           comme un défaut d'affichage, et elle en est un. */}
       {(e.achete_le || e.cout_centimes || e.note) && (
-        <span className="libelle faible">
+        <span className="note">
           {/* La date d'achat s'énonce, elle ne se convertit pas en âge. « acheté
               en mars 2024 » est un fait ; « 2 ans » est un jugement en attente,
               et sur un casque ce jugement est précisément ce qu'on s'interdit. */}
-          {e.achete_le ? `acheté ${moisDit(e.achete_le)}` : ''}
-          {e.achete_le && e.cout_centimes ? ' · ' : ''}
-          {e.cout_centimes ? formaterEuros(e.cout_centimes) : ''}
-          {e.note ? ` · ${e.note}` : ''}
+          {[e.achete_le && `Acheté ${moisDit(e.achete_le)}`, e.cout_centimes && formaterEuros(e.cout_centimes), e.note]
+            .filter(Boolean).join(', ')}
         </span>
       )}
 
@@ -772,7 +759,7 @@ function LigneMateriel({ db, e, genre, onEcrit }: {
             <img className="sprite" src={candidat.dataUri} alt={`${e.nom} en pixel`} />
           </div>
           <p className="note">
-            {candidat.largeur} × {candidat.hauteur} cellules · {candidat.couleurs} couleurs.
+            {candidat.largeur} × {candidat.hauteur} cellules, {candidat.couleurs} couleurs.
             Tant qu'il n'est pas gardé, rien n'a changé.
           </p>
           <button className="bouton secondaire"
@@ -805,7 +792,7 @@ function LigneMateriel({ db, e, genre, onEcrit }: {
            The equal-column action group keeps the local illustration import
            alongside the photo and preserves the existing equipment actions. */
         <div className="actions-materiel">
-          <button className="bouton secondaire petit" disabled={importe || enCours || occupe}
+          <button className="bouton secondaire" disabled={importe || enCours || occupe}
                   onClick={() => fichierIllustration.current?.click()}>
             {importe ? 'Préparation…' : 'Importer une illustration'}
           </button>
@@ -854,13 +841,13 @@ function DeclarerMateriel({ db, onFini }: { db: PowerSyncDatabase; onFini: () =>
   })
 
   return (
-    <div className="pile">
+    <div className="pile formulaire">
       <input className="champ" value={nom} onChange={(e) => setNom(e.target.value)}
              placeholder="Combinaison cuir" autoComplete="off" />
       <div className="puces">
         {CATEGORIES_EQUIPEMENT.map((c) => (
           <button key={c} className="puce" data-actif={categorie === c ? '1' : '0'}
-                  onClick={() => setCategorie(c)}>{NOM_EQUIPEMENT[c].toUpperCase()}</button>
+                  onClick={() => setCategorie(c)}>{NOM_EQUIPEMENT[c]}</button>
         ))}
       </div>
       <p className="note">{EXEMPLE_EQUIPEMENT[categorie]}</p>
@@ -878,7 +865,7 @@ function DeclarerMateriel({ db, onFini }: { db: PowerSyncDatabase; onFini: () =>
           comme sous la pièce — un seul geste à connaître, aux deux endroits. */}
       {categorie === 'protection' && (
         <>
-          <div className="libelle">Ce que c'est · facultatif</div>
+          <div className="libelle">Ce que c'est, facultatif</div>
           <div className="puces" role="group" aria-label="Ce que c'est">
             {GENRES_DE_TENUE.map(([g, mot]) => (
               <button key={g} type="button" className="puce"
@@ -893,11 +880,11 @@ function DeclarerMateriel({ db, onFini }: { db: PowerSyncDatabase; onFini: () =>
       {/* UN MOIS, pas un jour. Personne ne se souvient de la date exacte où il a
           acheté ses gants — et exiger le jour transforme dix secondes de saisie
           en recherche de facture, donc en saisie qu'on ne fait pas. */}
-      <div className="libelle">Acheté · le mois suffit</div>
+      <div className="libelle">Acheté en, le mois suffit</div>
       <input className="champ" type="month" value={achat} max={ceMois()}
              onChange={(e) => setAchat(e.target.value)} />
       <input className="champ" value={montant} onChange={(e) => setMontant(e.target.value)}
-             placeholder="ce que ça a coûté, si tu l'as" inputMode="decimal" />
+             placeholder="Ce que ça a coûté, si tu l'as" inputMode="decimal" />
       <button className="bouton secondaire" disabled={!nom.trim() || occupe}
               onClick={() => void poser()}>
         {occupe ? 'enregistrement…' : 'Déclarer'}

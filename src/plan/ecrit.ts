@@ -119,6 +119,23 @@ export const plageLisible = (date: string, jours: number, annee?: number): strin
     ? `${debut} et ${jourLisible(fin, annee)}` : `du ${debut} au ${jourLisible(fin, annee)}`
 }
 
+const MOIS_COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+
+/** Le jour et le mois séparés, pour les écrire en gros dans une case : « 10 » et
+ *  « avr. », « 5-6 » et « juin ». Le mois est celui du premier jour. */
+export const caseDuJour = (date: string, jours = 1): { jour: string; mois: string } => ({
+  jour: String(midi(date).getUTCDate())
+    + (jours > 1 ? `-${midi(ajouterJours(date, jours - 1)).getUTCDate()}` : ''),
+  mois: MOIS_COURT[midi(date).getUTCMonth()],
+})
+
+/** « sam. », « sam. et dim. », « ven. à dim. » : ce que la case ne dit pas. */
+export const joursDeLaSemaine = (date: string, jours = 1): string => {
+  const debut = SEMAINE_COURTE[midi(date).getUTCDay()]
+  if (jours <= 1) return debut
+  return `${debut} ${jours === 2 ? 'et' : 'à'} ${SEMAINE_COURTE[midi(ajouterJours(date, jours - 1)).getUTCDay()]}`
+}
+
 /** « 1 journée », « 6 journées ». Le pluriel est écrit, jamais fabriqué. */
 export const compter = (n: number, un: string, plusieurs: string): string =>
   `${n} ${n > 1 ? plusieurs : un}`

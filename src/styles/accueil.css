@@ -1,0 +1,76 @@
+/* L'ACCUEIL — la bande est rouge, et elle est deux fois plus haute que les autres.
+
+   Tout s'y lit à bout de bras : le circuit, le nombre de jours, la moto. En dessous,
+   l'argent, les chiffres, et un seul bouton rouge. Le liseré turquoise n'existe qu'ici :
+   c'est la troisième couleur de la moto, pas un décor à semer. */
+.entete-accueil { --pente: var(--pente-accueil); padding-bottom: 0; color: var(--sur-marque); }
+.entete-accueil::before { background: var(--marque); }
+.entete-accueil::after {
+  content: ''; position: absolute; inset: 0 0 -14px; z-index: -2; background: var(--turquoise);
+  clip-path: polygon(0 calc(100% - 11px), 100% calc(100% - 11px - var(--pente)), 100% calc(100% - var(--pente)), 0 100%);
+}
+.accueil-rang { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); font-size: .9375rem; font-weight: 600; }
+.accueil-marque { font: italic 800 1.625rem/1 var(--font-display); }
+
+.accueil-quand { display: flex; align-items: center; gap: 2px; margin-top: 26px; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.accueil-quand svg { flex: none; width: 20px; height: 20px; }
+/* La taille suit le nom : `--lettres` compte celles de sa plus longue ligne, et une
+   lettre de cette police fait au plus la moitié de sa hauteur. */
+.entete .accueil-nom {
+  margin-top: 2px; text-transform: uppercase; letter-spacing: -.01em; line-height: .86; text-wrap: balance;
+  font-size: clamp(2.25rem, calc((100vw - 2 * var(--bord)) / (var(--lettres) * .5)), var(--text-geant));
+}
+.accueil-detail { margin-top: 8px; font-size: .9375rem; font-weight: 600; line-height: 1.3; }
+.entete .accueil-phrase { margin-top: 24px; font-size: clamp(2.5rem, 11.8vw, 4.25rem); line-height: .92; text-wrap: balance; }
+
+/* LA PLAQUE — un numéro de course. Elle penche ; ce qu'elle porte ne penche que par sa
+   police, sinon le chiffre se lirait deux fois plus couché que les autres. */
+.accueil-scene { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; margin-top: 14px; }
+.accueil-scene > div { position: relative; z-index: 1; padding-top: 12px; }
+.plaque {
+  display: grid; place-items: center; min-width: 118px; height: 112px; padding: 0 12px;
+  background: var(--bande); color: var(--sur-bande); transform: skewX(-8deg);
+}
+.plaque > span { font: italic 800 5.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; transform: skewX(8deg); }
+.plaque[data-long] { height: 88px; padding: 0 16px; }
+.plaque[data-long] > span { font-size: 3.25rem; }
+.plaque-mot { margin-top: 6px; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+/* Une photo n'a pas de légende ici : elle dit « piste », et le nom du circuit dit le
+   reste. Son bord gauche suit la pente de la plaque. */
+.accueil-scene img {
+  grid-column: 2; justify-self: end; width: 64.6vw; max-width: none; height: auto; aspect-ratio: 252 / 216;
+  margin-right: calc(-1 * var(--gouttiere)); object-fit: cover; object-position: 38% 50%;
+  clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Le bouton couvre la bande ; il ne dessine rien, sinon son contour au clavier. */
+.time-card { position: absolute; inset: 0; z-index: 2; }
+.time-card:focus-visible { outline-color: var(--sur-marque); outline-offset: -8px; }
+
+/* ─── SOUS LA BANDE ────────────────────────────────────────────────────────── */
+.accueil-corps { display: grid; gap: var(--space-4); padding-top: 14px; }
+.accueil-corps > .pile { gap: var(--space-4); }
+.accueil-note { padding: 12px 14px; background: var(--surface); font-weight: 600; }
+
+.argent { display: flex; flex-direction: column; gap: 14px; }
+.argent-rang { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.argent-montant { font-size: 3.75rem; line-height: .95; }
+.argent-face { flex: none; color: var(--encre-2); font-size: .9375rem; font-weight: 600; line-height: 1.45; text-align: right; }
+.argent-face b { display: block; color: var(--encre); font-weight: 600; }
+/* Deux longueurs dans une seule barre : les inscriptions, puis tout le reste. La ligne
+   de texte au-dessous nomme la seconde, la teinte ne fait que la séparer. */
+.argent .jauge span { display: flex; justify-content: flex-end; }
+.argent .jauge em { display: block; height: 100%; background: var(--filet-vif); }
+.argent-autres { margin-top: -6px; }
+
+@media (min-width: 760px) {
+  .entete-accueil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); column-gap: 24px; }
+  .entete-accueil > * { grid-column: 1; }
+  .accueil-rang { grid-column: 1 / -1; }
+  .accueil-scene { display: contents; }
+  .accueil-scene > div { grid-column: 1; padding-bottom: 56px; }
+  .accueil-scene img { grid-column: 2; grid-row: 2 / span 4; align-self: end; width: calc(100% + var(--gouttiere)); height: 24rem; aspect-ratio: auto; object-position: 40% 50%; }
+}
+@media (min-width: 960px) {
+  .accueil-corps { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-8); padding-top: 28px; }
+}

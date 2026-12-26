@@ -1,6 +1,7 @@
 import type { PowerSyncDatabase } from '@powersync/web'
 import { Preparation } from './Preparation'
 import { Checklist } from './Checklist'
+import { Entete } from './Entete'
 import { Objectifs } from './Objectifs'
 import { direAVenir, direLeJour, ecartJours } from '../db/accueil'
 import { aujourdhui } from '../db/vecu'
@@ -60,7 +61,7 @@ import type { Tache } from '../db/preparation'
  * 23 jours » est une échéance déguisée.
  */
 export function Journee({
-  db, r, photos, chutes, cout, tenue, visibilite, onAller, onSession, onCircuit, onAccueil, onRecap,
+  db, r, photos, chutes, cout, tenue, visibilite, onAller, onSession, onCircuit, retour, onRetour, onRecap,
 }: {
   db: PowerSyncDatabase
   r: { id: string; circuit: string; date: string; machine_id: string | null }
@@ -80,7 +81,8 @@ export function Journee({
   onAller: (vers: Tache['vers']) => void
   onSession: () => void
   onCircuit: () => void
-  onAccueil: () => void
+  /** Là d'où l'on est venu, et comment y retourner. */
+  retour: string; onRetour: () => void
   onRecap: () => void
 }) {
   const jours = ecartJours(aujourdhui(), r.date)
@@ -93,19 +95,12 @@ export function Journee({
 
   return (
     <section className="garage journee-page">
-      <header className="garage-tete">
-        <button className="lien" onClick={onAccueil}>← accueil</button>
-        {/* « dans 12 jours », « demain », « aujourd'hui » — un fait, jamais un
-            décompte. `direAVenir` porte déjà la clause FR-13 et ses interdits :
-            pas d'impératif, pas d'exclamation, aucun mot de rareté. */}
-        <p className="libelle">{direAVenir(jours)}</p>
-      </header>
-
-      <div className="garage-titre">
-        <p className="marque">tu y vas</p>
-        <h1 className="modele">{r.circuit}</h1>
-        <p className="sous-titre">{direLeJour(r.date)}</p>
-      </div>
+      {/* « dans 18 jours », et pas « J-18 » : le second se scande, le premier se lit. Le
+          jour même et la veille se disent en un mot. */}
+      <Entete titre={r.circuit} sous={direLeJour(r.date)} retour={retour} onRetour={onRetour}
+              droite={jours > 1
+                ? <p>dans <b className="chiffre">{jours}</b> jours</p>
+                : <p className="chiffre" data-long="1">{direAVenir(jours)}</p>} />
 
       <button className="lien" onClick={onCircuit}>Ce que tu sais de ce circuit</button>
 

@@ -311,6 +311,14 @@ export const jaugeBudget = (consommeCentimes: number, plafondCentimes: number): 
   }
 }
 
+/** L'argent de l'année qui n'appartient à AUCUNE journée : un train de pneus, une
+ *  assurance, un outil. Le plan ne connaît que les journées ; sans ces lignes-là,
+ *  l'accueil annoncerait sous le plafond une place déjà prise. */
+export const horsDesJournees = async (db: PowerSyncDatabase, annee: number): Promise<number> =>
+  (await db.get<{ total: number | null }>(
+    `SELECT sum(montant_centimes) AS total FROM depense
+      WHERE saison_annee = ? AND roulage_id IS NULL`, [annee])).total ?? 0
+
 /* ─── L'ÉQUIPEMENT ─────────────────────────────────────────────────────── */
 
 export type CategorieEquipement = 'protection' | 'paddock' | 'transport' | 'outillage' | 'autre'

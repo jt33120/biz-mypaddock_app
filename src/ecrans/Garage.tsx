@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Bike, Camera, ChevronRight, Flag, ImagePlus, MapPin, Pencil, Plus, Shirt, Snowflake, Wrench, X } from 'lucide-react'
+import { Bike, Camera, ChevronRight, ImagePlus, Pencil, X } from 'lucide-react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import {
   ajouterSession, anneeSaison, bilanMachine, creerMachine, creerRoulage, enCentimes,
@@ -15,7 +15,8 @@ import type { Sprite } from '../pixel/spritifier'
 import { Atelier } from './Atelier'
 import { Poste } from './Poste'
 import { PageChantier, RaccourciChantier, StatutMoto } from './Chantier'
-import { NOM_STATUT } from '../db/chantier'
+import { Entete } from './Entete'
+import { lettres } from './lettres'
 import { Refaire } from './Refaire'
 import type { Categorie } from '../db/atelier'
 import { SPRITE_CBR83 } from '../assets/sprite-cbr83'
@@ -25,7 +26,8 @@ import { REPRISE_PERSO } from '../product'
 import { useLocalPortrait } from '../visuals/local-portraits'
 import { estIllustrationImportee, importerIllustration } from '../visuals/import-illustration'
 import { choisirMotoDeChargement } from '../visuals/splash-cache'
-import '../styles/garage-night.css'
+import { nomMois } from '../db/budget'
+import '../styles/garage.css'
 
 /**
  * Le garage — l'axe machine d'AD-2 gagne enfin une surface.
@@ -255,15 +257,8 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
   if (!machines.length) {
     return (
       <section className="garage garage-selection vide">
-        <header className="garage-empty-header">
-          <span className="garage-empty-icon" aria-hidden="true"><Bike size={40} strokeWidth={1.4} /></span>
-          <p className="libelle">Ton garage</p>
-          <h1 className="titre">Tout commence<br />par ta moto.</h1>
-          <p className="texte">
-            Tes roulages, ton entretien, ta progression. Ajoute ta première moto
-            pour lui donner sa place au paddock. La photo peut attendre.
-          </p>
-        </header>
+        <Entete titre="Tout commence par ta moto"
+                sous="Déclare-la : ses roulages, son entretien et ses chronos s’y accrochent. La photo peut attendre." />
         {/* ⚠ LE SEUL BOUTON D'ICI CRÉAIT LA HONDA DE JULIAN, EN DUR. Un inconnu
             n'avait aucun moyen d'entrer sa propre moto : le garage restait vide
             ou portait une machine qui n'était pas la sienne. Trouvé par une
@@ -310,136 +305,178 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
     )
   }
 
+  /* Un pilote écrit souvent son NUMÉRO DE COURSE derrière le modèle : « CBR 1000 RR ·
+     83 ». Il se montre comme sur le carénage, sur sa plaque. Le point médian reste
+     dans le texte : c'est le nom de la moto, et il se lit et se cherche en entier. */
+  const [nu, numero] = machine.modele.split(/\s*·\s*(?=\d{1,3}$)/)
+  const aUneImage = !!(portraitAffiche || photoUrl)
+
+  /* ⚠ LES TROIS GESTES QUI TOUCHENT À L'IMAGE SONT AU MÊME ENDROIT, et c'est celui
+     qu'on ouvre pour corriger sa moto — « le bouton refaire à côté de modifier la
+     moto ». Ils occupaient deux rangées au milieu du garage pour servir une fois
+     l'an. Sans aucune image, les deux premiers montent SUR la scène : c'est alors le
+     geste suivant.
+
+     ⚠ ET ILS N'ONT PAS LE MÊME PRIX. Photographier et importer sont gratuits ; refaire
+     un portrait appelle le serveur et se paie. Il passe par une annonce de coût, et
+     c'est cette annonce, pas la place, qui empêche le tap accidentel.
+
+     ⚠ LE BOUTON DU PORTRAIT NE S'AFFICHE QUE SI LA PHOTO EST LÀ — relue, pas seulement
+     inscrite. `machine.photo_chemin` SE SYNCHRONISE, alors que les octets restent sur
+     le téléphone qui a pris la photo : sur un second appareil, la colonne dit « il y a
+     une photo » et le fichier n'existe pas. Un chemin qui ne peut pas aboutir ne
+     s'offre pas. */
+  const gestesDImage = (
+    <div className="deux-gestes">
+      <button type="button" className="lien garage-photo-action" onClick={() => fichier.current?.click()}>
+        <Camera aria-hidden="true" />
+        {machine.photo_chemin ? 'Remplacer la photo de la moto' : 'Photographier la moto'}
+      </button>
+      <button type="button" className="lien garage-import-illustration" disabled={importeIllustration || enCours}
+              onClick={() => fichierIllustration.current?.click()}>
+        <ImagePlus aria-hidden="true" />
+        {importeIllustration ? "Préparation de l'image…" : 'Importer une illustration'}
+      </button>
+    </div>
+  )
+
   return (
     <section className="garage garage-selection">
-      {/* ⚠ LE COMPTEUR DE MACHINES MÈNE À L'ÉQUIPEMENT — « en haut à droite : X
-          machine, et si je clique je peux aller sur mon équipement ».
+      <header className="entete garage-vehicle">
+        {machines.length > 1 && (
+          <nav className="garage-motos" aria-label="Choisir une moto">
+            {machines.map((m, i) => (
+              <button key={m.id} type="button" data-actif={i === actif ? '1' : '0'}
+                      aria-current={i === actif ? 'true' : undefined}
+                      onClick={() => setMachineActiveId(m.id)}>{m.modele}</button>
+            ))}
+          </nav>
+        )}
+        <div className="garage-titre">
+          {/* ⚠ LE COMPTEUR DE MACHINES MÈNE À L'ÉQUIPEMENT — « en haut à droite : X
+              machine, et si je clique je peux aller sur mon équipement ». Le garage
+              contient DEUX inventaires, les motos et ce qui n'appartient à aucune
+              moto ; le second vit tout en bas. C'est de la tête du garage, là où l'on
+              compte ce qu'on possède, qu'on l'atteint.
 
-          Il y a une logique de rangement derrière : le garage contient DEUX
-          inventaires, les motos et ce qui n'appartient à aucune moto. Le second
-          vivait tout en bas, après l'atelier, l'usure et le budget — donc
-          introuvable. La tête du garage est l'endroit où l'on compte ce qu'on
-          possède ; c'est de là qu'on doit atteindre l'autre inventaire. */}
-      <header className="garage-tete">
-        <p className="libelle"><Bike size={17} aria-hidden="true" /> Ton garage</p>
-        <button className="lien tete-inventaire"
-                onClick={() => setVersEquipement((n) => n + 1)}>
-          <Shirt size={17} aria-hidden="true" />
-          <span><b>{machines.length}</b> moto{machines.length > 1 ? 's' : ''} · équipement</span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
+              L'ANNÉE EST UNE DONNÉE D'IDENTITÉ, pas une décoration : c'est elle qui
+              désigne le barème d'entretien de cette moto-là. Saisie sans jamais
+              s'afficher, elle est restée fausse des semaines. */}
+          <div className="garage-tete">
+            <p className="marque">{machine.marque}{machine.annee ? `, ${machine.annee}` : ''}</p>
+            <button type="button" className="tete-inventaire" onClick={() => setVersEquipement((n) => n + 1)}>
+              {machines.length} moto{machines.length > 1 ? 's' : ''}, équipement <ChevronRight aria-hidden="true" />
+            </button>
+          </div>
+          <h1 className="titre modele" data-numero={numero ? '1' : undefined}
+              style={{ '--lettres': lettres(nu) } as React.CSSProperties}>
+            {nu}
+            {numero && <><span className="pour-la-voix">{' · '}</span><span className="garage-numero">{numero}</span></>}
+          </h1>
+          {/* LE STATUT — « ready, en réparation, hivernation » (Julian, 16 sept. 2026).
+              Sous le nom, parce que c'est ce qu'on dit d'une moto juste après l'avoir
+              nommée : « la CBR, elle hiberne ». */}
+          <StatutMoto db={db} machine={machine} onEcrit={() => { void charger(); onEcrit() }}>
+            <button type="button" className="garage-edit" aria-expanded={corriger} onClick={() => setCorriger(!corriger)}
+                    aria-label={corriger ? 'Annuler la modification' : 'Modifier la moto'}>
+              {corriger ? <X aria-hidden="true" /> : <Pencil aria-hidden="true" />}
+              {!corriger && !machine.annee && "Ajouter l'année"}
+            </button>
+          </StatutMoto>
+        </div>
+
+        {/* TROIS ÉTATS, dans cet ordre de préséance : le portrait s'il a été gardé, la
+            photo réelle sinon, la silhouette en dernier. Une machine sans média reste
+            pleinement une machine (AD-2) — le garage n'exige jamais une image. */}
+        <div className="scene garage-showroom" data-statut={machine.statut}>
+          {portraitAffiche
+            ? <img className={illustrationGardee || localPortrait ? 'portrait-night' : 'sprite'} src={portraitAffiche} alt={`${machine.marque} ${machine.modele}`} />
+            : photoUrl
+              ? <img className="photo-machine" src={photoUrl} alt={`${machine.marque} ${machine.modele}`} />
+              : (
+                /* ⚠ UNE ABSENCE SE DIT. Un grand rectangle vide ne se distingue pas
+                   d'une image qui n'a pas chargé, et c'est l'écran que voit TOUT pilote
+                   qui vient de déclarer sa moto. Les deux objets restent nommés
+                   séparément, comme Julian l'a demandé une fois déjà : la PHOTO est la
+                   sienne, le PORTRAIT se dessine d'après elle. */
+                <div className="silhouette">
+                  <Bike size={88} strokeWidth={1.2} aria-hidden="true" />
+                  <p className="absente">
+                    Sa place est prête. Une photo suffit, un portrait dessiné fait encore mieux.
+                  </p>
+                  {gestesDImage}
+                </div>
+              )}
+        </div>
       </header>
 
-      {machines.length > 1 && (
-        <nav className="onglets" aria-label="Choisir une moto">
-          {machines.map((m, i) => (
-            <button key={m.id} className={`onglet ${i === actif ? 'actif' : ''}`}
-                    aria-current={i === actif ? 'true' : undefined}
-                    onClick={() => setMachineActiveId(m.id)}>{m.modele}</button>
-          ))}
-        </nav>
+      {/* Les deux champs de fichier sont des enfants DIRECTS de l'écran : ils servent la
+          scène comme le panneau, et le panneau se ferme. */}
+      <input ref={fichier} type="file" accept="image/*" hidden
+             onChange={(e) => { const f = e.target.files?.[0]; if (f) void verser(f) }} />
+      <input ref={fichierIllustration} type="file" accept="image/png,image/jpeg,image/webp" hidden
+             onChange={(e) => {
+               const file = e.target.files?.[0]
+               e.target.value = ''
+               if (file) void importerVisuel(file)
+             }} />
+
+      {illustrationCandidate?.machineId === machine.id && (
+        <section className="bloc pile garage-illustration-preview" aria-labelledby="illustration-preview-titre">
+          <h2 className="titre-section" id="illustration-preview-titre">Ta nouvelle illustration</h2>
+          <div className="scene garage-apercu">
+            <img className="portrait-night" src={illustrationCandidate.src} alt={`Aperçu de l'illustration de ${machine.modele}`} />
+          </div>
+          <p className="note">Tant que tu ne la gardes pas, rien ne change au garage. Ta photo, elle, reste.</p>
+          <button className="bouton" disabled={gardeIllustration} onClick={() => void garderIllustration()}>
+            {gardeIllustration ? 'Enregistrement…' : 'Garder cette illustration'}
+          </button>
+          <button className="bouton secondaire" disabled={gardeIllustration} onClick={() => setIllustrationCandidate(null)}>Annuler</button>
+        </section>
       )}
 
-      {/* L'ANNÉE EST UNE DONNÉE D'IDENTITÉ, pas une décoration : c'est elle qui
-          désigne le barème d'entretien de cette moto-là. Elle était saisie à la
-          déclaration et n'apparaissait NULLE PART ensuite — donc invérifiable,
-          donc fausse en silence : la CBR de Julian est entrée en 2012 alors
-          qu'elle est de 2010. Elle s'affiche, et elle se corrige. */}
-      <div className="garage-vehicle">
-      <div className="garage-titre">
-        <div className="garage-identity-line">
-          <p className="marque">{machine.marque}{machine.annee ? ` · ${machine.annee}` : ''}</p>
-          <span className="garage-slot">{String(actif + 1).padStart(2, '0')} / {String(machines.length).padStart(2, '0')}</span>
-        </div>
-        <h1 className="modele">{machine.modele}</h1>
-        {/* LE STATUT — « ready, en réparation, hivernation » (Julian, 16 sept.
-            2026). Sous le nom, parce que c'est ce qu'on dit d'une moto juste
-            après l'avoir nommée : « la CBR, elle hiberne ». */}
-        <StatutMoto db={db} machine={machine} onEcrit={() => { void charger(); onEcrit() }} />
-        {/* ⚠ CE QUI SE SAISIT DOIT SE LIRE. L'année a passé une semaine dans la
-            base sans jamais apparaître à l'écran, donc fausse sans que personne
-            ne puisse s'en apercevoir. Le prix d'achat ne refera pas le même
-            chemin : il s'affiche là où il a été saisi. */}
-        {machine.prix_achat_centimes != null && (
-          <p className="sous-titre">
-            achetée {formaterEuros(machine.prix_achat_centimes)}
-            {machine.achetee_le ? ` · ${machine.achetee_le.replace('-', '/')}` : ''}
+      {candidat && (
+        <section className="bloc pile">
+          <h2 className="titre-section">Son portrait pixel</h2>
+          <div className="scene garage-apercu">
+            <img className="sprite" src={candidat.dataUri} alt={`${machine.modele} en pixel`} />
+          </div>
+          <p className="note">
+            {candidat.largeur} × {candidat.hauteur} cellules, {candidat.couleurs} couleurs.
+            Tant qu'il n'est pas gardé, rien n'a changé dans le garage.
           </p>
-        )}
-        {/* ⚠ DEUX GESTES CÔTE À CÔTE, ET ILS N'ONT PAS LE MÊME PRIX. Modifier
-            est gratuit et réversible ; refaire un portrait appelle le serveur et
-            se paie. Ils voisinent parce que c'est le même endroit qu'on ouvre
-            quand on veut corriger sa moto — « le bouton refaire à côté de
-            modifier la moto » — mais le second passe par une annonce de coût, et
-            c'est cette annonce, pas la place, qui empêche le tap accidentel.
-
-            ⚠ ET LE BOUTON DU PORTRAIT NE S'AFFICHE QUE S'IL Y A UNE PHOTO : la
-            fabrique part d'elle. Sans photo, c'est « Photographier la moto »,
-            sous la scène, qui est le geste suivant — et lui ne coûte rien.
-
-            ⚠ UNE PHOTO RELUE, PAS UNE COLONNE. Il s'affichait sur
-            `machine.photo_chemin`, qui SE SYNCHRONISE — alors que les octets,
-            eux, restent sur le téléphone qui a pris la photo. Sur un second
-            appareil ou après une réinstallation, la colonne dit « il y a une
-            photo » et le fichier n'existe pas : le bouton proposait de payer
-            0,16 € pour fabriquer à partir de rien. `photoUrl` est la photo
-            réellement lue ici, et un chemin qui ne peut pas aboutir ne doit pas
-            s'offrir. */}
-        <div className="actions-titre">
-          <button className="lien garage-edit" aria-expanded={corriger} onClick={() => setCorriger(!corriger)}>
-            {corriger ? <X size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
-            {corriger ? 'Annuler la modification' : machine.annee ? 'Modifier la moto' : "Ajouter l'année"}
+          <button className="bouton" onClick={() => void garder()}>Garder ce portrait</button>
+          {/* Le refus ne détruit rien — ce qui tenait la scène la reprend, et LE LIBELLÉ
+              DIT LEQUEL DES DEUX. Il disait « Revenir à la photo » dans tous les cas :
+              quand un portrait était déjà gardé, c'est lui qui revenait, le pilote
+              concluait que le bouton n'avait rien fait et retapait « Refaire » — un
+              crédit parti pour un malentendu de libellé. */}
+          <button className="bouton secondaire" onClick={() => setCandidat(null)}>
+            {machine.sprite ? 'Revenir au portrait actuel' : 'Revenir à la photo'}
           </button>
+        </section>
+      )}
+
+      {souci && <p className="mot-erreur" role="alert">{souci}</p>}
+
+      {corriger && (
+        <section className="bloc pile garage-modifier" aria-label="Modifier la moto">
+          {aUneImage && (<>
+            <h2 className="titre-section">Son image</h2>
+            {gestesDImage}
+          </>)}
           {photoUrl && (
             <Refaire aUnPortrait={!!machine.sprite} enCours={enCours}
                      onFabriquer={() => void fabriquer()} />
           )}
-        </div>
-      </div>
-
-      {corriger && (
-        <Declarer machine={machine} onValider={async (m) => {
-          await modifierMachine(db, machine.id, m)
-          setCorriger(false)
-          await charger(); onEcrit()
-        }} />
+          <h2 className="titre-section">Son identité</h2>
+          <Declarer machine={machine} onValider={async (m) => {
+            await modifierMachine(db, machine.id, m)
+            setCorriger(false)
+            await charger(); onEcrit()
+          }} />
+        </section>
       )}
-
-      {/* TROIS ÉTATS, dans cet ordre de préséance : le portrait de jeu s'il a
-          été gardé, la photo réelle sinon, la silhouette en dernier. Une machine
-          sans média reste pleinement une machine (AD-2) — le garage n'exige
-          jamais une image pour fonctionner. */}
-      <div className="scene garage-showroom" data-statut={machine.statut}>
-        <div className="garage-scene-label" aria-hidden="true"><span>MY PADDOCK</span><span>PERSONAL GARAGE</span></div>
-        {machine.statut !== 'prete' && (
-          <div className="garage-scene-statut" aria-hidden="true">
-            {machine.statut === 'hivernage' ? <Snowflake size={14} /> : <Wrench size={14} />}
-            {machine.statut === 'hivernage' ? NOM_STATUT.hivernage : "Sur l'établi"}
-          </div>
-        )}
-        {portraitAffiche
-          ? <img className={illustrationGardee || localPortrait ? 'portrait-night' : 'sprite'} src={portraitAffiche} alt={`${machine.marque} ${machine.modele}`} />
-          : photoUrl
-            ? <img className="photo-machine" src={photoUrl} alt={`${machine.marque} ${machine.modele}`} />
-            : (
-              /* ⚠ UNE ABSENCE SE DIT. Le cadre hachuré tenait la place — AD-2, une
-                 machine sans portrait reste une machine — mais il ne disait rien,
-                 et c'est l'écran que voit TOUT pilote qui vient de déclarer sa
-                 moto. Un grand rectangle vide ne se distingue pas d'une image qui
-                 n'a pas chargé.
-
-                 Et les deux objets restent nommés séparément, comme Julian l'a
-                 demandé une fois déjà : la PHOTO est la sienne et ne dépend de
-                 rien, le PORTRAIT PIXEL se fabrique à partir d'elle. */
-              <div className="silhouette" aria-label="moto sans portrait">
-                <Bike size={72} strokeWidth={1.2} aria-hidden="true" />
-                <p className="absente">
-                  <b>Ta moto, en plein cadre.</b>
-                  Ajoute sa photo pour personnaliser ton garage.
-                </p>
-              </div>
-            )}
-      </div>
 
       {/* ⚠ LE MEILLEUR TOUR NOMME SON CIRCUIT. « Ça n'a pas de sens sinon au
           global comme ça » — et c'est plus qu'une imprécision : 1'38 à Pau-Arnos
@@ -469,7 +506,7 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
           encore, là où `—` dit qu'il n'y a rien à savoir. */}
       <div className="chiffres" data-charge={bilan ? '1' : '0'}>
         <div>
-          <p className="et"><Flag size={14} aria-hidden="true" /> roulages</p>
+          <p className="et">roulages</p>
           <p className="va">{bilan ? bilan.roulages : '…'}</p>
         </div>
         <div>
@@ -482,7 +519,7 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
           ) : <p className="va">—</p>}
         </div>
         <div>
-          <p className="et"><MapPin size={14} aria-hidden="true" /> circuit favori</p>
+          <p className="et">circuit favori</p>
           {!bilan ? <p className="va">…</p> : bilan.favori ? (
             <>
               <p className="va garage-circuit-name">{bilan.favori.nom}</p>
@@ -491,170 +528,58 @@ export function Garage({ db, onEcrit, onArgentParMoto }: {
           ) : <p className="va">—</p>}
         </div>
       </div>
-      </div>
 
-      {/* ⚠ L'ARGENT REVIENT ICI, MAIS EN LIEN — ET C'EST TOUTE LA DIFFÉRENCE
-          AVEC CE QUI EN A ÉTÉ RETIRÉ. La quatrième case « ce qu'elle a coûté »
-          est partie parce qu'« un total en tête d'écran ne se rattache à rien et
-          ne se corrige nulle part » : on lisait 2 180 €, on ne savait ni de quoi
-          c'était fait ni où le reprendre. Ce lien ne repose donc AUCUN chiffre
-          au-dessus des trois cases ; il MÈNE à l'endroit où le montant se
-          décompose et où chaque ligne se corrige.
+      {/* ⚠ CE QUI SE SAISIT DOIT SE LIRE. L'année a passé une semaine dans la base sans
+          jamais apparaître à l'écran, donc fausse sans que personne ne puisse s'en
+          apercevoir. Le prix d'achat ne refera pas le même chemin. */}
+      {machine.prix_achat_centimes != null && (
+        <p className="note">
+          Achetée {formaterEuros(machine.prix_achat_centimes)}
+          {machine.achetee_le ? `, ${nomMois(machine.achetee_le)}` : ''}
+        </p>
+      )}
 
-          ⚠ ET IL DIT « CHAQUE MOTO », PAS « CETTE MOTO ». FINANCE · MOTO est une
-          COMPOSITION : elle répartit l'argent entre toutes les machines
-          déclarées, elle n'isole pas celle qu'on regarde. Écrire « ce que cette
-          moto t'a coûté » sur un lien qui en montre trois serait un lien qui ment
-          sur sa destination.
-
-          ⚠ ET IL N'EST PAS DANS LA BRANCHE SANS MACHINE. Là-bas il n'y a pas de
-          page de moto, donc pas de question à laquelle il répondrait ; le budget
-          et l'équipement, eux, y sont déjà — voir plus haut pourquoi. */}
-      {/* LE CHANTIER — juste sous la carte, parce qu'il dit ce que la moto
-          ATTEND, et avant l'argent, parce que c'est lui qui en fabriquera. Il
-          n'existe que pour une moto en hivernage ou en réparation. */}
+      {/* LE CHANTIER — juste sous la carte, parce qu'il dit ce que la moto ATTEND, et
+          avant l'argent, parce que c'est lui qui en fabriquera. Il n'existe que pour une
+          moto en hivernage ou en réparation. */}
       <RaccourciChantier db={db} machine={machine} onOuvrir={setChantierId}
                          onEcrit={() => { void charger(); onEcrit() }} />
 
+      {/* L'ATELIER — épique 8. Il vit DANS le garage parce que c'est la machine qui a un
+          carnet, pas la journée. Trois sommaires séparés, jamais un, et chacun ouvre sa
+          page : un accordéon ne tient pas un carnet avec ses factures, ses horloges et
+          son manuel. L'USURE est dans la page d'entretien, à côté des gestes qui la font
+          repartir. */}
+      <Atelier db={db} machineId={machine.id} onOuvrir={setPoste} />
+
+      {/* LE BUDGET — demandé par Julian comme quatrième module. Il vient APRÈS l'atelier,
+          parce que la plupart de ses lignes naissent d'un geste consigné juste au-dessus.
+          Et il porte la saison, pas la machine : une assurance et une remorque ne
+          désignent aucune moto. */}
+      <Budget db={db} annee={anneeSaison(aujourdhui())}
+              machineId={machine.id} onEcrit={onEcrit} />
+
+      {/* ⚠ L'ARGENT DE LA MOTO EST UN LIEN, SANS AUCUN CHIFFRE. Un total en tête d'écran
+          ne se rattachait à rien et ne se corrigeait nulle part : ce lien MÈNE à l'endroit
+          où le montant se décompose. ⚠ ET IL DIT « CHAQUE MOTO », PAS « CETTE MOTO » :
+          FINANCE · MOTO répartit l'argent entre toutes les machines déclarées, elle
+          n'isole pas celle qu'on regarde. */}
       {onArgentParMoto && (
-        <button className="lien" onClick={onArgentParMoto}>
+        <button type="button" className="lien" onClick={onArgentParMoto}>
           Ce que chaque moto t'a coûté
         </button>
       )}
 
-      {/* ─── LE PORTRAIT DE JEU — récit 3bis.3 ─────────────────────────── */}
-      <input ref={fichier} type="file" accept="image/*" hidden
-             onChange={(e) => { const f = e.target.files?.[0]; if (f) void verser(f) }} />
-      <input ref={fichierIllustration} type="file" accept="image/png,image/jpeg,image/webp" hidden
-             onChange={(e) => {
-               const file = e.target.files?.[0]
-               e.target.value = ''
-               if (file) void importerVisuel(file)
-             }} />
-
-      {illustrationCandidate?.machineId === machine.id ? (
-        <section className="bloc pile garage-illustration-preview" aria-labelledby="illustration-preview-titre">
-          <p className="libelle" id="illustration-preview-titre">Ta nouvelle illustration</p>
-          <div className="scene garage-showroom">
-            <img className="portrait-night" src={illustrationCandidate.src} alt={`Aperçu de l'illustration de ${machine.modele}`} />
-          </div>
-          <p className="note">Garde cette illustration pour l'afficher dans ton garage. Ta photo reste inchangée.</p>
-          <button className="bouton" disabled={gardeIllustration} onClick={() => void garderIllustration()}>
-            {gardeIllustration ? 'Enregistrement…' : 'Garder cette illustration'}
-          </button>
-          <button className="bouton secondaire" disabled={gardeIllustration} onClick={() => setIllustrationCandidate(null)}>Annuler</button>
-        </section>
-      ) : (
-        <button className="bouton secondaire garage-import-illustration" disabled={importeIllustration || enCours}
-                onClick={() => fichierIllustration.current?.click()}>
-          <ImagePlus size={18} aria-hidden="true" />
-          {importeIllustration ? "Préparation de l'image…" : 'Importer une illustration'}
-        </button>
-      )}
-
-      {candidat ? (
-        <div className="bloc pile">
-          <div className="libelle">son portrait pixel</div>
-          <div className="scene">
-            <img className="sprite" src={candidat.dataUri}
-                 alt={`${machine.modele} en pixel`} />
-          </div>
-          <p className="note">
-            {candidat.largeur} × {candidat.hauteur} cellules · {candidat.couleurs} couleurs.
-            Tant qu'il n'est pas gardé, rien n'a changé dans le garage.
-          </p>
-          <button className="bouton" onClick={() => void garder()}>Garder ce portrait</button>
-          {/* Le quatrième critère du récit, et il n'a rien de cosmétique : le
-              refus ne détruit rien — ce qui tenait la scène la reprend.
-
-              ⚠ ET LE LIBELLÉ DIT LEQUEL DES DEUX. Il disait « Revenir à la
-              photo » dans tous les cas, alors que la scène retombe sur
-              `machine.sprite ? sprite : photoUrl` : quand un portrait était déjà
-              gardé, c'est LUI qui revenait — celui-là même qu'on voulait
-              remplacer. Le pilote concluait que le bouton n'avait rien fait et
-              retapait « Refaire » : 0,16 € et un crédit partis pour un
-              malentendu de libellé. Avant que « Refaire » existe, ce cas était
-              impossible ; il est devenu le cas courant. */}
-          <button className="bouton secondaire" onClick={() => setCandidat(null)}>
-            {machine.sprite ? 'Revenir au portrait actuel' : 'Revenir à la photo'}
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* ⚠ TROIS LIBELLÉS RÉÉCRITS SUR RETOUR DE JULIAN, et les trois disaient
-              faux plutôt que flou.
-
-              · « Ajouter sa photo » → « laquelle, la pixélise ? mais si elle
-                existe déjà, ce bouton devrait disparaître ? ». Le bouton disait
-                « ajouter » alors qu'une image occupait déjà l'écran : c'était le
-                PORTRAIT PIXEL qui s'affichait, et la photo, elle, manquait
-                vraiment. Deux objets distincts portaient un seul mot. Chacun
-                nomme maintenant le sien, et le bouton dit ce qu'il fait de la
-                photo qu'on lui donne.
-
-              · « Lui donner sa forme de jeu » ne disait ni ce qui se passe, ni
-                que ça coûte de l'argent réel et un crédit sur trois.
-
-              · « Retirer sa forme de jeu » → « je n'ai pas compris, pas clair ce
-                que fait ce bouton ». Il disait à quoi l'on revient — et il n'y
-                revient plus, voir ci-dessous.
-
-              ⚠ « RETIRER LE PORTRAIT PIXEL » N'EXISTE PLUS — « aucun intérêt de
-              le retirer ». Ce qu'il faisait exactement, pour que la perte soit
-              écrite et non subie : il posait `sprite = NULL` sur la moto et RIEN
-              d'autre. La photo réelle n'a jamais été touchée par lui, et c'est
-              elle qui reprenait alors la scène.
-
-              Ce qui n'est donc plus atteignable : revenir à la photo réelle
-              quand un portrait a été gardé. La photo, elle, n'est pas perdue —
-              elle reste dans le téléphone, elle repart à l'emport (emporter.ts),
-              et « Remplacer la photo de la moto » la remplace toujours. Seule sa
-              PLACE SUR LA SCÈNE est prise tant qu'un portrait existe, et refaire
-              le portrait est désormais le geste qui la reprend.
-
-              ⚠ ET LES DEUX BOUTONS S'EXCLUAIENT : le retrait n'apparaissait
-              qu'avec un sprite, la fabrication qu'avec une photo ET sans sprite.
-              Refaire un portrait raté demandait donc de l'effacer d'abord. Un
-              seul bouton les remplace, en tête d'écran, et il annonce son coût
-              avant d'appeler. */}
-          <button className="lien garage-photo-action" onClick={() => fichier.current?.click()}>
-            <Camera size={18} aria-hidden="true" />
-            {machine.photo_chemin ? 'Remplacer la photo de la moto' : 'Photographier la moto'}
-          </button>
-        </>
-      )}
-      {souci && <p className="mot-erreur">{souci}</p>}
-
-      {/* L'ATELIER — épique 8. Il vit DANS le garage parce que c'est la machine
-          qui a un carnet, pas la journée. Trois sommaires séparés, jamais un.
-          Chacun ouvre sa page : un accordéon ne tient pas un carnet avec ses
-          factures, ses horloges et son manuel.
-
-          L'USURE a suivi l'entretien dans sa page — « la prochaine maintenance,
-          son calendrier de maintenance éditable », c'est exactement ce que sont
-          les horloges, sous un autre nom, et elles sont désormais à côté des
-          gestes qui les font repartir plutôt qu'un écran plus bas. */}
-      <Atelier db={db} machineId={machine.id} onOuvrir={setPoste} />
-
-      {/* ─── LE BUDGET — demandé par Julian comme quatrième module ───────────
-          Il vient APRÈS l'atelier et pas avant, parce que la plupart de ses
-          lignes naissent d'un geste consigné juste au-dessus. Et il porte la
-          saison, pas la machine : une assurance et une remorque ne désignent
-          aucune moto, et les ranger sous l'une des deux serait faux. */}
-      <Budget db={db} annee={anneeSaison(aujourdhui())}
-              machineId={machine.id} onEcrit={onEcrit} />
-
-      {/* ─── L'ÉQUIPEMENT — la troisième racine ──────────────────────────────
-          « Il y a toujours une machine mais aussi un espace équipement. » Il est
-          hors de la machine ET hors de l'onglet des machines : changer de moto
-          ne change pas de combinaison. */}
+      {/* L'ÉQUIPEMENT — la troisième racine. « Il y a toujours une machine mais aussi un
+          espace équipement. » Il est hors de la machine : changer de moto ne change pas
+          de combinaison. */}
       <Equipement db={db} onEcrit={onEcrit} appele={versEquipement} />
 
-      {REPRISE_PERSO && <div className="garage-import">
-        <button className="lien" onClick={() => void importerSaison()}>
+      {REPRISE_PERSO && (
+        <button type="button" className="lien discret" onClick={() => void importerSaison()}>
           Reprendre la saison 2026 · Pau-Arnos
         </button>
-      </div>}
+      )}
     </section>
   )
 }
@@ -690,7 +615,7 @@ function Declarer({ machine, onValider }: {
   const [valider, occupe] = useGeste(onValider)
 
   return (
-    <div className="pile garage-machine-form">
+    <div className="pile formulaire">
       <label className="libelle" htmlFor={`${champId}-marque`}>Marque</label>
       <input id={`${champId}-marque`} className="champ" value={marque} onChange={(e) => setMarque(e.target.value)}
              placeholder="Honda" autoComplete="off" />
@@ -700,7 +625,7 @@ function Declarer({ machine, onValider }: {
       {/* L'ANNÉE N'EST PAS UN DÉTAIL D'ÉTAT CIVIL : c'est elle qui désigne le
           barème d'entretien de cette moto-là, donc l'intervalle des horloges
           d'usure. Une CBR 2010 et une CBR 2016 n'ont pas la même page de manuel. */}
-      <label className="libelle" htmlFor={`${champId}-annee`}>Année · elle désigne le bon barème d'entretien</label>
+      <label className="libelle" htmlFor={`${champId}-annee`}>Année, elle désigne le bon barème d'entretien</label>
       <input id={`${champId}-annee`} className="champ" value={annee} onChange={(e) => setAnnee(e.target.value)}
              placeholder="2010" inputMode="numeric" />
 
@@ -714,10 +639,10 @@ function Declarer({ machine, onValider }: {
           Facultatif, et le libellé le dit. Un pilote qui a acheté d'occasion il
           y a six ans ne se souvient pas du mois, et l'exiger transformerait une
           déclaration de trente secondes en fouille de papiers. */}
-      <label className="libelle" htmlFor={`${champId}-prix`}>Prix d'achat · facultatif</label>
+      <label className="libelle" htmlFor={`${champId}-prix`}>Prix d'achat, facultatif</label>
       <input id={`${champId}-prix`} className="champ" value={prix} onChange={(e) => setPrix(e.target.value)}
              placeholder="7500" inputMode="decimal" />
-      <label className="libelle" htmlFor={`${champId}-achat`}>Achetée en · le mois suffit</label>
+      <label className="libelle" htmlFor={`${champId}-achat`}>Achetée en, le mois suffit</label>
       <input id={`${champId}-achat`} className="champ" type="month" value={achat}
              onChange={(e) => setAchat(e.target.value)} />
 
@@ -727,8 +652,7 @@ function Declarer({ machine, onValider }: {
         prixAchatCentimes: prix.trim() ? enCentimes(prix) : null,
         acheteeLe: /^\d{4}-\d{2}$/.test(achat) ? achat : null,
       })}>
-        {!occupe && <Plus size={18} aria-hidden="true" />}
-        {occupe ? 'enregistrement…' : machine ? 'Modifier' : 'Déclarer ma moto'}
+        {occupe ? 'Enregistrement…' : machine ? 'Modifier' : 'Déclarer ma moto'}
       </button>
     </div>
   )

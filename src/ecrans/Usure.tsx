@@ -42,7 +42,7 @@ export function Usure({ db, machineId, onEcrit }: {
 
   return (
     <>
-      <p className="libelle">usure</p>
+      <h2 className="titre-section">Ce qui s'use</h2>
       {liste.map((h) => {
         const a = h.avancement
         const dépassé = a.intervalle != null && a.ponderes >= a.intervalle
@@ -50,19 +50,19 @@ export function Usure({ db, machineId, onEcrit }: {
           <div className="bloc pile usure" key={h.id}>
             <div className="rang">
               <span className="texte">{h.operation}</span>
-              <span className={'chiffre hud-24 ' + (dépassé ? 'plus-lent' : 'miami')}>
+              <span className={'chiffre hud-24' + (dépassé ? ' plus-lent' : '')}>
                 {a.intervalle != null ? `${a.ponderes} / ${a.intervalle}` : a.ponderes}
               </span>
             </div>
 
             {/* FR-40 — LA COMPLÉTUDE, TOUJOURS, ET SANS INTERACTION. */}
             <p className="note">
-              sur {a.completude.saisis} roulage{a.completude.saisis > 1 ? 's' : ''} saisi
+              Sur {a.completude.saisis} roulage{a.completude.saisis > 1 ? 's' : ''} saisi
               {a.completude.saisis > 1 ? 's' : ''}
               {a.completude.sansGroupe > 0
-                ? ` · ${a.completude.sansGroupe} sans groupe, donc comptés sans pondération`
+                ? `, dont ${a.completude.sansGroupe} sans groupe, donc comptés sans pondération`
                 : ''}
-              {a.intervalle == null ? ' · aucun barème connu, cette horloge compte sans échoir' : ''}
+              {a.intervalle == null ? '. Aucun barème connu, cette horloge compte sans échoir' : ''}.
             </p>
 
             {dépassé && (
@@ -119,18 +119,18 @@ export function Usure({ db, machineId, onEcrit }: {
       })}
 
       {saisie ? (
-        <div className="bloc pile">
-          <div className="libelle">quel poste</div>
+        <div className="bloc pile formulaire">
+          <div className="libelle">Quel poste</div>
           <input className="champ" value={operation} onChange={(e) => setOperation(e.target.value)}
                  placeholder="Plaquettes avant" autoComplete="off" />
-          <div className="libelle">tous les combien de roulages · si tu le sais</div>
+          <div className="libelle">Tous les combien de roulages, si tu le sais</div>
           <input className="champ" value={intervalle} onChange={(e) => setIntervalle(e.target.value)}
                  placeholder="6" inputMode="numeric" />
           <p className="note">
             Sans intervalle, l'horloge compte sans jamais échoir. C'est volontaire : inventer
             une échéance sur un poste de sécurité serait interpréter un barème qu'on n'a pas.
           </p>
-          <button className="bouton" disabled={!operation.trim()} onClick={() => void poser()}>
+          <button className="bouton secondaire" disabled={!operation.trim()} onClick={() => void poser()}>
             Suivre ce poste
           </button>
           <button className="lien" onClick={() => setSaisie(false)}>Annuler</button>

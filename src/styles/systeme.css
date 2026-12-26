@@ -1,1495 +1,728 @@
-
 /* ═══════════════════════════════════════════════════════════════════════════
-   NÉON, PAS PIXEL — refonte du 18 août 2026.
-   
-   Correctif de Julian, et il était déjà écrit dans DESIGN.md sans être
-   appliqué : « descendre d'un cran par rapport aux maquettes, en retirant du
-   décor, jamais de la donnée » et « le pixel doit rester un accent, pas une
-   texture générale ». La première passe faisait l'inverse — fonte pixel
-   partout, biseaux 4 px partout, tramage et scanlines sur tout. Résultat :
-   une borne d'arcade, pas une application inspirée par l'arcade.
+   LIVRÉE — refonte du 26 décembre 2026, choisie par Julian parmi trois.
 
-   Références retenues : Screamer et Fast & Furious Arcade Edition. Ce sont
-   des néons — dégradés magenta↔cyan, filets fins lumineux, typographie grasse
-   et NETTE, rendu lisse. Pas du 8-bit.
+   Une moto de piste se reconnaît à dix mètres : un aplat, une couleur, un numéro.
+   L'application fait pareil. Une bande en haut, coupée en biais ; de gros chiffres
+   penchés ; des cartes blanches à angles vifs ; et presque rien d'autre.
 
-   ÉCART ASSUMÉ AVEC L'ÉPINE, à signaler plutôt qu'à cacher : DESIGN.md pose
-   « aucun flou nulle part ». Les références de Julian sont toutes construites
-   sur la lueur. On garde donc une lueur STRICTEMENT RÉSERVÉE aux accents —
-   record, meilleur tour, bouton primaire — et jamais derrière du texte
-   courant. C'est une décision de Julian, pas une dérive.
+   QUATRE RÈGLES, et le reste en découle :
+     · LE ROUGE EST LA COULEUR DE LA MAISON. Il porte l'accueil, l'onglet où l'on
+       est, et LE geste de l'écran. Il ne veut jamais dire « danger » : ce qui
+       détruit a sa propre forme et sa propre teinte (voir `.bouton.destructif`).
+     · LE BIAIS dit la vitesse, et seulement là où rien ne se lit : le bas de la
+       bande, une barre, une plaque. Un texte ne se penche que par sa police.
+     · DEUX POLICES. Barlow Condensed en italique gras pour ce qui se lit de loin —
+       un circuit, un chrono, un prix, un bouton. Barlow pour tout le reste.
+     · AUCUN DÉGRADÉ, AUCUNE LUEUR, AUCUN FLOU, AUCUN ARRONDI. Le seul rayon du
+       produit est celui de l'onglet actif.
+
+   JOUR ET NUIT sont deux jeux de couleurs dans `design/tokens.json`, jamais deux
+   feuilles : une règle écrite ici vaut pour les deux, et une couleur écrite en dur
+   ici est un défaut — elle ne changerait pas à la tombée du jour.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-:root {
-  --nuit: #070B1A;
-  --nuit-2: #0C1228;
-  --violet-nuit: #1A1140;
-  --horizon: #3A1550;
-
-  --surface: rgba(18, 24, 52, .72);
-  --surface-haute: rgba(28, 36, 74, .80);
-  --filet: rgba(120, 150, 255, .18);
-  --filet-vif: rgba(61, 224, 255, .55);
-
-  --encre: #EDF3FF;
-  --encre-faible: #8FA3CE;
-  --encre-tenue: #55648F;
-
-  --miami: #3DE0FF;
-  --magenta: #FF2E9A;
-  --chaud: #FF7A3C;
-  --record: #B026FF;
-  --record-clair: #D98BFF;
-  --mieux: #2BE88A;
-  --plus-lent: #FFD23F;
-  --alerte: #FF5C5C;
-
-  /* Une seule famille à l'interface. Chakra Petch est déjà techno et carrée :
-     le caractère vient du poids et de la taille, pas d'une fonte de jeu. */
-  --face: 'Chakra Petch', system-ui, -apple-system, sans-serif;
-  --cible-min: 52px;
-  --cible-primaire: 64px;
-  color-scheme: dark;
-}
-
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0; }
-html, body, #root { height: 100% }
-
+html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-synthesis: none; }
 body {
-  background: var(--nuit);
-  color: var(--encre);
-  font-family: var(--face);
-  font-size: 16px; line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  overscroll-behavior: none;
-  -webkit-user-select: none; user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  background: var(--fond); color: var(--encre);
+  font: 500 1rem/1.5 var(--face); -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+}
+/* Un bouton sans classe retombe sur du texte, jamais sur le bouton gris du système. */
+:where(button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+:where(ul, ol) { list-style: none; }
+:where(img, video, svg) { max-width: 100%; }
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--turquoise-texte); outline-offset: 2px;
 }
 
-/* ─── LE SOL — profond et lumineux, sans texture par-dessus ─────────────────
-   Le pont magenta reste structurel : sans lui la rencontre bleu/chaud vire au
-   gris sale. Le tramage tombe à presque rien, les scanlines disparaissent. */
-.sol { position: fixed; inset: 0; z-index: -1; overflow: hidden;
-  background:
-    radial-gradient(90% 55% at 50% 108%, rgba(255,46,154,.30) 0%, transparent 70%),
-    radial-gradient(70% 45% at 12% 4%, rgba(61,224,255,.16) 0%, transparent 66%),
-    linear-gradient(180deg, var(--nuit) 0%, var(--nuit-2) 38%, var(--violet-nuit) 74%, var(--horizon) 100%);
+/* ─── LA COQUE ─────────────────────────────────────────────────────────────── */
+/* `clip` et non `hidden` : la bande du haut déborde exprès jusqu'aux bords, et
+   `hidden` ferait de la coque un conteneur de défilement — plus rien ne collerait. */
+.app-shell { position: relative; display: flex; flex-direction: column; min-height: 100dvh; overflow-x: clip; }
+/* Sous l'heure et la batterie d'un iPhone, le texte est BLANC quoi qu'on fasse. La
+   bande défile ; ce liseré-là reste, sinon l'heure disparaît sur une carte blanche. */
+.app-shell::before {
+  content: ''; position: fixed; inset: 0 0 auto; z-index: 30;
+  height: env(safe-area-inset-top); background: var(--bande);
 }
-/* Une seule ligne d'horizon lumineuse — le motif des références, en une trace. */
-.sol::after {
-  content: ''; position: absolute; left: -10%; right: -10%; bottom: 16%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--miami) 22%, #FFF 50%, var(--magenta) 78%, transparent);
-  opacity: .55; filter: blur(.4px);
-}
+.app-shell[data-ecran="accueil"]::before { background: var(--marque); }
 
-/* ─── SURFACES — filet fin lumineux, plus aucun biseau de 4 px ────────────── */
-.bloc {
-  position: relative; background: var(--surface-haute);
-  border: 1px solid var(--filet); padding: 16px;
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+.ecran {
+  --largeur: var(--reading-width);
+  --bord: 20px;
+  position: relative; flex: 1 0 auto; width: 100%; max-width: var(--largeur); margin-inline: auto;
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: 0 max(var(--bord), env(safe-area-inset-right)) var(--space-8) max(var(--bord), env(safe-area-inset-left));
 }
-/* Le liseré néon en haut, comme le cadre des références — 1 px, pas 4. */
-.bloc::before {
-  content: ''; position: absolute; top: -1px; left: -1px; right: -1px; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--miami), var(--magenta), transparent);
-  opacity: .85;
-}
-.plat { background: var(--surface); border: 1px solid var(--filet); padding: 16px; }
+.ecran[data-ecran="accueil"], .ecran[data-ecran="garage"], .ecran[data-ecran="saison"] { --largeur: var(--content-width); }
+.ecran:not(:has(.entete)) { padding-top: calc(env(safe-area-inset-top) + var(--space-8)); }
 
-/* ─── TYPOGRAPHIE — le poids fait le travail ───────────────────────────────
-   Chiffres en tabular partout : un chrono qui saute d'une ligne à l'autre est
-   une faute, et ça n'a pas changé. */
-.chiffre {
-  font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -.01em;
-  /* Un montant ne se coupe jamais avant son unité : « 180,50 » sur une ligne et
-     « € » sur la suivante, ce ne sont plus des euros, ce sont deux nombres. */
-  white-space: nowrap;
+.pile { display: flex; flex-direction: column; gap: 10px; }
+.rang { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.rang > *, .pile > *, .bloc > * { min-width: 0; }
+/* Écrit pour qui écoute l'écran, invisible pour qui le regarde. */
+.pour-la-voix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ─── LE BANDEAU D'ENVIRONNEMENT ───────────────────────────────────────────
+   Il dit qu'on n'est PAS sur la vraie application, et ce que ça change. Il se voit
+   sans rien coûter, il ne se referme pas, et il n'a pas la couleur d'une panne :
+   la recette marche. */
+.bandeau-environnement {
+  position: relative; z-index: 20;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+  background: var(--turquoise-texte); color: var(--fond);
+  font-size: var(--text-xs); font-weight: 600; line-height: 1.4; text-align: center;
 }
-/* En contrepartie, c'est le LIBELLÉ qui plie — il en a les moyens. */
-.rang .libelle { min-width: 0; }
-.hud-64 { font-size: 52px; line-height: 1 }
-.hud-40 { font-size: 34px; line-height: 1.05 }
-.hud-24 { font-size: 22px }
-.hud-16 { font-size: 15px }
-.hud-12 { font-size: 13px }
-.hud-10 { font-size: 11px }
-.titre { font-weight: 600; font-size: 26px; letter-spacing: .01em; }
+/* Il a déjà pris la place de l'encoche : la bande qui suit n'a plus à la laisser. */
+.app-shell:has(> .bandeau-environnement) .entete { --encoche: 0px; }
+
+/* ─── LA BANDE DU HAUT — une seule, pour tous les écrans ───────────────────
+   Elle va d'un bord à l'autre alors que l'écran a des marges : les marges négatives
+   la ressortent, et son propre remplissage remet le texte à l'aplomb du reste. */
+.entete {
+  --encoche: env(safe-area-inset-top);
+  --gouttiere: max(var(--bord), calc(50vw - var(--largeur) / 2 + var(--bord)));
+  position: relative; isolation: isolate;
+  margin-inline: calc(50% - 50vw);
+  padding: calc(var(--encoche) + 20px + var(--place-credits, 0px)) var(--gouttiere) calc(var(--pente) + 14px);
+  color: var(--sur-bande);
+}
+.entete::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bande);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--pente)), 0 100%);
+}
+.entete-rang { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.entete-rang > :first-child { min-width: 0; }
+.entete .titre { font-size: var(--text-titre); line-height: .9; overflow-wrap: anywhere; text-wrap: balance; }
+.entete-sous { margin-top: 8px; color: var(--sur-bande-2); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
+/* Le chiffre de l'écran, à droite du titre : un montant, un chrono, un compte. */
+.entete-droite { flex: none; text-align: right; font-size: .9375rem; font-weight: 600; line-height: 1.35; }
+.entete-droite .chiffre { display: block; font-size: var(--text-4xl); line-height: .95; }
+.entete-retour {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--target-small);
+  margin: -12px 0 4px -6px; padding: 0 12px 0 6px;
+  color: var(--sur-bande); font-size: .9375rem; font-weight: 600; line-height: 1;
+}
+.entete-retour svg { width: 20px; height: 20px; }
 
 /* ─── LE COMPTEUR DE CRÉDITS — en haut à gauche, sur tous les écrans ────────
    « Un compteur en haut à gauche qui peut se faire rajouter » — Julian,
-   3 septembre 2026.
+   3 septembre 2026. Il vit dans la coque et se pose SUR la bande.
 
-   ⚠ IL COÛTE DE LA HAUTEUR SUR TOUS LES ÉCRANS, ET C'EST UN ARBITRAGE ASSUMÉ.
-   Le lot 3 venait de passer une semaine à faire tenir chaque page en une vue
-   d'iPhone ; ajouter une ligne à la coque va contre ce travail, et il fallait
-   que ça se paie le moins possible. D'où une seule ligne, la hauteur du texte
-   et rien de plus : pas de cadre, pas de fond, pas de marge basse — c'est le
-   bloc suivant qui porte l'écart. Mesuré à 375 × 812 : le compteur pris seul
-   ajoute une vingtaine de pixels, soit moins de 3 % de la hauteur utile.
-
-   ⚠ PAS DE CADRE, ET CE N'EST PAS QU'UNE ÉCONOMIE DE PLACE. Toutes les formes
-   encadrées de ce produit se tapent — puce, lien, bouton, onglet. Encadrer un
-   nombre qui ne fait que se lire apprendrait au pouce un cadre qui ne répond
-   pas, et c'est le genre de détail qui fait douter du reste de l'écran.
-
-   ⚠ ET IL NE ROUGIT JAMAIS, MÊME À ZÉRO. Le rouge de ce produit ne dit qu'une
-   chose — « ceci part et ne revient pas ». Zéro crédit ne casse rien et ne perd
-   rien : il y a seulement un geste payant qu'on ne peut pas faire aujourd'hui.
-   Le teindre en `--alerte` affaiblirait le rouge là où il compte vraiment. */
+   ⚠ PAS DE CADRE. Toutes les formes encadrées de ce produit se tapent ; encadrer
+   un nombre qui ne fait que se lire apprendrait au pouce un cadre qui ne répond pas.
+   ⚠ ET IL NE CHANGE JAMAIS DE COULEUR, MÊME À ZÉRO. Zéro crédit ne casse rien et
+   ne perd rien : il y a seulement un geste payant qu'on ne peut pas faire
+   aujourd'hui. */
 .hud-credits {
-  display: flex; align-items: baseline; gap: 6px;
-  margin: 0 0 10px; padding: 0;
+  position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); left: var(--bord);
+  display: flex; align-items: baseline; gap: 5px;
+  color: var(--sur-bande); font-size: .9375rem; font-weight: 600; line-height: 1.2;
 }
-.hud-credits .chiffre {
-  font-size: 15px; font-weight: 600; color: var(--miami);
-  font-variant-numeric: tabular-nums; line-height: 1;
-}
-.hud-credits .mot {
-  font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--encre-tenue); line-height: 1;
-}
-
-.libelle {
-  color: var(--encre-faible); font-size: 12px; font-weight: 500;
-  letter-spacing: .14em; text-transform: uppercase;
-}
-
-/* Le dégradé néon des références, en remplissage de texte. Réservé aux titres
-   et au chrono du jour — une occurrence par écran, comme le 64 px de l'épine. */
-.neon {
-  background: linear-gradient(96deg, var(--miami) 0%, #A88BFF 46%, var(--magenta) 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-/* Lueur d'accent — JAMAIS derrière du texte courant. */
-.lueur { text-shadow: 0 0 18px rgba(61,224,255,.45); }
-.lueur-record { text-shadow: 0 0 22px rgba(176,38,255,.55); }
-
-/* ─── BOUTON PRIMAIRE — dégradé néon, net, sans biseau ─────────────────────
-   La cible reste généreuse. Rappel de l'épine, qui vaut toujours : aucune
-   littérature ne couvre la saisie gantée sur écran capacitif. [ASSUMPTION] */
-.bouton {
-  display: flex; align-items: center; justify-content: center;
-  width: 100%; min-height: var(--cible-primaire);
-  font-family: var(--face); font-size: 15px; font-weight: 600;
-  letter-spacing: .1em; text-transform: uppercase;
-  color: #05080F; border: none; cursor: pointer; padding: 10px 16px;
-  background: linear-gradient(96deg, var(--miami) 0%, #7CC8FF 40%, var(--magenta) 100%);
-  box-shadow: 0 0 24px rgba(61,224,255,.22);
-}
-.bouton:active { transform: translateY(1px); box-shadow: 0 0 10px rgba(61,224,255,.18); }
-.bouton[disabled] { opacity: .35; box-shadow: none; }
-.bouton.secondaire {
-  background: transparent; color: var(--encre);
-  border: 1px solid var(--filet-vif); box-shadow: none;
-  min-height: var(--cible-min); font-weight: 500; letter-spacing: .06em;
-}
-
-/* ─── CE QUI DÉTRUIT — sa propre forme, pas une nuance du secondaire ───────
-   `.bouton.secondaire` portait aussi bien « Retirer définitivement » que
-   « Ajouter à entretien » : deux gestes opposés dans un seul dessin. Gants aux
-   mains, on tape la forme qu'on reconnaît avant d'avoir fini de lire la phrase
-   — et c'est ainsi qu'on efface une journée en croyant fermer un panneau.
-
-   Le rouge vient de `--alerte`, jamais d'une valeur écrite ici, ET IL NE SERT
-   QU'À ÇA dans tout le produit : la jauge de budget ne rougit pas au
-   dépassement (dépasser son budget n'est pas une faute), l'horloge au-delà de
-   son intervalle porte le jaune de `.plus-lent`, et rien ne porte de pastille.
-   Un rouge qui sert à deux choses ne sert plus à rien.
-
-   ⚠ ET LA COULEUR N'EST JAMAIS SEULE (UX-DR8). Deux signes la doublent PARTOUT,
-   sur les 26 gestes rouges du produit : le MOT dit ce qui part — retirer,
-   supprimer, effacer, oublier — et la FORME — filet plein sur tout le tour,
-   texte de la même teinte — se distingue du secondaire même pour un œil qui ne
-   sépare pas les rouges des gris. Retirer l'un des deux ramène le défaut que
-   l'autre couvrait.
-
-   ⚠ CE COMMENTAIRE AJOUTAIT UN TROISIÈME SIGNE, « la CONFIRMATION en deux temps
-   reste entière », ET C'ÉTAIT FAUX POUR LA MOITIÉ D'ENTRE EUX. Les deux temps
-   existent pour 6 gestes — une journée de roulage et tout ce qu'elle emporte,
-   une chute, le compte entier, une photo de l'album, une photo de crash et une
-   vidéo de crash —
-   soit 12 boutons rouges sur 26, l'ouvrant et le confirmant. Les 14 autres partent au premier tap :
-   « Retirer ce que la sonde a écrit », et six « retirer » au bout d'une ligne
-   de liste (une horloge, une pièce d'atelier, une pièce d'équipement, une ligne
-   de chargement, une tâche d'avant d'y aller, une chose qu'on venait chercher),
-   et les quatre du chantier d'hiver (16 sept. 2026) : « retirer » une étape ou
-   un achat, « Pas encore faite » qui retire du carnet le geste qu'une coche
-   avait consigné, « Annuler l'achat » qui retire sa dépense du budget. Et
-   « Retirer le relevé » du compteur sur une ligne du carnet (27 sept. 2026).
-   Et « Retirer cette date du plan », au bas de sa fiche, et « Retirer » une date
-   tapée sur la page publique (25 déc. 2026) : un projet, jamais une journée
-   roulée. Tous se refont en un tap ou deux.
-   La règle réelle est là : les deux temps gardent ce qui ne se retape pas, pas
-   ce qui se retape en cinq secondes.
-
-   ⚠ ET LA PHOTO EST ENTRÉE DANS LE PREMIER GROUPE, PAS DANS LE SECOND — récit
-   18.2. Une ligne de chargement se retape en cinq secondes ; un cliché du
-   12 septembre ne se retape pas du tout. Sa confirmation dit aussi qu'elle part
-   SEULE, parce que la seule suppression de photo qui existait jusque-là
-   emportait la journée entière.
-
-   ⚠ ET LA VIDÉO DE CRASH SUIT LA PHOTO, POUR UNE RAISON PLUS FORTE — récit 23.10.
-   Une photo de crash ne se retape pas ; une vidéo de crash ne se retape ni ne se
-   refilme, et elle peut de surcroît être en cours de versement au moment où on
-   la retire. Sa confirmation dit donc, comme celle de la photo, que les deux
-   copies partent — maintenant ou au retour du réseau.
-
-   Ces 25 se répartissent en 6 `.bouton.destructif` et 20 `.lien.destructif`, et
-   un essai unitaire recompte les trois nombres écrits ici. Un commentaire est la
-   mémoire du défaut dans ce dépôt : celui-ci décrivait une garde qu'on croyait
-   tenue et qui ne tenait qu'à moitié, et c'est pire qu'une garde absente, parce
-   qu'on cesse de regarder. */
-.bouton.destructif {
-  background: transparent; color: var(--alerte);
-  border: 1px solid var(--alerte); box-shadow: none;
-  min-height: var(--cible-min); font-weight: 600; letter-spacing: .06em;
-}
-/* Le même geste posé en lien — « retirer » au bout d'une ligne de liste.
-   ⚠ SON PORTEUR DE ROUGE A CHANGÉ LE 2 SEPTEMBRE 2026, et il fallait qu'il
-   change. Ce commentaire disait : « il n'a pas de cadre à teindre : le trait
-   sous le mot le porte ». Le lien a maintenant un cadre, et il n'a plus de
-   trait — la phrase était donc devenue fausse dans ses deux moitiés, et un
-   commentaire faux sur le rouge du produit est le pire endroit où en laisser un.
-   Le cadre teint remplace le trait teint, et la crainte d'origine tombe avec :
-   un cadre rouge ne peut pas se lire comme un lien visité, puisqu'il n'y a plus
-   de lien souligné nulle part à confondre avec lui. Le mot reste rouge aussi :
-   la couleur ne porte jamais seule (UX-DR8). */
-.lien.destructif { color: var(--alerte); border-color: var(--alerte); }
-
-/* ─── LES MOLETTES — le geste ne change pas, seule la peau s'allège ───────── */
-.molettes { display: flex; gap: 10px; align-items: stretch; }
-.molette { flex: 1; display: flex; flex-direction: column; }
-.molette-cadre {
-  position: relative; overflow-y: auto; scroll-snap-type: y mandatory;
-  background: rgba(8,12,28,.6); border: 1px solid var(--filet);
-  -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(180deg, transparent, #000 26%, #000 74%, transparent);
-}
-.molette-cadre::-webkit-scrollbar { display: none }
-.molette-item {
-  scroll-snap-align: center; display: flex; align-items: center; justify-content: center;
-  font-size: 30px; font-weight: 600; color: var(--encre-tenue);
-  font-variant-numeric: tabular-nums;
-}
-.molette-item[data-actif='1'] { color: var(--miami); text-shadow: 0 0 16px rgba(61,224,255,.5); }
-.molette-sep { display: flex; align-items: center; font-size: 26px; color: var(--encre-tenue); padding-top: 18px }
-
-/* ─── SAISIE ───────────────────────────────────────────────────────────────── */
-.champ {
-  width: 100%; min-height: var(--cible-min);
-  background: rgba(8,12,28,.6); color: var(--encre);
-  font-family: var(--face); font-size: 18px;
-  border: 1px solid var(--filet); padding: 10px 14px;
-}
-.champ:focus { outline: none; border-color: var(--filet-vif); box-shadow: 0 0 16px rgba(61,224,255,.15) }
-.champ::placeholder { color: var(--encre-tenue) }
-
-/* Le sélecteur de circuits : des rangs pleine largeur, pas des pastilles.
-   La cible d'un doigt ganté se gagne en HAUTEUR et en largeur constante — une
-   pastille qui se dimensionne sur son texte fait de « Albi » une cible deux
-   fois plus petite que « Croix-en-Ternois », et c'est le nom court qu'on rate. */
-.circuits { display: flex; flex-direction: column; gap: 2px; margin-top: -4px }
-.circuit {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; min-height: var(--cible-min); padding: 10px 14px; text-align: left;
-  background: rgba(8,12,28,.45); border: 1px solid var(--filet); border-top: none;
-  color: var(--encre-faible); font-family: var(--face); cursor: pointer;
-}
-.circuit:first-child { border-top: 1px solid var(--filet) }
-.circuit:active { background: rgba(61,224,255,.10); color: var(--encre) }
-.circuit .nom { font-size: 16px }
-.circuit .libelle { color: var(--encre-tenue) }
-
-/* ─── UN RANG DE COMMANDES EST UNE GRILLE, PLUS UN TAS ─────────────────────
-   « les boutons c'est n'importe quoi, revois l'organisation et le layout des
-   boutons de l'app » — Julian, 3 septembre 2026, capture à l'appui.
-
-   Ce qu'on voyait sur la capture : MAINTENANCE et FINANCE sur une ligne,
-   PERFORMANCE seul en dessous, les trois de largeurs différentes ; Casque large
-   comme son mot, Combinaison large comme le sien ; « Remplacer la photo »,
-   « retirer » et « Déclarer une pièce » chacun à SA largeur, empilés en escalier.
-   Aucune de ces largeurs ne voulait dire quoi que ce soit : elles disaient la
-   longueur du mot, et rien d'autre. Un écran où la taille d'une commande ne
-   signifie rien est un écran qu'on relit à chaque fois, gants aux mains.
-
-   ⚠ `flex-wrap: wrap` EST CE QUI PRODUISAIT L'ESCALIER, et ce n'est pas une
-   erreur de réglage : c'est ce que `wrap` FAIT. Il pose les enfants à leur
-   largeur naturelle et retourne à la ligne quand ça déborde. Le résultat est
-   correct au pixel près et illisible d'un coup d'œil.
-
-   ⚠ GRILLE ET NON `flex: 1 1 <base>`, ET LA DIFFÉRENCE SE VOIT SUR LA DERNIÈRE
-   LIGNE. En flex, les enfants d'une ligne incomplète s'étirent pour la remplir :
-   huit catégories donneraient trois cellules de 109 px, puis trois, puis DEUX de
-   167 px — la dernière ligne trahit la grille des deux premières. `auto-fit`
-   pose des colonnes de largeur égale une fois pour toutes ; une ligne incomplète
-   laisse ses colonnes vides au lieu de gonfler celles qui restent.
-
-   96 px est le plancher d'une colonne : à 375 px de large — le plus petit iPhone
-   visé — il en tient trois, ce qui est le nombre de choix des deux rangs les plus
-   vus du produit (MAINTENANCE · FINANCE · PERFORMANCE, puis Moto · Catégorie ·
-   Mois). Un mot trop long pour sa colonne passe à la ligne DANS sa cellule, et
-   ses voisines s'alignent sur sa hauteur : une commande plus haute, jamais une
-   grille cassée. */
-.puces, .actions-materiel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-}
-/* Les enfants remplissent leur cellule, en largeur comme en hauteur. Sans ça,
-   `.lien` garderait son `align-self: flex-start` — il est fait pour une commande
-   isolée dans une colonne, où s'étirer sur toute la largeur serait grotesque —
-   et rouvrirait l'escalier à l'intérieur même de la grille. */
-.puces > *, .actions-materiel > * {
-  align-self: stretch;
-  justify-content: center;
-  text-align: center;
-}
-.puce {
-  min-height: var(--cible-min); padding: 10px 16px;
-  font-size: 13px; font-weight: 500; letter-spacing: .06em;
-  background: rgba(8,12,28,.5); color: var(--encre-faible);
-  border: 1px solid var(--filet); cursor: pointer; display: flex; align-items: center;
-}
-.puce[data-actif='1'] {
-  color: #05080F; border-color: transparent; font-weight: 600;
-  background: linear-gradient(96deg, var(--miami), #9FD8FF);
-}
-
-/* La photo réelle de la machine. Elle tient la MÊME scène que le sprite, à la
-   même place et à la même taille : passer de l'un à l'autre ne doit pas faire
-   sauter la page, sinon le refus d'un portrait ressemble à une casse. */
-.photo-machine {
-  max-width: 100%; max-height: 100%; object-fit: contain;
-  image-rendering: auto;
-}
-
-/* L'ATELIER — trois blocs, et leur séparation est une clause de sécurité
-   (FR-46), pas un choix de mise en page. Chacun porte un liseré de teinte
-   distincte sur son bord gauche : à la lecture rapide, on ne peut pas prendre
-   une ligne d'entretien pour une ligne de cosmétique. */
-.atelier { gap: 8px; border-left: 3px solid var(--filet); }
-.atelier.entretien { border-left-color: var(--miami); }
-.atelier.amelioration { border-left-color: var(--encre-tenue); }
-.atelier.reparation_non_vitale { border-left-color: var(--magenta); }
-/* Les deux modules ajoutés au garage. Ils reprennent la peau de l'atelier —
-   même filet à gauche, même tête repliable — parce qu'ils se lisent au même
-   niveau : ce sont des postes du garage, pas des écrans annexes. Leur couleur
-   les distingue sans les séparer. */
-.atelier.budget { border-left-color: var(--plus-lent); }
-.atelier.equipement { border-left-color: var(--chaud); }
-.atelier-tete .pile { align-items: flex-start; text-align: left; }
-.atelier-tete {
-  background: none; border: none; padding: 0; width: 100%; cursor: pointer;
-  font-family: var(--face); text-align: left; min-height: 32px;
-}
-.atelier-raccourcis {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
-}
-.atelier-raccourci {
-  min-width: 0; min-height: 68px; padding: 9px 3px 8px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
-  color: var(--encre); cursor: pointer; font-family: var(--face); text-align: center;
-  border-left: 3px solid var(--filet);
-}
-.atelier-raccourci.entretien { border-left-color: var(--miami); }
-.atelier-raccourci.amelioration { border-left-color: var(--encre-tenue); }
-.atelier-raccourci.reparation_non_vitale { border-left-color: var(--magenta); }
-.atelier-raccourci .libelle {
-  max-width: 100%; font-size: 11px; line-height: 1.25; letter-spacing: .05em;
-  overflow: hidden; text-overflow: ellipsis;
-}
-.ligne-atelier { align-items: center; gap: 10px; padding: 4px 0; }
-.ligne-atelier .texte { font-size: 15px; }
-
-/* L'ÉCRAN LÉGAL. Du texte long, donc la seule chose qui compte est la LARGEUR
-   DE LIGNE : au-delà d'une soixantaine de signes, l'œil perd la ligne suivante
-   et personne ne lit une politique de confidentialité deux fois. */
-.legal { display: flex; flex-direction: column; gap: 16px; }
-.legal .titre { font-size: 24px; margin-top: 8px; }
-.legal .texte { max-width: 62ch; line-height: 1.55; }
-.legal .note { max-width: 62ch; }
-/* Dans une PHRASE, un lien redevient un lien : le cadre découperait un mot au
-   milieu d'un paragraphe. C'est le seul contexte du produit où le soulignement
-   est la forme juste — celle d'un document, parce que c'en est un. */
-.legal .lien { display: inline; padding: 0; border: 0; text-decoration: underline; }
-
-/* Le lien de réarrangement est DISCRET par exigence, pas par goût : FR-15
-   interdit qu'il ressemble à une étape d'installation. Il se trouve quand on le
-   cherche et ne se remarque pas quand on ne le cherche pas. */
-.lien.discret {
-  font-size: 11px; color: var(--encre-tenue); align-self: flex-start;
-  /* Sans cadre : un cadre le rendrait aussi visible que les commandes qu'il
-     doit justement ne pas concurrencer. */
-  border: 0; text-decoration: underline; padding: 6px 0;
-}
-
-/* LA COURBE. Rien de lissé, rien de flou : `crispEdges` sur le tracé comme sur
-   les points, et une hauteur fixe pour que trois roulages et quinze occupent la
-   même place — sinon l'écran saute d'une ouverture à l'autre. */
-.courbe .trace { width: 100%; height: 120px; display: block; }
-
-/* L'USURE. Aucun rouge, aucune pastille, aucune barre qui se remplit : le
-   produit dit OÙ EN EST la machine, il ne dit pas ce qu'il faut faire. Un
-   dépassement se lit sur le chiffre et se dit en toutes lettres. */
-.usure { border-left: 3px solid var(--filet); }
-
-/* LA CHECKLIST. Une coche est une CIBLE DE DOIGT GANTÉ : elle occupe toute la
-   largeur de son libellé et pas seulement un carré de 20 px. */
-.coche {
-  display: flex; align-items: center; gap: 10px; flex: 1; min-height: var(--cible-min);
-  background: none; border: none; padding: 0; text-align: left; cursor: pointer;
-  font-family: var(--face); color: var(--encre-faible);
-}
-.coche::before {
-  content: ''; width: 18px; height: 18px; flex: 0 0 18px;
-  border: 1px solid var(--filet-vif); background: transparent;
-}
-.coche[data-actif='1'] { color: var(--encre); }
-.coche[data-actif='1']::before { background: var(--miami); border-color: var(--miami); }
-
-/* ─── SÉMANTIQUE — le signe porte le sens, jamais la couleur seule ────────── */
-.mieux { color: var(--mieux) } .plus-lent { color: var(--plus-lent) }
-.record { color: var(--record) } .record-texte { color: var(--record-clair) }
-.miami { color: var(--miami) } .faible { color: var(--encre-faible) }
-.alerte { color: var(--alerte) }
-
-/* ─── MISE EN PAGE ─────────────────────────────────────────────────────────── */
-.ecran {
-  max-width: 480px; margin: 0 auto; min-height: 100%;
-  display: flex; flex-direction: column; gap: 20px;
-  padding: calc(env(safe-area-inset-top) + 22px) calc(env(safe-area-inset-right) + 18px)
-           calc(env(safe-area-inset-bottom) + 92px) calc(env(safe-area-inset-left) + 18px);
-}
-.pile { display: flex; flex-direction: column; gap: 10px }
-.rang { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
-
-/* ─── CE QUI MENACE LA SAISON ──────────────────────────────────────────────
-   Le liseré est AMBRE et non rouge : rien n'est cassé, rien n'est perdu, et
-   dramatiser une information vraie est le meilleur moyen qu'on cesse de la
-   lire. Il porte le même jaune que « ce qui attend », parce que c'est ce que
-   c'est — quelque chose qui attend un geste. */
-.bloc.abri { border-left: 3px solid var(--plus-lent); }
-
-/* ─── LE BANDEAU D'ENVIRONNEMENT ───────────────────────────────────────────
-   Il doit se voir sans rien coûter au produit : une bande fine, jaune, en haut,
-   qui ne se referme pas et ne se scrolle pas. Le jaune est déjà la couleur de
-   « ce qui attend » dans ce système — pas le rouge, qui dirait une panne alors
-   qu'il n'y en a aucune. */
-.bandeau-environnement {
-  position: sticky; top: 0; z-index: 20;
-  margin: 0; padding: 6px 12px calc(6px + env(safe-area-inset-top));
-  padding-top: calc(6px + env(safe-area-inset-top));
-  /* `--plus-lent` est déjà le jaune de « ce qui attend » dans ce système.
-     Le rouge dirait une panne, et il n'y en a aucune : la recette marche. */
-  background: var(--plus-lent); color: var(--nuit);
-  font-family: var(--face); font-size: 10.5px; font-weight: 700;
-  letter-spacing: .10em; text-transform: uppercase; text-align: center;
-}
+.ecran:has(> .hud-credits) { --place-credits: 24px; }
+.ecran:has(> .hud-credits):not(:has(.entete)) .hud-credits { color: var(--encre); }
+.app-shell:has(> .bandeau-environnement) .hud-credits { top: 12px; }
 
 /* ─── BARRE BASSE ──────────────────────────────────────────────────────────── */
 .barre {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex;
-  background: rgba(7,11,26,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid var(--filet); padding-bottom: env(safe-area-inset-bottom);
+  position: fixed; inset: auto 0 0; z-index: 10; display: flex;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--bande);
 }
 .onglet {
-  flex: 1; min-height: var(--cible-min);
-  /* En COLONNE depuis que les cinq portent un glyphe : le mot au-dessus, le
-     dessin dessous. Les deux onglets sans mot (accueil, compte) n'ont qu'un
-     enfant et se centrent donc exactement comme avant. */
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px;
-  font-family: var(--face); font-size: 12px; font-weight: 600; letter-spacing: .12em;
-  color: var(--encre-tenue); background: none; border: none; cursor: pointer;
-  border-top: 2px solid transparent;
+  flex: 1 1 0; min-width: 0; min-height: 60px; margin-inline: 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--sur-bande-2); font-size: .75rem; font-weight: 600; line-height: 1;
+  transition: background var(--motion-fast);
 }
-/* ⚠ 8,5 px ET .06em D'INTERLETTRE, ET C'EST MESURÉ. Le mot le plus large est
-   ROULAGES : à 12 px et .12em il occupait 73,2 px des 75 disponibles, et il n'y
-   avait plus de place pour autre chose. Sous le glyphe il n'a plus besoin de
-   porter l'onglet à lui seul — il le NOMME, le dessin le montre — donc il
-   rétrécit, et huit caractères repassent largement dans la case. */
-.onglet .mot { font-size: 8.5px; letter-spacing: .06em; line-height: 1; }
-.onglet[data-actif='1'] { color: var(--miami); border-top-color: var(--miami) }
+.onglet svg { width: 22px; height: 22px; }
+/* Le blanc et le rouge ensemble, plus `aria-current` : jamais la couleur seule. */
+.onglet[data-actif='1'] { background: var(--marque); color: var(--sur-marque); border-radius: 8px; }
 
-/* ─── LE GARAGE ────────────────────────────────────────────────────────────
-   La machine devient une présence. Deux règles s'y voient : une machine sans
-   portrait garde sa place (AD-2), et tous les chiffres portent sur l'OBJET —
-   c'est la machine qui monte en niveau, jamais le pilote. */
-.garage { display: flex; flex-direction: column; gap: 14px; }
-/* ⚠ `center` ET NON `baseline`, ET C'EST UN VRAI DÉFAUT QU'ON ÉVITE. Une tête
-   de page aligne un LIEN de 40 px de haut et un libellé d'une ligne : sur la
-   ligne de base, le libellé remonte de toute la hauteur du lien et sort par le
-   haut de l'écran — vu sur la capture, « DANS 18 JOURS » à moitié coupé sous le
-   bandeau. La même tête sert à la fiche de circuit, où le second élément est le
-   PAYS : il n'apparaît que quand le référentiel est descendu, c'est-à-dire
-   jamais encore. Le défaut y dort.
+/* ─── L'AVERTISSEMENT PERMANENT — récit 17.5 ───────────────────────────────
+   La contrepartie posée par Julian le 25 août pour lever trois règles écrites
+   d'un coup : le mot « objectif » interdit à l'écran, la cible chiffrée de chrono,
+   et les caps de bravoure. Il paie une chose réelle — une promesse qu'on s'est
+   faite avant de partir pèse sur la décision qu'on prend en piste.
 
-   ⚠ ET CETTE CORRECTION VIVAIT QUATRE CENTS LIGNES PLUS BAS, dans une SECONDE
-   déclaration de `.garage-tete` au premier niveau. Elle marchait — la cascade
-   la faisait gagner — mais qui lisait celle-ci lisait `baseline` et croyait le
-   défaut présent, pendant que qui lisait celle-là ne voyait pas ce qu'elle
-   corrigeait. C'est le troisième doublon de sélecteur trouvé en deux jours,
-   après `.vignette` et `.barre` ; un essai unitaire les refuse maintenant tous. */
-.garage-tete { display: flex; justify-content: space-between; align-items: center; }
-.garage-tete b { color: var(--miami); font-weight: 600; }
-.garage-titre .marque {
-  font-size: 11px; letter-spacing: .20em; text-transform: uppercase; color: var(--miami);
-}
-.garage-titre .modele {
-  font-size: 26px; font-weight: 600; line-height: 1.1; margin-top: 2px; letter-spacing: -.01em;
-}
-/* Les deux gestes de la tête du garage tiennent sur une ligne quand ils
-   peuvent, et passent à la ligne quand le nom de la moto est long — un libellé
-   ne doit jamais sortir par la droite d'un écran de 390 px, défaut déjà payé
-   une fois sur la ligne d'équipement. Le panneau qui s'ouvre sous eux prend la
-   largeur entière : une annonce de coût qui se lit en colonne de 120 px ne se
-   lit pas. */
-.garage-titre .actions-titre {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-top: 2px;
-}
-.garage-titre .actions-titre > .bloc { flex: 1 0 100%; margin-top: 6px; }
+   ⚠ IL NE SE FERME PAS, et il n'a donc aucun bouton. Un avertissement qu'on peut
+   renvoyer d'un tap est un avertissement qu'on renvoie une fois pour toutes le
+   premier jour. Il est discret et il reste.
 
-/* La scène : une seule ligne d'horizon lumineuse, à hauteur du contact des pneus,
-   pour que la machine soit POSÉE et non flottante. Le fond n'est jamais noir plat. */
-.garage .scene { position: relative; display: grid; place-items: center; padding: 4px 0 10px; }
-.garage .scene::before {
-  content: ''; position: absolute; left: 2%; right: 2%; bottom: 22%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--filet-vif) 18%, var(--filet-vif) 82%, transparent);
-  box-shadow: 0 0 12px 1px rgba(61, 224, 255, .32);
+   La marge du bas laisse passer la barre de navigation, qui est fixe : sans elle,
+   la dernière ligne vit derrière les onglets. */
+.avertissement {
+  width: 100%; max-width: var(--reading-width); margin: 0 auto;
+  padding: var(--space-4) 20px calc(var(--nav-height) + var(--space-6) + env(safe-area-inset-bottom));
+  font-size: var(--text-xs); line-height: 1.5;
 }
-/* `pixelated` est ce qui rend le sprite légitime : agrandi au plus proche voisin, il
-   reste net à toute taille. Un lissage le trahirait en photo floue. */
-.garage .sprite {
-  position: relative; width: 100%; height: auto; display: block;
-  image-rendering: pixelated;
-  -webkit-box-reflect: below 1px linear-gradient(transparent 74%, rgba(255, 255, 255, .07));
+
+/* ─── TYPOGRAPHIE — la taille et la pente font le travail ──────────────────── */
+:where(.titre, .titre-section, .chiffre, .bouton, .va) {
+  font-family: var(--font-display); font-style: italic; font-weight: 800; letter-spacing: 0;
 }
-/* Sans portrait, la scène existe quand même. Le garage ne réclame jamais une photo. */
-.garage .silhouette {
-  position: relative; width: 100%; aspect-ratio: 16 / 9;
-  background: repeating-linear-gradient(-45deg, var(--surface) 0 6px, transparent 6px 12px);
-  border: 1px solid var(--filet);
-  display: grid; place-items: center; padding: 18px;
+.titre { font-size: var(--text-2xl); line-height: 1; overflow-wrap: anywhere; }
+.titre-section { font-size: 1.625rem; line-height: 1; }
+/* Chiffres de même largeur partout : un chrono qui saute d'une ligne à l'autre est
+   une faute. Et un montant ne se coupe jamais avant son unité : « 180,50 » sur une
+   ligne et « € » sur la suivante, ce ne sont plus des euros, ce sont deux nombres. */
+.chiffre { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* En contrepartie, c'est le LIBELLÉ qui plie — il en a les moyens. */
+.rang .libelle { min-width: 0; }
+.hud-64 { font-size: var(--text-geant); line-height: .88; }
+.hud-40 { font-size: 2.75rem; line-height: .95; }
+.hud-24 { font-size: 1.75rem; line-height: 1; }
+.hud-16 { font-size: 1.3125rem; line-height: 1.1; }
+.hud-12 { font-size: 1.0625rem; line-height: 1.2; }
+.hud-10 { font-size: .9375rem; line-height: 1.2; }
+
+/* Le nom d'une donnée. Ni capitales, ni interlettrage : c'était une étiquette, c'est
+   redevenu un mot. */
+.libelle { color: var(--encre-2); font-size: .9375rem; font-weight: 600; line-height: 1.35; }
+.texte { font-size: 1rem; line-height: 1.5; }
+.note { color: var(--encre-3); font-size: var(--text-sm); line-height: 1.5; }
+/* UN SOUS-TITRE EST UNE PHRASE, pas une étiquette : « ce qui sert une journée
+   circuit sans appartenir à une moto » se lit, il ne se scande pas. */
+.sous-titre { color: var(--encre-3); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; }
+
+/* ─── SÉMANTIQUE — le signe porte le sens, jamais la couleur seule ──────────── */
+.mieux { color: var(--mieux); }
+.plus-lent { color: var(--plus-lent); }
+.faible { color: var(--encre-3); }
+.alerte { color: var(--alerte); }
+/* L'erreur porte son mot, jamais seulement sa couleur. Elle n'appartient à aucun
+   écran : une classe dont le sens dépend de l'endroit où elle tombe n'en est pas une. */
+.mot-erreur { padding-left: 12px; border-left: 4px solid var(--alerte); color: var(--alerte); font-size: .9375rem; font-weight: 600; line-height: 1.45; }
+
+/* ─── SURFACES — une carte est un aplat, et rien ne l'entoure ───────────────── */
+.bloc, .plat { position: relative; padding: var(--space-4); background: var(--surface); }
+.bloc .bloc, .bloc .plat { background: var(--surface-2); }
+
+/* ─── LE TÉMOIN DE SAUVEGARDE — récit 22.3 ─────────────────────────────────
+   ⚠ UN LISERÉ, PAS UN ROND QUI TOURNE, et la forme était DÉJÀ décidée
+   (EXPERIENCE.md : « un indicateur de chargement au paddock est un aveu », et « un
+   liseré discret sur la carte concernée, jamais une modale, jamais un blocage »).
+
+   ⚠ IL EST SUR LA CARTE CONCERNÉE, PAS EN HAUT DE L'ÉCRAN. Un témoin global dit
+   « l'application travaille » ; un liseré dit « CETTE chose-là est gardée ». Il ne
+   dit rien du réseau ni de l'envoi — ce qui n'est pas parti n'est pas perdu. */
+.bloc[data-garde="1"] { box-shadow: inset 3px 0 0 var(--turquoise); transition: box-shadow .2s steps(2); }
+.bloc[data-garde="0"] { transition: box-shadow .5s steps(3); }
+
+/* ─── LE GESTE DE L'ÉCRAN ──────────────────────────────────────────────────
+   La cible reste généreuse. Rappel de l'épine, qui vaut toujours : aucune
+   littérature ne couvre la saisie gantée sur écran capacitif. [ASSUMPTION] */
+.bouton {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: var(--cible-primaire); padding: 8px 20px;
+  background: var(--marque); color: var(--sur-marque);
+  font-size: 1.5rem; line-height: 1.05; text-align: center; text-decoration: none; cursor: pointer;
+  transition: background var(--motion-fast), transform var(--motion-fast);
 }
-/* Le texte se pose SUR les hachures, donc il lui faut son propre fond : sans
-   lui, une diagonale passe au milieu d'une lettre sur deux. */
-.garage .silhouette .absente {
-  max-width: 30ch; text-align: center; font-size: 13px; line-height: 1.5;
-  color: var(--encre-tenue); background: rgba(7, 11, 26, .78); padding: 10px 12px;
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+label.bouton { cursor: pointer; }
+.bouton:active { transform: translateY(1px); }
+.bouton[disabled] { background: var(--filet); color: var(--encre-3); cursor: not-allowed; }
+.bouton svg { flex: none; width: 22px; height: 22px; }
+/* Un seul rouge plein par écran : tout le reste se cerne d'encre. */
+.bouton.secondaire {
+  min-height: var(--cible-min); background: transparent; color: var(--encre);
+  box-shadow: inset 0 0 0 2px currentColor; font-size: 1.3125rem;
 }
-.garage .silhouette .absente b {
-  display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
-  font-weight: 600; color: var(--encre); margin-bottom: 4px;
+.bouton.secondaire[disabled] { color: var(--encre-3); }
+
+/* Deux gestes de même poids, côte à côte et de même taille. */
+.deux-gestes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.deux-gestes .bouton { height: 100%; padding-inline: 8px; font-size: 1.1875rem; }
+.deux-gestes .bouton svg { display: none; }
+.deux-gestes > .lien { justify-content: center; padding-inline: 8px; text-align: center; }
+
+/* ─── CE QUI DÉTRUIT — sa propre forme, pas une nuance du reste ────────────
+   Gants aux mains, on tape la forme qu'on reconnaît avant d'avoir fini de lire la
+   phrase — et c'est ainsi qu'on efface une journée en croyant fermer un panneau.
+
+   ⚠ LE ROUGE N'EST PLUS RÉSERVÉ À ÇA, depuis que la maison est rouge. Il l'a été
+   d'août à décembre 2026. Ce qui détruit a donc pris une teinte à lui, une brique
+   tirée de `--alerte`, qui ne sert à RIEN d'autre dans tout le produit : la jauge de
+   budget n'en prend pas au dépassement (dépasser son budget n'est pas une faute),
+   l'horloge au-delà de son intervalle porte l'ambre de `.plus-lent`, et rien ne
+   porte de pastille. Une teinte qui sert à deux choses ne sert plus à rien.
+
+   ⚠ ET LA COULEUR N'EST JAMAIS SEULE (UX-DR8). Deux signes la doublent PARTOUT,
+   sur les 26 gestes rouges du produit : le MOT dit ce qui part — retirer, supprimer,
+   effacer, oublier — et la FORME — un filet sur tout le tour, jamais un aplat — se
+   distingue du geste de l'écran même pour un œil qui ne sépare pas une brique d'un
+   rouge. Retirer l'un des deux ramène le défaut que l'autre couvrait.
+
+   ⚠ LA CONFIRMATION EN DEUX TEMPS N'EST PAS UN TROISIÈME SIGNE : elle n'existe que
+   pour 6 gestes — une journée de roulage et tout ce qu'elle emporte, une chute, le
+   compte entier, une photo de l'album, une photo de crash et une vidéo de crash —
+   soit 12 boutons sur 26, l'ouvrant et le confirmant. Les 14 autres partent au
+   premier tap et se refont en un tap ou deux : ce que la sonde a écrit, une ligne de
+   liste (une horloge, une pièce d'atelier, une pièce d'équipement, une ligne de
+   chargement, une tâche d'avant d'y aller, une chose qu'on venait chercher), les
+   quatre du chantier d'hiver, le relevé du compteur, une date du plan et une date
+   tapée sur la page publique. La règle réelle est là : les deux temps gardent ce qui
+   ne se retape pas. Une photo du 12 septembre ne se retape pas, une vidéo encore
+   moins, et leur confirmation dit que les deux copies partent.
+
+   Ces 26 se répartissent en 6 `.bouton.destructif` et 20 `.lien.destructif`, et un
+   essai unitaire recompte les trois nombres écrits ici. Un commentaire est la mémoire
+   du défaut dans ce dépôt : quand il ment, on cesse de regarder. */
+.bouton.destructif {
+  min-height: var(--cible-min); background: transparent; color: var(--alerte);
+  border: 2px solid var(--alerte); font-size: 1.3125rem;
 }
+
+/* ─── LE LIEN — une commande discrète, pas un mot de page web ──────────────
+   ⚠ LE SOULIGNEMENT EST TOMBÉ LE 2 SEPTEMBRE 2026, rapporté depuis le téléphone :
+   « les boutons texte soulignés sont très moches ». Le trait sous un mot est la
+   convention d'un DOCUMENT ; ici ce sont des gestes. Un lien est une étiquette posée
+   sur ce qui la porte : blanche sur le fond, grise sur une carte. Il ne s'allume
+   jamais — une puce dit un ÉTAT choisi, un lien déclenche un GESTE. */
+.lien {
+  align-self: flex-start; min-height: var(--cible-min); padding: 8px 14px;
+  background: var(--surface); color: var(--encre);
+  font-size: .9375rem; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
+}
+.lien:has(> svg) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+a.lien, label.lien { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.lien svg { flex: none; width: 18px; height: 18px; }
+.bloc .lien, .plat .lien { background: var(--surface-2); }
+.bloc .bloc .lien, .bloc .plat .lien { background: var(--surface); }
+.lien[disabled] { color: var(--encre-3); cursor: not-allowed; }
+.lien:active { background: var(--filet); }
+/* Le même geste destructeur, au bout d'une ligne de liste. */
+.lien.destructif { background: transparent; border: 1.5px solid var(--alerte); color: var(--alerte); }
+/* Le lien de réarrangement est DISCRET par exigence, pas par goût : FR-15 interdit
+   qu'il ressemble à une étape d'installation. */
+.lien.discret { min-height: var(--target-small); padding: 6px 0; background: none; color: var(--encre-2); text-align: left; }
+
+/* ─── UN RANG DE COMMANDES EST UNE GRILLE, PAS UN TAS ──────────────────────
+   « les boutons c'est n'importe quoi, revois l'organisation et le layout des boutons
+   de l'app » — Julian, 3 septembre 2026, capture à l'appui. Chaque bouton était large
+   comme son mot, et ces largeurs ne voulaient rien dire.
+
+   ⚠ GRILLE ET NON `flex: 1 1 <base>`, ET LA DIFFÉRENCE SE VOIT SUR LA DERNIÈRE LIGNE :
+   en flex, une ligne incomplète s'étire et trahit la grille des deux premières.
+   `auto-fit` pose des colonnes égales une fois pour toutes. 96 px est le plancher
+   d'une colonne : à 375 px de large il en tient trois, le nombre de choix des deux
+   rangs les plus vus. Un mot trop long passe à la ligne DANS sa cellule. */
+.puces, .actions-materiel { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.puces > *, .actions-materiel > * { align-self: stretch; justify-content: center; text-align: center; }
+/* Le panneau d'annonce du coût prend TOUTE la largeur : c'est un bloc de lecture posé
+   sous les commandes, pas une quatrième commande.
+   ⚠ NE POSE PAS `grid-column-start: 1` SUR LE GESTE QUI DÉTRUIT. Essayé le 3 septembre
+   2026 : `auto-fit` efface alors la colonne laissée vide, et « retirer » devient une
+   barre pleine largeur — la commande la plus voyante de l'écran. */
+.actions-materiel > .bloc, .actions-materiel > .legacy-portraits { grid-column: 1 / -1; margin-top: 6px; text-align: left; }
+.puce {
+  display: flex; align-items: center; min-height: var(--cible-min); padding: 8px 6px;
+  background: var(--surface); color: var(--encre-2);
+  font-size: .9375rem; font-weight: 600; line-height: 1.2; cursor: pointer; overflow-wrap: anywhere;
+}
+.bloc .puce { background: var(--surface-2); }
+.puce[data-actif='1'], .bloc .puce[data-actif='1'] { background: var(--encre); color: var(--sur-encre); }
+
+/* ─── SAISIE ───────────────────────────────────────────────────────────────── */
+.champ {
+  width: 100%; min-height: 52px; padding: 10px 14px;
+  background: var(--surface); color: var(--encre); border: 1.5px solid var(--filet-vif);
+  font: 600 1.0625rem/1.35 var(--face);
+}
+.champ:focus-visible { border-color: var(--encre); outline-offset: 0; }
+.champ::placeholder { color: var(--encre-3); font-weight: 500; opacity: 1; }
+textarea.champ { min-height: 6.5rem; resize: vertical; line-height: 1.45; }
+label.libelle { display: block; }
+/* Dans un formulaire, l'étiquette colle à SON champ et l'air va entre les groupes. À
+   écart égal, on ne sait plus si « Prix d'achat » nomme le champ du dessus ou celui du
+   dessous. */
+.formulaire { gap: 6px; }
+.formulaire > .libelle:not(:first-child) { margin-top: 10px; }
+.formulaire > .champ + .champ, .formulaire > :is(.bouton, .note, .mot-erreur, .puces + .champ) { margin-top: 4px; }
+
+/* Un montant se saisit avec son unité collée, pas dans un champ nu suivi d'un mot :
+   au paddock, gants aux mains, on doit voir ce qu'on tape. */
+.somme { display: flex; align-items: stretch; }
+.somme .champ { flex: 1; min-width: 0; padding-right: 12px; border-right: 0; font: italic 800 2.25rem/1 var(--font-display); text-align: right; }
+.somme .unite {
+  display: flex; align-items: center; padding: 0 16px;
+  background: var(--encre); color: var(--sur-encre); font-size: 1.25rem; font-weight: 600;
+}
+/* L'unité qui porte une PÉRIODE — « € par an » — se lit à côté de la valeur qu'on
+   tape, pas dans un titre qu'on ne relit pas (récit 19.1). En colonne : un saut de
+   ligne dans une boîte flex ne coupe rien. */
+.somme .unite.periode { flex-direction: column; justify-content: center; padding: 0 14px; font-size: .9375rem; line-height: 1.2; text-align: center; }
+
+/* Le sélecteur de circuits : des rangs pleine largeur. La cible d'un doigt ganté se
+   gagne en hauteur et en largeur CONSTANTE — une pastille taillée sur son texte fait
+   de « Albi » une cible deux fois plus petite que « Croix-en-Ternois », et c'est le
+   nom court qu'on rate. */
+.circuits { display: flex; flex-direction: column; gap: 2px; margin-top: -6px; }
+.circuit {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: var(--cible-min); padding: 8px 14px;
+  background: var(--surface); color: var(--encre); text-align: left; cursor: pointer;
+}
+.bloc .circuit { background: var(--surface-2); }
+.circuit:active { background: var(--filet); }
+.circuit .nom { font-size: 1.0625rem; font-weight: 600; }
+.circuit .libelle { color: var(--encre-3); font-weight: 500; }
+
+/* ─── LES MOLETTES ─────────────────────────────────────────────────────────── */
+.molettes { display: flex; gap: 6px; align-items: stretch; }
+.molette { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.molette > .libelle { text-align: center; }
+.molette-cadre {
+  position: relative; overflow-y: auto; scroll-snap-type: y mandatory; background: var(--surface);
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 26%, #000 74%, transparent);
+}
+.molette-cadre::-webkit-scrollbar { display: none; }
+.molette-item {
+  scroll-snap-align: center; display: flex; align-items: center; justify-content: center;
+  color: var(--filet-vif); font: italic 800 2.25rem/1 var(--font-display); font-variant-numeric: tabular-nums;
+}
+.molette-item[data-actif='1'] { color: var(--encre); font-size: 3rem; }
+.molette-sep { display: flex; align-items: center; padding-top: 26px; color: var(--encre-2); font: italic 800 2.25rem/1 var(--font-display); }
+
+/* ─── LES LISTES ───────────────────────────────────────────────────────────── */
+/* La tête d'un bloc qui se replie, et celle d'un module. Le titre peut s'allonger,
+   le chiffre de droite ne le suit pas : `min-width: 0` autorise le titre à se
+   réduire, `nowrap` empêche « 1 pièce · 540 € » de se plier en escalier. */
+.atelier-tete { align-items: center; width: 100%; min-height: var(--target-small); text-align: left; cursor: pointer; }
+.atelier-tete > .pile { flex: 1 1 auto; min-width: 0; align-items: flex-start; text-align: left; }
+.atelier-tete > .pile > .libelle { color: var(--encre); font: italic 800 1.5rem/1.05 var(--font-display); text-wrap: balance; }
+.atelier-tete > .libelle, .atelier-tete > .chiffre { flex: none; white-space: nowrap; }
+/* Le signe est le même partout : un pli du produit s'ouvre d'une seule façon. */
+.signe { flex: none; width: 28px; color: var(--encre-2); font-size: 1.625rem; font-weight: 500; line-height: 1; text-align: center; }
+
+.ligne-atelier { align-items: center; gap: 12px; padding: 4px 0; }
+.ligne-atelier .texte { font-size: 1rem; }
+/* La ligne d'un poste de budget, et celle d'une tâche, sont des CIBLES ENTIÈRES. Une
+   version n'offrait qu'un « + » de vingt pixels : le code respectait `--cible-min`,
+   le doigt ganté non. Vu sur la capture, jamais à la relecture. */
+.ligne-atelier.poste, .ligne-atelier.tache { width: 100%; min-height: var(--cible-primaire); text-align: left; cursor: pointer; }
+.ligne-atelier.poste + .ligne-atelier.poste { border-top: 1px solid var(--filet); }
+
+/* L'ATELIER — trois postes, et leur séparation est une clause de sécurité (FR-46),
+   pas un choix de mise en page : une pièce de frein ne se range pas avec un
+   autocollant. C'est le MOT et l'icône qui les séparent. */
+.atelier { gap: 12px; }
+button.bloc.atelier { align-items: center; width: 100%; text-align: left; cursor: pointer; }
+.atelier-raccourcis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.atelier-raccourci {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-width: 0; min-height: 84px; padding: 10px 4px; text-align: center; cursor: pointer;
+}
+.atelier-raccourci .libelle { max-width: 100%; color: var(--encre); font-size: var(--text-sm); line-height: 1.2; overflow-wrap: anywhere; }
+
+/* Une pièce d'équipement : le nom sur sa ligne, ses faits en dessous. Le nom est
+   libre — il peut être long, et la mise en page le suppose. */
+.materiel { gap: 4px; padding: 8px 0; }
+.materiel .texte { font-size: 1.0625rem; font-weight: 600; }
+.materiel .rang { align-items: center; }
+.materiel .lien { flex: 0 0 auto; min-height: var(--target-small); }
+.ligne-atelier .lien, .ajout-tache .lien { flex: none; }
+
+/* LES PIÈCES D'UN GESTE — la preuve. Elles défilent dans leur propre boîte : une
+   facture de plus ne doit jamais élargir la page. */
+.pieces { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pieces::-webkit-scrollbar { display: none; }
+.piece { position: relative; flex: 0 0 auto; width: 96px; height: 96px; background: var(--surface-2); overflow: hidden; }
+.piece img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* La facture se signale, parce qu'elle ne prouve pas la même chose qu'une photo :
+   l'une montre un état, l'autre prouve une dépense. */
+.piece figcaption { position: absolute; inset: auto 0 0; padding: 3px 0; background: var(--bande); color: var(--sur-bande); font-size: .75rem; font-weight: 600; line-height: 1.2; text-align: center; }
+.geste-atelier { gap: 10px; }
+
+/* ─── LES CHIFFRES ─────────────────────────────────────────────────────────── */
+/* La zone des chiffres de l'accueil appartient au pilote (FR-15). Un nombre impair
+   laisse la première carte prendre la rangée : jamais une case vide. */
+.chiffres-saison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.chiffres-saison > div { min-width: 0; padding: 12px 14px 14px; background: var(--surface); }
+.chiffres-saison > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.et { color: var(--encre-2); font-size: var(--text-sm); font-weight: 600; line-height: 1.35; }
+.et::first-letter { text-transform: uppercase; }
+.va { margin-top: 2px; font-size: 2.25rem; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Le contexte d'un chiffre — le circuit d'un meilleur tour. Il n'existe QUE pour
+   empêcher un chiffre de flotter : « 1'38 » seul n'est pas imprécis, il est faux. */
+.ou { color: var(--encre-2); font-size: var(--text-sm); font-weight: 500; line-height: 1.3; }
+
+/* La jauge de budget est une TRACE, pas une alarme : elle ne change pas de couleur en
+   approchant du plafond. Dépasser son budget n'est pas une faute, et le produit n'a
+   rien à en dire. Un essai unitaire lit ces règles et refuse toute teinte d'alerte.
+
+   ⚠ ET IL N'EN EXISTE QU'UNE, celle de l'année. Une seconde, mensuelle, ferait du
+   repère du mois un compteur à rebours. */
+.jauge { position: relative; height: 14px; margin-inline: 3px; background: var(--filet); transform: skewX(-20deg); }
+.jauge span { display: block; height: 100%; background: var(--encre); }
+/* LE REPÈRE DU PLAFOND — il n'apparaît QUE lorsque le consommé dépasse : sans lui,
+   501 € et 2180 € sur un budget de 500 € donnaient la MÊME barre pleine. C'est un
+   trait détouré, posé sur la barre, et rien de plus. */
+.jauge i { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--encre); box-shadow: 0 0 0 2px var(--surface); }
+
+/* ─── LE TRACÉ DE L'ARGENT — récit 19.4 ────────────────────────────────────
+   ⚠ CE N'EST PAS UNE JAUGE, et la différence est dans l'ÉCHELLE : c'est le plus gros
+   poste, jamais le plafond de la saison (Barres.tsx).
+
+   ⚠ ET AUCUNE COULEUR NE DISTINGUE LES POSTES. Un poste « Pneus » en rouge se lirait
+   comme un avertissement sur un montant qui n'en est pas un. C'est la LONGUEUR qui
+   informe ; le mot et le montant sont juste au-dessus (UX-DR8).
+
+   ⚠ LES CLASSES S'APPELLENT `barre-argent` ET PAS `barre` : `.barre` est la barre de
+   navigation, fixe. Un essai unitaire refuse tout doublon de sélecteur. */
+.trace-argent { gap: 12px; }
+.barre-argent-ligne { gap: 5px; }
+.barre-argent-fond { height: 12px; margin-inline: 2px; background: var(--filet); transform: skewX(-20deg); }
+/* Elle ne s'anime pas en arrivant : une barre qui pousse fait regarder le mouvement
+   au lieu de la longueur. */
+.barre-argent { height: 100%; background: var(--encre); }
+/* Ce que le produit ne sait pas ranger — « Sans poste », « Sans mois » — se dit en
+   retrait. Jamais absent : le ranger d'office ferait croire qu'un choix a été fait. */
+.barre-argent[data-incertain="1"] { background: var(--filet-vif); }
+
+/* LA COURBE. Une hauteur fixe pour que trois roulages et quinze occupent la même
+   place — sinon l'écran saute d'une ouverture à l'autre. */
+.courbe .trace { display: block; width: 100%; height: 132px; }
+
+/* Un fait ÉNONCÉ. Pas un badge : ni pastille, ni couleur de médaille, ni icône, ni
+   compteur. Le produit dit « genou gauche posé » et s'arrête là. */
+.fait { padding: 10px 14px; background: var(--surface-2); color: var(--encre); font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+
+/* Le conseil du jour. Volontairement DISCRET : ce n'est pas une donnée du pilote,
+   c'est un mot — et un mot mis en avant comme un record devient une consigne. */
+.conseil { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--surface); box-shadow: inset 5px 0 0 var(--turquoise); }
+.conseil .texte { line-height: 1.45; }
+
+/* ─── LE TROPHÉE — retour de Julian ────────────────────────────────────────
+   Il prend la couleur du chrono qu'il accompagne, et jamais un or décoratif : c'est
+   le MÊME fait dit deux fois, par le signe et par le nombre. */
+.avec-trophee { display: inline-flex; align-items: center; gap: 8px; }
+.trophee { flex: none; }
+
+/* ─── LES ICÔNES — épique 20 ───────────────────────────────────────────────
+   Un seul jeu, et la couleur du texte qu'elles accompagnent. Elles ne portent JAMAIS
+   le sens toutes seules (UX-DR8) — le mot est toujours à côté. */
+.icone { flex: none; display: block; }
+.icone-atelier { align-self: center; }
+
+/* ─── LE TÉMOIN D'ATTENTE ──────────────────────────────────────────────────
+   Trois pavés dont un seul est allumé, et l'allumé avance. Un carré évidé qui tourne
+   se lisait « case à cocher » ; aucune commande de ce produit ne ressemble à ça.
+
+   ⚠ IL RESTE LISIBLE ARRÊTÉ. Une animation permanente donne la nausée à une partie
+   des gens : figé, il garde son premier pavé allumé et les deux autres éteints. */
+.attente { flex: none; display: block; width: 6px; height: 12px; margin-right: 20px; transform: skewX(-20deg); --plein: currentColor; --creux: color-mix(in srgb, currentColor 30%, transparent); background: var(--plein); box-shadow: 10px 0 0 var(--creux), 20px 0 0 var(--creux); animation: attente-chasse .9s steps(1) infinite; }
+.attente-rang { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+@keyframes attente-chasse {
+  0%, 33% { background: var(--plein); box-shadow: 10px 0 0 var(--creux), 20px 0 0 var(--creux); }
+  34%, 66% { background: var(--creux); box-shadow: 10px 0 0 var(--plein), 20px 0 0 var(--creux); }
+  67%, 100% { background: var(--creux); box-shadow: 10px 0 0 var(--creux), 20px 0 0 var(--plein); }
+}
+
+/* ─── LE GLISSEMENT QUI RÉVÈLE — récit 22.2 ────────────────────────────────
+   ⚠ UNE RÈGLE ÉCRITE SE LÈVE ICI, ET ELLE VISAIT NOMMÉMENT CET ÉLÉMENT.
+   EXPERIENCE.md, 18 août : « Aucun balayage n'y supprime quoi que ce soit — avec des
+   gants, un balayage destructeur se déclenche seul. » Julian demande l'inverse le
+   25 août. La forme qui respecte MALGRÉ TOUT l'objection : le glissement RÉVÈLE, il
+   ne détruit pas. Deux languettes apparaissent, et il faut les viser.
+
+   ⚠ `touch-action: pan-y` EST LE CŒUR DE LA CHOSE : le navigateur garde le défilement
+   VERTICAL pour lui et nous laisse l'horizontal. Sans lui, une liste qu'on fait
+   défiler s'entrouvre sous le pouce. */
+.ligne-glissante { touch-action: pan-y; overflow: hidden; padding: 0; }
+.glissable { cursor: pointer; }
+.ligne-corps { display: flex; }
+.ligne-corps > .ligne-date { flex: 1; min-width: 0; padding-right: 2px; }
+.ligne-options { flex: none; width: var(--target-small); display: grid; place-items: center; background: var(--surface); color: var(--encre-2); }
+.ligne-options svg { width: 20px; height: 20px; }
+.ligne-question { gap: 12px; padding: 14px; background: var(--surface); }
+.ligne-question .deux-gestes > .lien { align-self: stretch; background: var(--surface-2); }
+/* ⚠ LES LANGUETTES SONT TOUJOURS DANS LE DOM, ET SEULEMENT REPLIÉES. Rendues à la
+   condition du glissement, elles seraient introuvables au clavier et muettes pour un
+   lecteur d'écran. `max-height: 0` replie sans retirer de l'ordre de tabulation, et
+   `:focus-within` les ouvre dès que la tabulation y arrive. */
+.languettes { display: flex; max-height: 0; opacity: 0; transition: max-height .16s steps(4), opacity .16s steps(2); }
+.ligne-glissante[data-ouvert="1"] .languettes,
+.languettes:focus-within { max-height: 72px; opacity: 1; }
+/* NFR-8 — 56 px de cible, et la largeur se partage : gants aux mains, une languette
+   étroite au bord de l'écran ne se vise pas. La classe reste `lien` : le geste qui
+   détruit est COMPTÉ, et une troisième forme de bouton sortirait du compte. */
+.languettes .lien {
+  flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--surface-2); border: 0;
+}
+
+/* ─── L'ALBUM — récit 18.2, 26 août 2026 : LA BANDE CONTRE LA GRILLE, ET LA
+   DÉCISION EST RETOURNÉE. La bande qui défilait était la bonne forme pour un défaut —
+   l'`input` n'avait pas `multiple` — et elle le perpétuait.
+
+   `auto-fill` et non `auto-fit` : sur trois photos, `auto-fit` étirerait les trois
+   cases sur toute la largeur. `auto-fill` garde la trame. */
+.grille-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
+.case-album { display: block; aspect-ratio: 1; padding: 0; background: var(--surface-2); overflow: hidden; cursor: pointer; }
+.case-album img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* LA PHOTO EN GRAND : l'image, le fond de la bande, et deux rangs de commandes. Elle
+   est noire de jour comme de nuit — une photo se regarde sur du noir. */
+.plein-ecran {
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: #000; color: #fff;
+}
+.plein-ecran .note, .plein-ecran .libelle { color: #d5d9df; }
+.plein-ecran .lien:not(.destructif) { background: #22252c; color: #fff; }
+.plein-ecran .lien[disabled] { opacity: .35; }
+.plein-tete, .plein-pied { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.plein-image { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.plein-image img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 
 /* ─── LA TENUE DU JOUR — MOTO, CASQUE, COMBINAISON EN UNE SEULE IMAGE ───────
    « faire des genre de skin comme un jeux vidéo » — Julian, 1er septembre 2026.
 
-   ⚠ UNE GRILLE, PAS TROIS VIGNETTES. Trois cadres autonomes posés côte à côte
-   se lisent comme trois objets rangés dans une caisse. Une seule grille, un
-   seul filet de séparation, une seule respiration : c'est ce qui fait passer
-   l'ensemble de « mon matériel » à « ma tenue », et c'est la demande.
-
-   ⚠ AUCUNE JAUGE, AUCUNE PASTILLE, AUCUN PALIER, et aucune place n'est teintée
-   selon qu'elle est remplie. Trois cases alignées appellent un compteur plus
-   fort que n'importe quel autre écran de ce produit — le refus est donc écrit
-   ici comme dans le composant. Une place vide n'est pas un manque à combler,
-   c'est une pièce dont le pilote n'a rien dit.
-
-   Le bloc vit à l'identique sur le bilan et sur l'écran de préparation : il
-   n'appartient donc à aucun des deux, et ne porte le nom d'aucun écran. */
+   ⚠ UNE GRILLE, PAS TROIS VIGNETTES : une seule respiration, et l'ensemble passe de
+   « mon matériel » à « ma tenue ». ⚠ AUCUNE JAUGE, AUCUNE PASTILLE, AUCUN PALIER, et
+   aucune place n'est teintée selon qu'elle est remplie : une place vide n'est pas un
+   manque à combler, c'est une pièce dont le pilote n'a rien dit. */
 .tenue { display: flex; flex-direction: column; gap: 14px; }
-
-/* Le filet passe en FOND et les cellules le recouvrent : un `gap` de 1 px fait
-   toutes les séparations d'un coup, là où quatre bordures se doubleraient à
-   chaque rencontre — c'est le même montage que les trois chiffres du garage. */
-.tenue-scene {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
-  background: var(--filet);
-}
-.tenue-piece {
-  background: var(--surface); padding: 10px;
-  display: flex; flex-direction: column; gap: 6px; min-width: 0;
-}
-/* La moto prend la rangée entière, et ce n'est pas une hiérarchie : son sprite
-   est LARGE là où le casque et la combinaison sont hauts. Comprimée à 150 px
-   sur un écran de 375, elle devient une tache.
-
-   ⚠ AUCUNE LIGNE D'HORIZON ICI, à la différence de la scène du garage. Elle a
-   été essayée et retirée : posée en `::after` sur la cellule, elle se peint
-   PAR-DESSUS le sprite — au garage, c'est le sprite qui passe au-dessus parce
-   que la ligne appartient au conteneur, pas à la case. Un décor qui barre le
-   sujet ne se rattrape pas par un `z-index` de plus : la grille et son filet
-   suffisent à faire tenir les trois places ensemble. */
+.tenue-scene { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tenue-piece { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; background: var(--surface); }
+/* La moto prend la rangée entière : son portrait est LARGE là où le casque et la
+   combinaison sont hauts. Comprimée à 150 px, elle devient une tache. */
 .tenue-piece[data-place="moto"] { grid-column: 1 / -1; }
-/* `pixelated` est ce qui rend le sprite légitime : agrandi au plus proche
-   voisin il reste net, un lissage le trahirait en photo floue.
-   `contain` dans un cadre de ratio fixe est l'autre moitié — une combinaison
-   haute et un casque carré cohabitent sans qu'aucun des deux soit rogné, et
-   les deux places gardent la même hauteur quelles que soient les images. */
-.tenue-sprite {
-  width: 100%; aspect-ratio: 1 / 1; object-fit: contain;
-  display: block; image-rendering: pixelated;
-}
-/* Une place vide occupe EXACTEMENT le cadre d'un portrait : sans ça, déclarer
-   un casque ferait sauter toute la page, et le geste ressemblerait à une casse.
-   Les hachures sont celles de la silhouette du garage — même absence, même
-   dessin — et le mot est toujours écrit par-dessus : la couleur ne porte jamais
-   le sens seule. */
+/* `contain` dans un cadre de ratio fixe : une combinaison haute et un casque carré
+   cohabitent sans qu'aucun des deux soit rogné. */
+.tenue-sprite { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+/* Une place vide occupe EXACTEMENT le cadre d'un portrait : sans ça, déclarer un
+   casque ferait sauter toute la page. Le mot est toujours écrit dedans. */
 .tenue-absente {
-  width: 100%; aspect-ratio: 1 / 1;
-  display: grid; place-items: center; text-align: center; padding: 8px;
-  /* Ce texte est le SEUL porteur du sens de la case : il se lit à la même
-     force qu'un libellé, pas à celle d'une note de bas de page. */
-  font-size: 11px; line-height: 1.35; color: var(--encre-faible);
-  background: repeating-linear-gradient(-45deg, var(--surface-haute) 0 6px, transparent 6px 12px);
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1; padding: 12px;
+  background: var(--surface-2); color: var(--encre-2); font-size: var(--text-sm); font-weight: 600; line-height: 1.35; text-align: center;
 }
-.tenue-piece[data-place="moto"] .tenue-sprite,
-.tenue-piece[data-place="moto"] .tenue-absente { aspect-ratio: 16 / 9; }
+.tenue-piece[data-place="moto"] .tenue-sprite, .tenue-piece[data-place="moto"] .tenue-absente { aspect-ratio: 16 / 9; }
 /* Le nom de la PLACE d'abord, la pièce ensuite. `anywhere` parce qu'un nom
-   d'équipement n'a pas de limite connue — « Combinaison Ixon Vortex 3 » sort
-   par la droite d'une colonne de 150 px, et une lettre qui dépasse d'un écran
-   de 375 est un défaut déjà payé une fois sur la ligne d'équipement. */
-.tenue-nom {
-  font-size: 12px; line-height: 1.35; color: var(--encre-faible);
-  overflow-wrap: anywhere;
-}
-.tenue-nom b {
-  display: block; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
-  font-weight: 600; color: var(--encre-tenue);
-}
-/* Même raison, et elle vaut pour les puces du choix : les noms d'équipement
-   sont bien plus longs que « CBR 1000 RR », et une puce d'un seul mot très
-   long refuse de se réduire sous sa largeur intrinsèque. */
-.tenue .puce { max-width: 100%; overflow-wrap: anywhere; }
+   d'équipement n'a pas de limite connue. */
+.tenue-nom { font-size: 1rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.tenue-nom b { display: block; color: var(--encre-2); font-size: var(--text-sm); font-weight: 600; }
 
-.garage .chiffres {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--filet);
-}
-.garage .chiffres > div { background: var(--surface); padding: 10px 11px; }
-.garage .et {
-  font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--encre-tenue);
-}
-.garage .va {
-  font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px;
-}
-.garage .texte { color: var(--encre-faible); font-size: 15px; }
-.garage .note { color: var(--encre-tenue); font-size: 13px; }
-/* Global, et pas par écran : la première version vivait deux fois, enfermée
-   dans `.garage` et `.compte`, et le troisième écran qui s'en servait retombait
-   sur le bouton gris du système. */
-/* ⚠ LE SOULIGNEMENT EST TOMBÉ — 2 septembre 2026, rapporté depuis le téléphone :
-   « les boutons texte soulignés sont très moches ». Il l'était, et pas seulement
-   à l'œil : trois liens soulignés empilés sous chaque pièce d'équipement se
-   lisent comme du texte qu'on aurait oublié de mettre en forme, pas comme trois
-   gestes. Le trait sous un mot est la convention d'un DOCUMENT ; ici ce sont des
-   commandes, et le produit en a déjà une forme — la puce, cadre d'un pixel sur
-   `--filet`, angles vifs. Le lien la rejoint : une seule famille de commande à
-   apprendre au lieu de deux, et l'écran cesse de ressembler à une page web de
-   1998 posée dans une borne d'arcade.
-   Il garde ce qui le distingue de la puce : plus petit, sourd, jamais allumé —
-   une puce dit un ÉTAT choisi, un lien déclenche un GESTE. */
-.lien {
-  background: none; border: 1px solid var(--filet); color: var(--encre-faible);
-  font: inherit; font-size: 12px; letter-spacing: .06em;
-  text-decoration: none; align-self: flex-start; padding: 8px 12px; cursor: pointer;
-  min-height: var(--cible-min);
-}
-.lien:active { border-color: var(--miami); color: var(--encre); }
+/* ─── LE GARAGE, ce que d'autres écrans empruntent ─────────────────────────── */
+.garage .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.garage .chiffres > div { min-width: 0; padding: 12px; background: var(--surface); }
+.garage .chiffres .va { font-size: 1.875rem; }
+.garage .chiffres .avec-trophee { gap: 5px; }
+.garage, .compte-page, .depense, .recap, .legal { display: flex; flex-direction: column; gap: var(--space-4); }
+.garage-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
-/* ─── LE TÉMOIN D'ATTENTE ──────────────────────────────────────────────────
-   Un carré évidé dont un seul côté est allumé, qui tourne par CRANS. Le reste
-   du produit est en pixels carrés et `crispEdges` : un cercle lissé tournant en
-   continu viendrait d'une autre famille visuelle, et deux familles sur un même
-   écran se remarquent avant le contenu.
+/* ─── CE QUI MENACE LA SAISON ──────────────────────────────────────────────
+   Rien n'est cassé, rien n'est perdu, et dramatiser une information vraie est le
+   meilleur moyen qu'on cesse de la lire : une carte comme une autre. */
+.abri { gap: 10px; }
 
-   ⚠ IL S'ARRÊTE SI LE SYSTÈME LE DEMANDE. `prefers-reduced-motion` n'est pas un
-   confort : une rotation permanente déclenche des nausées chez une partie des
-   gens, et un pilote qui a réglé son téléphone pour les éviter ne s'attend pas à
-   ce qu'une application de carnet le lui impose. Le témoin reste alors VISIBLE
-   et immobile — retirer le repère laisserait l'attente sans signe du tout. */
-/* ⚠ IL A ÉTÉ UN CARRÉ ÉVIDÉ PENDANT UNE JOURNÉE, ET IL SE LISAIT « CASE À
-   COCHER ». Un carré de 14 px cerné d'un trait de 2 px, posé à gauche d'un mot,
-   dans un bouton lui-même encadré : c'est le dessin universel d'une case, et
-   « ▢ FABRICATION » se lit comme une option qu'on n'a pas cochée, pas comme un
-   travail en cours. La rotation aurait dû le dire — sauf qu'un carré qui tourne
-   par crans ressemble, à cette taille, à un carré immobile.
-
-   Trois pixels dont un seul est allumé, et l'allumé avance : il n'existe aucune
-   commande de ce produit qui ressemble à ça, donc aucune confusion possible. Et
-   c'est le dessin le plus natif qu'on puisse faire ici — le reste du produit est
-   fait de carrés pleins alignés sur une grille (`dessins.ts`, `crispEdges`).
-
-   ⚠ IL RESTE LISIBLE ARRÊTÉ. `prefers-reduced-motion` n'est pas un confort : une
-   animation permanente déclenche des nausées chez une partie des gens. Figé, le
-   témoin garde son premier pixel allumé et les deux autres éteints — donc une
-   marque présente, et pas un espace vide où l'on se demande si l'écran a planté. */
-.attente {
-  width: 4px; height: 4px; flex: 0 0 auto; display: block;
-  margin-right: 16px; /* la place des deux pixels dessinés en `box-shadow` */
-  background: var(--miami);
-  box-shadow: 8px 0 0 var(--filet-vif), 16px 0 0 var(--filet-vif);
-  animation: attente-chasse .9s steps(1) infinite;
-}
-/* Centré : le témoin est presque toujours SEUL dans un bouton, à la place du
-   libellé qu'il remplace — et un libellé de bouton est centré. `flex-start`
-   le collait au bord gauche d'une cellule dont le texte, lui, est centré. */
-.attente-rang { gap: 8px; justify-content: center; align-items: center; }
-@keyframes attente-chasse {
-  0%, 33% {
-    background: var(--miami);
-    box-shadow: 8px 0 0 var(--filet-vif), 16px 0 0 var(--filet-vif);
-  }
-  34%, 66% {
-    background: var(--filet-vif);
-    box-shadow: 8px 0 0 var(--miami), 16px 0 0 var(--filet-vif);
-  }
-  67%, 100% {
-    background: var(--filet-vif);
-    box-shadow: 8px 0 0 var(--filet-vif), 16px 0 0 var(--miami);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .attente { animation: none; }
-}
-.garage .onglets { display: flex; gap: 0; border-bottom: 1px solid var(--filet); }
-.garage .onglets .onglet {
-  padding: 8px 13px 9px; font-size: 12px; letter-spacing: .10em; text-transform: uppercase;
-  color: var(--encre-tenue); border: 0; border-bottom: 2px solid transparent;
-  background: none; margin-bottom: -1px; min-height: var(--cible-min);
-}
-.garage .onglets .onglet.actif { color: var(--encre); border-bottom-color: var(--miami); }
-
-/* ─── LE COMPTE ────────────────────────────────────────────────────────────
-   Le seul écran du produit qui parle de continuité plutôt que de vitesse. Il
-   reprend la peau du garage — même densité, mêmes filets — parce qu'un écran
-   de compte qui ressemble à un formulaire d'inscription ressemble à une
-   corvée, et une corvée s'abandonne. */
-.compte { display: flex; flex-direction: column; gap: 14px; }
-.compte-page { display: flex; flex-direction: column; gap: 22px; }
-.compte-entete { display: flex; flex-direction: column; gap: 4px; }
-.compte-groupe {
-  border-top: 1px solid var(--filet); padding-top: 14px;
-}
-.compte-groupe > .titre-section { margin-bottom: 2px; }
-/* ⚠ SUR TOUT GROUPE REPLIABLE, PLUS SEULEMENT SUR LE DIAGNOSTIC — lot 3,
-   2 septembre 2026. Cette règle était scopée à `.compte-diagnostic`, le seul
-   `<details>` de l'écran ; « Sauvegarde » et « Données et confidentialité » en
-   sont devenus, et ils seraient sortis avec le triangle nu du navigateur, sans
-   cible de 44 px et sans alignement — trois sommaires voisins, deux allures.
-   Le sélecteur suit donc le RÔLE (un groupe qui se replie) et non l'un de ses
-   occupants. `.compte-diagnostic` reste comme prise, elle ne porte plus de
-   style. */
-.compte-groupe > summary {
-  cursor: pointer; min-height: 44px; display: flex; align-items: center;
-  list-style-position: inside;
-}
-.identite-compte { gap: 5px; }
-.email-compte { overflow-wrap: anywhere; }
-.zone-sensible { margin-top: 2px; }
-.compte .titre { line-height: 1.15; }
-.compte .texte { color: var(--encre-faible); font-size: 15px; }
-.compte .texte b { color: var(--encre); font-weight: 600; }
-.compte .note { color: var(--encre-tenue); font-size: 13px; }
-.compte label.libelle { display: block; }
-
-/* L'erreur porte son mot, jamais seulement sa couleur — la même règle que
-   l'écart chronométrique, pour la même raison.
-
-   ⚠ NON PORTÉE PAR L'ÉCRAN COMPTE. Elle l'était, et le refus de la fabrique de
-   portraits s'affichait alors dans le garage comme du texte courant : même
-   phrase, mais rien pour dire que c'en était une. Une classe dont le sens
-   dépend de l'endroit où elle tombe n'en est pas une. */
-.mot-erreur {
-  color: var(--alerte); font-size: 14px; font-weight: 500;
-  border-left: 2px solid var(--alerte); padding-left: 10px;
-}
-.compte .repris { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; }
-.compte .repris .detail { font-size: 15px; color: var(--encre-faible); }
-.compte .repris .detail b {
-  color: var(--miami); font-weight: 600; font-variant-numeric: tabular-nums;
-}
-.compte .repris .sep { color: var(--encre-tenue); }
-/* Le chemin secondaire de confirmation est GROUPÉ dans son cadre : sans ça il se
-   lit comme une deuxième obligation, alors qu'il n'est qu'une commodité. */
-.compte .repris .champ { margin-top: 6px; }
-.compte .repris .bouton { margin-top: 8px; }
-
-/* ─── LE COÛT ──────────────────────────────────────────────────────────────
-   Un montant se saisit avec son unité collée, pas dans un champ nu suivi d'un
-   mot : au paddock, gants aux mains, on doit voir ce qu'on tape. */
-.somme { display: flex; align-items: stretch; gap: 0; }
-.somme .champ { flex: 1; font-size: 28px; text-align: right; padding-right: 10px; }
-.somme .unite {
-  display: flex; align-items: center; padding: 0 16px; font-size: 22px; font-weight: 600;
-  color: var(--encre-faible); background: rgba(8,12,28,.6);
-  border: 1px solid var(--filet); border-left: 0;
-}
-
-/* La jauge de budget est une TRACE, pas une alarme : elle ne change pas de
-   couleur en approchant du plafond. Dépasser son budget n'est pas une faute,
-   et le produit n'a rien à en dire. Depuis le 24 août, le rouge est en plus
-   réservé au geste qui détruit : il n'aurait rien à faire ici même si la règle
-   tombait. Un essai unitaire lit ce bloc et refuse toute couleur d'alerte.
-
-   ⚠ ET ELLE NE SE REMPLIT PAS VERS UN PLAFOND MENSUEL. Il n'existe qu'UNE jauge
-   dans le produit, celle de l'année. Une seconde, mensuelle, ferait du repère du
-   mois un compteur à rebours — exactement ce que les deux clauses d'argent
-   évitent. */
-.jauge {
-  position: relative;   /* pour le repère du plafond, posé dessus */
-  height: 3px; background: rgba(8,12,28,.8); border: 1px solid var(--filet);
-}
-.jauge span {
-  display: block; height: 100%;
-  background: linear-gradient(90deg, var(--miami), var(--magenta));
-}
-/* LE REPÈRE DU PLAFOND — il n'apparaît QUE lorsque le consommé dépasse, parce
-   qu'en deçà la barre s'arrête déjà au plafond. Sans lui, 501 € et 2180 € sur un
-   budget de 500 € donnaient la MÊME barre pleine : le dépassement existait et
-   l'écran n'en disait rien. C'est un trait d'encre, pas une alerte. */
-.jauge i {
-  position: absolute; top: -3px; bottom: -3px; width: 2px;
-  background: var(--encre); opacity: .8;
-}
-
-/* L'unité qui porte une PÉRIODE — « € par an » — plutôt que le seul symbole.
-   Récit 19.1 : la période doit se lire à côté de la valeur qu'on tape, pas dans
-   un titre au-dessus qu'on ne relit pas. Deux lignes serrées, pour ne pas
-   manger la largeur du champ sur un écran de 390 px.
-
-   ⚠ COLONNE, PAS UN saut de ligne : `.unite` est une boîte flex, et un `<br>`
-   dans un conteneur flex ne coupe rien — les deux mots seraient restés côte à
-   côte et auraient poussé le champ hors de l'écran. */
-.somme .unite.periode {
-  flex-direction: column; justify-content: center;
-  font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center;
-  letter-spacing: .04em; padding: 0 12px;
-}
-
-/* La saisie d'argent est un geste quotidien distinct des analyses. Son accès
-   est une vraie cible, puis le formulaire prend une page à lui seul. */
+/* La saisie d'argent est un geste quotidien distinct des analyses : une vraie cible,
+   puis le formulaire prend une page à lui seul. */
 .raccourci-depense { display: flex; }
-.raccourci-depense .action-depense {
-  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
-}
-
-.groupe-roulages { gap: 9px; }
-.titre-section {
-  margin: 0; padding: 4px 0 7px; border-bottom: 1px solid var(--filet);
-  color: var(--encre); font-size: 17px; line-height: 1.2;
-}
-
-.depense { display: flex; flex-direction: column; gap: 14px; }
-.depense .texte { color: var(--encre-faible); font-size: 15px; }
-.depense .note { color: var(--encre-tenue); font-size: 13px; }
-.depense label.libelle { display: block; }
-
-/* La zone des chiffres de l'accueil — elle appartient au pilote, la zone du
-   dessus appartient au système (FR-15). La différence de propriété se voit :
-   celle-ci est une grille sobre, pas un bloc à liseré néon. */
-.chiffres-saison {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--filet);
-}
-.chiffres-saison > div { background: var(--surface); padding: 10px 11px; }
-.chiffres-saison .et {
-  font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--encre-tenue);
-}
-.chiffres-saison .va {
-  font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px;
-  white-space: nowrap;
-}
-
-/* Le conseil du jour et le plan si-alors. Volontairement DISCRETS : ni bloc à
-   liseré néon, ni chiffre, ni couleur d'accent. Ce ne sont pas des données du
-   pilote, ce sont des mots — et un mot mis en avant comme un record devient une
-   consigne. */
-.conseil {
-  display: flex; flex-direction: column; gap: 8px;
-  border-left: 2px solid var(--filet-vif); padding: 2px 0 2px 12px;
-}
-.conseil .texte { color: var(--encre-faible); font-size: 15px; line-height: 1.45; }
-.conseil.plan-pose { border-left-color: var(--record); }
-.conseil.plan-pose .texte { color: var(--encre); font-style: italic; }
-.conseil .rang { gap: 10px; align-items: center; }
-.conseil .rang .bouton { width: auto; flex: 1; }
-
-/* La tête de l'accueil. Compte et Sonde y vivent parce que ce ne sont PAS des
-   destinations du produit — un réglage et un instrument ne prennent pas la
-   place d'un lieu dans la barre basse. */
-.tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.tete .reglages { display: flex; gap: 14px; }
-/* Deux mots dans l'en-tête, sur une ligne de base partagée : un cadre y
-   fabriquerait deux boîtes là où il n'y a de la place que pour du texte. */
-.tete .reglages .lien { min-height: auto; padding: 2px 0; border: 0; text-decoration: underline; }
-
-/* ⚠ CE COMMENTAIRE A TRANCHÉ LA BANDE CONTRE LA GRILLE, ET LA DÉCISION EST
-   RETOURNÉE — 26 août 2026, récit 18.2. Il disait : « au paddock on en verse
-   une ou deux, pas vingt, et une grille à trous fait vide. » C'était vrai, et
-   c'était une CONSÉQUENCE : l'`input` n'avait pas `multiple` et le code ne
-   lisait que `files[0]`. La bande était la bonne forme pour un défaut, et elle
-   le perpétuait — elle rendait le versement en masse illisible.
-
-   L'album est maintenant une grille (`.grille-album`, plus bas). `.bande` et
-   `.vignette` PARTENT AVEC LUI : plus aucun écran ne les portait, et une règle
-   morte dans une feuille de style est exactement ce qui a produit la collision
-   de `.vignette` — deux déclarations au premier niveau, la seconde gagnant en
-   silence. On ne garde pas « au cas où ». */
-
-/* Un fait ÉNONCÉ. Pas un badge : ni pastille arrondie, ni couleur de médaille,
-   ni icône, ni compteur. Le produit dit « genou gauche posé » et s'arrête là. */
-.fait {
-  font-size: 13px; color: var(--encre); padding: 8px 12px;
-  background: rgba(8,12,28,.5); border-left: 2px solid var(--record);
-}
-label.bouton { cursor: pointer; }
+.raccourci-depense .action-depense { width: 100%; }
 
 /* ─── LE RÉCAPITULATIF ─────────────────────────────────────────────────────
-   L'image occupe l'écran : c'est elle le produit ici, tout le reste est une
-   commande. Pas de cadre décoratif autour — l'image porte déjà le sien. */
-.recap { display: flex; flex-direction: column; gap: 14px; }
-.recap .recap-image {
-  width: 100%; height: auto; display: block; border: 1px solid var(--filet);
-  background: rgba(8,12,28,.6);
-}
-.recap .texte { color: var(--encre-faible); font-size: 15px; }
-.recap a.bouton { text-decoration: none; }
+   L'image est le produit ici, tout le reste est une commande. */
+.recap .recap-image { display: block; width: 100%; height: auto; background: var(--surface-2); }
 
-/* ─── LE TROPHÉE — retour de Julian ────────────────────────────────────────
-   Il prend la couleur du chrono qu'il accompagne (`currentColor`), et jamais un
-   or décoratif : c'est le MÊME fait qui est dit deux fois, par le signe et par
-   le nombre. Un trophé d'une autre couleur en ferait une seconde information.
-   `baseline` plutôt que `center` — le tracé doit s'asseoir sur la ligne des
-   chiffres, sinon il flotte au-dessus d'un chrono de 40 px. */
-.avec-trophee { display: inline-flex; align-items: baseline; gap: 8px; }
-.trophee { flex: 0 0 auto; align-self: center; opacity: .85; }
-
-/* Le sous-titre d'un chiffre — le circuit d'un meilleur tour, le nombre de
-   journées d'un circuit favori. Il n'existe QUE pour empêcher un chiffre de
-   flotter sans son contexte : « 1'38 » seul est faux, « 1'38 à Pau-Arnos » est
-   vrai. Même famille de règle que le coût au tour et son budget. */
-.garage .ou {
-  font-size: 11px; letter-spacing: .04em; color: var(--encre-tenue); margin-top: 1px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.garage .va.avec-trophee { gap: 6px; }
-
-/* La ligne d'un poste de budget est UNE CIBLE ENTIÈRE. La version précédente
-   n'offrait qu'un « + » de vingt pixels : le code respectait `--cible-min`, le
-   doigt ganté non. Vu sur la capture d'écran, jamais à la relecture. */
-.ligne-atelier.poste {
-  width: 100%; min-height: var(--cible-min);
-  background: none; border: 0; padding: 4px 0; cursor: pointer;
-  font-family: var(--face); color: inherit; text-align: left;
-}
-.ligne-atelier.poste .signe {
-  font-size: 20px; line-height: 1; color: var(--encre-tenue);
-  width: 24px; text-align: center;
-}
-.ligne-atelier.poste[aria-expanded='true'] .signe { color: var(--miami) }
-
-/* La tête d'un module ne se casse plus en deux. Le titre peut s'allonger, le
-   chiffre de droite ne le suit pas : `min-width: 0` autorise le titre à se
-   réduire, `nowrap` empêche « 1 pièce · 540 € » de se plier en escalier. */
-.atelier-tete > .pile { min-width: 0; flex: 1 1 auto; }
-.atelier-tete > .libelle, .atelier-tete > .chiffre { flex: 0 0 auto; white-space: nowrap; }
-
-/* Une pièce d'équipement : le nom sur sa ligne, ses faits en dessous. Le nom est
-   libre — il peut être long, et la mise en page le suppose au lieu de l'espérer
-   court. */
-.materiel { gap: 2px; padding: 6px 0; }
-.materiel .texte { font-size: 15px; }
-.materiel .rang { align-items: center; }
-.materiel .lien { flex: 0 0 auto; min-height: 40px; }
-
-/* UN SOUS-TITRE EST UNE PHRASE, pas une étiquette. Les `.libelle` sont en
-   capitales avec de l'interlettrage — parfait pour « ROULAGES », désastreux
-   pour « ce qui sert une journée circuit sans appartenir à une moto », qui
-   tenait sur trois lignes. La casse et l'interlettrage tombent, la taille reste. */
-.sous-titre {
-  font-size: 11px; line-height: 1.35; color: var(--encre-tenue);
-  text-transform: none; letter-spacing: 0;
-}
-
-/* ─── LA PAGE D'UN POSTE D'ATELIER ─────────────────────────────────────────
-   Un poste est un LIEU, pas un tiroir : il prend l'écran. Il reprend la peau du
-   garage — même densité, mêmes filets — parce qu'il en est la continuation, et
-   sa barre de couleur reste celle de sa catégorie pour qu'on sache où l'on est
-   sans lire le titre. */
-.poste-page .garage-titre { border-left: 3px solid var(--filet); padding-left: 12px; }
-.poste-page.entretien .garage-titre { border-left-color: var(--miami); }
-.poste-page.amelioration .garage-titre { border-left-color: var(--encre-tenue); }
-.poste-page.reparation_non_vitale .garage-titre { border-left-color: var(--magenta); }
-.poste-page .garage-tete .lien { min-height: 40px; }
-
-.geste-atelier { gap: 10px; }
-
-/* LES PIÈCES D'UN GESTE — la preuve. Elles défilent horizontalement dans leur
-   propre conteneur : une facture de plus ne doit jamais élargir la page. */
-.pieces {
-  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
-  scrollbar-width: none;
-}
-.pieces::-webkit-scrollbar { display: none }
-/* ⚠ CETTE RÈGLE S'APPELAIT `.vignette`, ET IL Y EN AVAIT UNE AUTRE — récit
-   18.2. `.vignette` était déclarée DEUX FOIS au premier niveau de cette
-   feuille : une fois pour les photos du roulage (96 px de haut, largeur
-   libre), une fois ici pour les pièces d'atelier (84 x 84, rognées). La
-   seconde gagnait par cascade, silencieusement : les photos du roulage
-   n'avaient donc PAS la taille que leur commentaire annonçait, et personne ne
-   pouvait le voir en lisant l'une ou l'autre déclaration.
-   Elle porte maintenant son vrai nom. Elle ne sert qu'aux pièces d'un geste
-   d'atelier (Poste.tsx), et une collision de ce genre ne peut plus se rejouer
-   sans être visible. */
-.piece {
-  position: relative; flex: 0 0 auto; width: 84px; height: 84px;
-  border: 1px solid var(--filet); background: var(--surface); overflow: hidden;
-}
-.piece img { width: 100%; height: 100%; object-fit: cover; display: block }
-.piece.vide { background: repeating-linear-gradient(-45deg,
-  var(--surface) 0 6px, transparent 6px 12px); }
-/* La facture se signale, parce qu'elle ne prouve pas la même chose qu'une photo :
-   l'une montre un état, l'autre prouve une dépense. */
-.piece figcaption {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  background: rgba(7,11,26,.86); color: var(--miami);
-  font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
-  text-align: center; padding: 2px 0;
-}
-
-/* Le sommaire d'atelier est devenu un bouton pleine largeur : il ouvre une page. */
-button.bloc.atelier { width: 100%; text-align: left; cursor: pointer; align-items: center; }
-
-/* Le contexte d'un chiffre de l'accueil — le circuit d'un meilleur tour, la
-   saison d'un montant. Même règle qu'au garage : un chrono sans son circuit
-   n'est pas imprécis, il est faux. */
-.chiffres-saison .ou {
-  font-size: 10px; letter-spacing: .04em; color: var(--encre-tenue); margin-top: 1px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+/* L'ÉCRAN LÉGAL. Du texte long : la seule chose qui compte est la LARGEUR DE LIGNE.
+   Dans une PHRASE, un lien redevient souligné — c'est la forme d'un document, et
+   c'est le seul de ce produit. */
+.legal .texte, .legal .note { max-width: 62ch; }
+.legal .texte .lien, .legal .note .lien { display: inline; min-height: 0; padding: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: .2em; }
 
 /* ─── LA CHUTE ─────────────────────────────────────────────────────────────
-   Aucune couleur d'alerte, aucun rouge, aucune icône d'avertissement. Le produit
-   RAPPORTE ce qui s'est passé, il ne le dramatise pas — et une journée où l'on
-   est tombé n'a pas à être signalée comme une anomalie dans son propre carnet.
-   Le filet est le magenta de la structure, comme les bricoles : présent, calme. */
-.chute { border-left: 3px solid var(--magenta); }
-.chute .texte { font-size: 15px; }
-.chute textarea.champ { resize: vertical; line-height: 1.45; font-family: var(--face); }
-.dossier-crash {
-  border-top: 1px solid var(--filet); padding-top: 14px;
-}
+   Aucune couleur d'alerte, aucune icône d'avertissement. Le produit RAPPORTE ce qui
+   s'est passé, il ne le dramatise pas — et une journée où l'on est tombé n'a pas à
+   être signalée comme une anomalie dans son propre carnet. */
+.dossier-crash { padding-top: 14px; border-top: 1px solid var(--filet); }
 .statut-crash { margin-left: auto; text-align: right; }
 .actions-crash { flex-wrap: wrap; justify-content: flex-start; }
-.mini-espace { gap: 5px; }
-.sous-dossier-crash {
-  border-top: 1px solid color-mix(in srgb, var(--filet) 65%, transparent);
-  padding-top: 10px; gap: 8px;
-}
-.ligne-reparation-crash .texte { min-width: 0; overflow-wrap: anywhere; }
+.mini-espace { gap: 6px; }
+.sous-dossier-crash { gap: 8px; padding-top: 12px; border-top: 1px solid var(--filet); }
+.ligne-reparation-crash .texte { overflow-wrap: anywhere; }
 .formulaire-reparation-crash { gap: 10px; }
 .photos-crash { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
-.case-photo-crash {
-  min-width: 0; border: 1px solid var(--filet); background: rgba(8,12,28,.6);
-  display: grid; grid-template-rows: minmax(92px, 1fr) auto;
-}
-.case-photo-crash img {
-  width: 100%; height: 100%; min-height: 92px; object-fit: cover; display: block;
-}
-.case-photo-crash > .note { align-self: center; justify-self: center; padding: 8px; }
-.case-photo-crash > .lien { min-height: 44px; }
-/* La vidéo n'est PAS une case de grille comme la photo : une vignette se lit à
-   112 px, un clip ne se regarde pas à cette taille. Elle occupe donc la largeur
-   disponible, et `max-width: 100%` la borne — sans lui, la largeur intrinsèque
-   d'une vidéo 720p déborde le cadre à 375 px et pousse toute la page. */
+.case-photo-crash { display: grid; grid-template-rows: minmax(92px, 1fr) auto; min-width: 0; background: var(--surface-2); }
+.case-photo-crash img { display: block; width: 100%; height: 100%; min-height: 92px; object-fit: cover; }
+.case-photo-crash > .note { place-self: center; padding: 8px; }
+.case-photo-crash > .lien, .case-video-crash > .lien { min-height: var(--target-small); }
+/* La vidéo n'est PAS une case de grille : une vignette se lit à 112 px, un clip ne se
+   regarde pas à cette taille. `max-width: 100%` la borne, sinon sa largeur propre
+   pousse toute la page à 375 px. */
 .videos-crash { gap: 10px; }
-.case-video-crash {
-  min-width: 0; border: 1px solid var(--filet); background: rgba(8,12,28,.6);
-  display: grid; gap: 4px; padding-bottom: 4px;
-}
-.case-video-crash video {
-  width: 100%; max-width: 100%; height: auto; display: block; background: #000;
-}
+.case-video-crash { display: grid; gap: 4px; min-width: 0; padding-bottom: 4px; background: var(--surface-2); }
+.case-video-crash video { display: block; width: 100%; max-width: 100%; height: auto; background: #000; }
 .case-video-crash > .note { padding: 8px; }
-.case-video-crash > .lien { min-height: 44px; }
 .confirmation-photo-crash { padding: 8px; }
-.confirmation-photo-crash .lien,
-.confirmation-photo-crash .bouton { min-height: 44px; }
-.ajout-photo-crash,
-.ajout-video-crash { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; }
-.ligne-roulage-resultats { margin-left: auto; gap: 12px; }
-.marqueur-crash {
-  display: inline-flex; align-items: center; gap: 5px;
-  color: var(--magenta); font-size: 11px; font-weight: 700;
-  letter-spacing: .04em; white-space: nowrap;
-}
+.ajout-photo-crash, .ajout-video-crash { min-height: var(--target-small); }
+.marqueur-crash { display: inline-flex; align-items: center; gap: 5px; color: var(--encre-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 
 /* ─── LA FICHE D'UN CIRCUIT ────────────────────────────────────────────────
-   Le tracé est une image DISTANTE tant que la récolte ne l'a pas déposée dans
-   le stockage : elle échoue au paddock, et c'est prévu — `onError` la retire
-   plutôt que de laisser l'icône de fichier absent, qui se lit comme une panne. */
-.plan-circuit {
-  width: 100%; height: auto; display: block;
-  background: var(--surface); border: 1px solid var(--filet);
-}
-.circuit-page .garage-titre { border-left: 3px solid var(--miami); padding-left: 12px; }
-.circuit-page .garage-tete .lien { min-height: 40px; }
+   Le tracé est une image DISTANTE tant que la récolte ne l'a pas déposée : elle échoue
+   au paddock, et c'est prévu — `onError` la retire plutôt que de laisser l'icône de
+   fichier absent, qui se lit comme une panne. Elle est dessinée en noir : son fond
+   reste clair la nuit aussi, sinon le tracé disparaît. */
+.plan-circuit { display: block; width: 100%; height: auto; padding: 12px; background: #fff; }
 
-/* ─── LA JOURNÉE QUI N'A PAS ENCORE EU LIEU — récit 17.2 ───────────────────
-   Elle emprunte le JAUNE DE LA STRUCTURE, celui d'« Avant d'y aller » juste en
-   dessous : les deux parlent de la même chose, la préparation. Le cyan est
-   celui de la fiche de circuit et le violet celui du record — les confondre
-   ferait lire une journée annoncée comme un résultat.
+/* ─── AVANT D'Y ALLER, ET LA JOURNÉE QUI N'A PAS ENCORE EU LIEU ────────────
+   Aucune pastille, aucune progression. Ce bloc ÉNONCE ce qui attend ; il ne compte
+   pas ce qui manque et ne relance personne.
 
-   ⚠ AUCUN ROUGE, AUCUNE PASTILLE, AUCUNE BARRE. Le jaune est présent, jamais
-   alarmant : rien ici n'échoit, rien ne se remplit, rien ne réclame. */
-.journee-page .garage-titre { border-left: 3px solid var(--plus-lent); padding-left: 12px; }
-.journee-page .garage-tete .lien { min-height: 40px; }
-.journee-page .garage-titre .sous-titre { color: var(--encre-faible); font-size: 14px; }
-
-/* Le champ d'ajout PASSE EN COLONNE quand son bouton est l'action première.
-   « AJOUTER UNE CHOSE À FAIRE » ne se coupe pas (`white-space: nowrap`) et le
-   bouton ne se comprime pas (`flex: 0 0 auto`) : sur 390 px, il prenait toute
-   la rangée et le champ tombait à 60 px — une case vide à côté d'un bouton
-   géant. C'est le pendant exact du piège `min-width: 0` documenté au-dessus, et
-   il ne se voit pas davantage à la relecture. */
-.ajout-tache.primaire { flex-direction: column; align-items: stretch; }
-.ajout-tache.primaire .bouton { width: 100%; }
-
-/* Le chargement PAS ENCORE COMPOSÉ garde son nom. Sur l'écran d'une journée à
-   venir, les deux listes se suivent : « Avant d'y aller » dans son bloc, et le
-   chargement en lien nu juste dessous, sans titre — la seconde ne se lisait plus
-   comme une liste, mais comme un lien perdu. Elle porte son nom avant d'exister,
-   comme la section « conformité » porte le sien quand elle est vide. */
-.chargement-vide { border-left: 3px solid var(--filet-vif); }
-
-/* ─── AVANT D'Y ALLER ──────────────────────────────────────────────────────
-   Aucun rouge, aucune pastille, aucune barre de progression. Ce bloc ÉNONCE ce
-   qui attend ; il ne compte pas ce qui manque et ne relance personne. Le filet
-   est le jaune de la structure — présent, jamais alarmant. */
-.preparation { border-left: 3px solid var(--plus-lent); }
-/* Une tâche dérivée est une PORTE, pas une case : elle mène là où elle se règle
-   réellement. Cocher une plaquette de frein donnerait le sentiment d'avoir fait
-   le travail sans l'avoir fait. */
-.ligne-atelier.tache {
-  width: 100%; min-height: var(--cible-min);
-  background: none; border: 0; padding: 4px 0; cursor: pointer;
-  font-family: var(--face); color: inherit; text-align: left;
-}
-.ligne-atelier.tache .signe {
-  font-size: 22px; line-height: 1; color: var(--encre-tenue); width: 20px; text-align: center;
-}
-/* Le champ d'ajout d'une tâche. `min-width: 0` est OBLIGATOIRE : un `input` a
-   une largeur minimale intrinsèque d'environ 180 px qu'il refuse de franchir,
-   et il pousse alors le bouton hors du bloc. */
+   Une tâche dérivée est une PORTE, pas une case : elle mène là où elle se règle
+   réellement. Cocher une plaquette de frein donnerait le sentiment d'avoir fait le
+   travail sans l'avoir fait. */
+.preparation { gap: 10px; }
+/* `min-width: 0` est OBLIGATOIRE : un champ a une largeur propre d'environ 180 px
+   qu'il refuse de franchir, et il pousse alors le bouton hors du bloc. */
 .ajout-tache { gap: 8px; align-items: stretch; }
 .ajout-tache .champ { flex: 1 1 auto; min-width: 0; }
-.ajout-tache .bouton { flex: 0 0 auto; width: auto; padding: 0 16px; white-space: nowrap; }
+.ajout-tache .bouton { flex: none; width: auto; padding-inline: 18px; white-space: nowrap; }
+/* Le champ d'ajout PASSE EN COLONNE quand son bouton est l'action première : à
+   390 px, le bouton prenait la rangée et le champ tombait à 60 px. */
+.ajout-tache.primaire { flex-direction: column; }
+.ajout-tache.primaire .bouton { width: 100%; }
 
-/* La tête du garage compte ce qu'on possède, et mène à l'autre inventaire —
-   celui qui n'appartient à aucune moto. Il vivait tout en bas de l'écran, donc
-   introuvable. */
-.tete-inventaire {
-  align-self: auto; text-decoration: none; padding: 0; min-height: 0;
-  font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
-  color: var(--encre-faible);
-}
-.tete-inventaire b { color: var(--miami); font-weight: 600; }
+/* CE QU'ON VIENT CHERCHER — récit 17.5. Aucune coche, aucune pastille, aucun
+   décompte : la ligne est un `<span>` et pas un bouton, parce qu'un élément qui
+   réagit au doigt invite à taper dessus, et taper dessus voudrait dire « atteint ». */
+.objectifs .ligne-atelier { align-items: center; }
 
-/* La scène d'un équipement — même traitement que la moto, en plus petit : le
-   pixel reste net à toute taille au plus proche voisin, un lissage le
-   trahirait en photo floue. */
-.scene-equipement { display: grid; place-items: center; padding: 2px 0 6px; }
-.scene-equipement .sprite {
-  width: 62%; max-width: 200px; height: auto; display: block; image-rendering: pixelated;
-}
-.scene-equipement .photo-machine {
-  width: 62%; max-width: 200px; height: auto; display: block;
-  border: 1px solid var(--filet);
-}
-/* Les actions d'une pièce d'équipement passent à la ligne plutôt que de sortir
-   de l'écran : elles sont deux, trois ou quatre selon qu'il y a une photo et un
-   portrait, et trois liens en une seule rangée débordent sur 390 px. */
-/* L'écart de 16 px séparait des mots soulignés qui, sans lui, se seraient
-   touchés. Chaque geste porte maintenant son cadre : c'est LUI qui sépare,
-   et 16 px de plus poussaient la troisième commande à la ligne à 375 px. */
-/* La grille est déclarée plus haut, avec `.puces` : les deux rangs ont le même
-   défaut à corriger et la même correction, et deux règles jumelles dans deux
-   coins de la feuille finissent par diverger. Il ne reste ici que ce qui lui est
-   propre. */
-/* L'annonce de coût du portrait s'ouvre SOUS la ligne d'actions et non dedans :
-   comprimée entre « Photographier » et « retirer », elle rendait une colonne de
-   texte de 90 px — c'est-à-dire une annonce qu'on ne lit pas, donc pas une
-   annonce. Même règle qu'en tête de garage. */
-/* ⚠ NE REMETS PAS `grid-column-start: 1` SUR LE GESTE ROUGE. Essayé le
-   3 septembre 2026, et le rendu l'a réfuté en une capture.
+/* ─── L'ANALYSE — LES TROIS RANGÉES QUI FONT LA PHRASE ─────────────────────
+   Domaine, axe, période : trois rangées de puces qui se lisent de haut en bas comme
+   une phrase de trois mots. L'écart ENTRE les rangées est plus grand que l'écart entre
+   les puces d'une même rangée — sans ça, trois rangées se lisent comme UNE rangée qui
+   aurait débordé. Le filet du bas sépare CE QU'ON CHOISIT de CE QU'ON LIT. */
+.analyse-choix { gap: 14px; padding-bottom: 18px; border-bottom: 2px solid var(--filet); }
 
-   L'intention était bonne : la grille venait de poser « retirer » à côté de
-   « Photographier », même taille, même hauteur, à un pouce d'écart — or la
-   feuille dit plus haut pourquoi le rouge a sa propre forme, « gants aux mains,
-   on tape la forme qu'on reconnaît avant d'avoir fini de lire la phrase ».
-   Forcer la première colonne renvoie bien le geste rouge à la ligne suivante.
-
-   Sauf qu'`auto-fit` EFFONDRE LES PISTES VIDES. Le geste rouge seul sur sa ligne
-   laisse la deuxième colonne vide sur toute la grille, `auto-fit` la supprime, il
-   ne reste qu'UNE colonne — et « retirer » devient une barre rouge pleine
-   largeur, c'est-à-dire la commande la plus voyante de l'écran. La règle
-   produisait exactement ce que son propre commentaire disait vouloir éviter.
-
-   Ce qui distingue le geste rouge reste donc ce qui le distinguait déjà, et qui
-   est éprouvé par un essai unitaire et une fumée : son cadre `--alerte`, son mot
-   rouge, et le mot lui-même (UX-DR8 — la couleur ne porte jamais seule). Sa
-   taille égale à celle de ses voisins n'est pas un accident, c'est la fin des
-   largeurs qui ne voulaient rien dire. */
-
-/* Le panneau d'annonce du coût prend TOUTE la largeur : c'est un bloc de lecture
-   posé sous les commandes, pas une quatrième commande. `1 / -1` est la
-   traduction en grille de ce que `flex: 1 0 100%` disait en flex. */
-.actions-materiel > .bloc { grid-column: 1 / -1; margin-top: 6px; text-align: left; }
-
-/* ─── LES ICÔNES — épique 20 ───────────────────────────────────────────────
-   Un seul jeu, une seule grille (12 x 12, en aplats), et la couleur du texte
-   qu'elles accompagnent : `fill: currentColor` dans le SVG, rien ici. Elles ne
-   portent JAMAIS le sens toutes seules (UX-DR8) — le mot est toujours à côté.
-
-   `crispEdges` est dans le SVG et pas dans la feuille : c'est une propriété de
-   rendu du tracé, pas une décision de mise en page, et la mettre ici la
-   rendrait débranchable par une cascade. */
-.icone { flex: 0 0 auto; display: block; }
-
-/* Dans l'atelier, le tracé ouvre la ligne. `align-self: center` plutôt que
-   `stretch` : le bloc porte deux lignes de texte de hauteurs inégales, et une
-   icône étirée sur les deux se lirait comme un séparateur. */
-.icone-atelier { align-self: center; opacity: .9; margin-right: 2px; }
-
-/* L'AMORCE SOURDE — récit 20.4. Elle occupe la place du portrait pixel sans
-   prétendre à sa présence : pas de cadre, pas de fond, et une opacité qui la
-   met franchement en retrait. Si elle était jolie, elle concurrencerait le
-   sprite, et le sprite est le sujet. */
-.scene-equipement.vide {
-  display: flex; align-items: center; justify-content: center;
-  min-height: 44px; opacity: .45;
+/* Le mouvement est rare ici, et il se coupe entièrement si le téléphone le demande. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .attente { animation: none; }
 }
 
-/* ─── L'ALBUM — récit 18.2, décision retournée le 26 août 2026 ──────────────
-   La bande qui défilait est devenue une grille. Le commentaire d'origine
-   disait « au paddock on en verse une ou deux, pas vingt, et une grille à
-   trous fait vide » — c'était vrai, et c'était une CONSÉQUENCE : l'`input`
-   n'avait pas `multiple` et le code ne lisait que `files[0]`. Le versement
-   multiple (18.3) est arrivé d'abord ; la grille ensuite, dans cet ordre et
-   pas dans l'autre.
-
-   `auto-fill` et non `auto-fit` : sur trois photos, `auto-fit` étirerait les
-   trois cases sur toute la largeur — trois pavés de 130 px qui hurlent leur
-   solitude. `auto-fill` garde la trame et laisse les cases à leur taille. */
-.grille-album {
-  display: grid; gap: 4px;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-}
-.case-album {
-  padding: 0; border: 1px solid var(--filet); background: rgba(8,12,28,.6);
-  aspect-ratio: 1; overflow: hidden; cursor: pointer; display: block;
-}
-.case-album img { width: 100%; height: 100%; object-fit: cover; display: block }
-
-/* LA PHOTO EN GRAND. Aucun coin arrondi, aucune ombre, aucun fondu : c'est ce
-   qu'apportent PhotoSwipe et yet-another-react-lightbox, et c'est exactement
-   ce qu'il aurait fallu désécrire à coups de !important. */
-.plein-ecran {
-  position: fixed; inset: 0; z-index: 40;
-  display: flex; flex-direction: column; gap: 10px;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-  background: var(--fond);
-}
-.plein-tete, .plein-pied { display: flex; justify-content: space-between; align-items: center; }
-.plein-image {
-  flex: 1 1 auto; min-height: 0;
-  display: flex; align-items: center; justify-content: center;
-}
-.plein-image img { max-width: 100%; max-height: 100%; object-fit: contain; display: block }
-.plein-ecran .lien[disabled] { opacity: .3; }
-/* Le rouge du destructif porte aussi son tracé : le mot reste, l'icône aide à
-   le trouver vite, et ni l'un ni l'autre n'est seul (UX-DR8). */
-.plein-ecran .lien.destructif { display: flex; align-items: center; gap: 6px; }
-
-/* ─── LE GLISSEMENT QUI RÉVÈLE — récit 22.2 ────────────────────────────────
-   ⚠ UNE RÈGLE ÉCRITE SE LÈVE ICI, ET ELLE VISAIT NOMMÉMENT CET ÉLÉMENT.
-   EXPERIENCE.md, 18 août : « Aucun balayage n'y supprime quoi que ce soit —
-   avec des gants, un balayage destructeur se déclenche seul. » Julian demande
-   l'inverse le 25 août. La règle ne se contourne pas en silence : elle se lève,
-   datée, et la forme qui respecte MALGRÉ TOUT l'objection d'origine est
-   celle-ci — le glissement RÉVÈLE, il ne détruit pas. Rien n'est fait au
-   relâchement du doigt : deux languettes apparaissent, et il faut les viser.
-
-   ⚠ `touch-action: pan-y` EST LE CŒUR DE LA CHOSE, pas un détail. Il dit au
-   navigateur qu'il garde le défilement VERTICAL pour lui et nous laisse
-   l'horizontal. Sans lui, une liste qu'on fait défiler s'entrouvre sous le
-   pouce — le défaut qui rend ces listes détestables. */
-/* ⚠ PLUS SERRÉE QUE LE BLOC ORDINAIRE — lot 3, 2 septembre 2026, mesuré. Une
-   carte de journée pesait 134 px, et l'écran en empile trois à cinq : c'est le
-   premier poste de défilement de ROULAGES une fois le bilan replié. Un `.bloc`
-   générique s'aère à 16 px parce qu'il porte un contenu ; celle-ci porte DEUX
-   LIGNES et se lit d'un coup d'œil — le blanc n'y sépare rien, il éloigne
-   seulement la carte suivante.
-
-   ⚠ CE QUI N'A PAS BOUGÉ : la taille du chrono. C'est le chiffre qu'on vient
-   chercher dans cette liste, et le rétrécir pour gagner six pixels échangerait
-   la raison d'être de la carte contre du défilement. Les cibles tactiles non
-   plus : la carte entière est le bouton, et elle reste très au-dessus des 44 px.
-   Ce qui se retire ici est du VIDE, jamais un fait ni une prise. */
-.ligne-glissante { touch-action: pan-y; overflow: hidden; padding: 11px 13px; gap: 7px; }
-.ligne-glissante .glissable { gap: 6px; }
-.glissable { cursor: pointer; }
-
-/* ⚠ LES LANGUETTES SONT TOUJOURS DANS LE DOM, ET SEULEMENT REPLIÉES. Rendues
-   à la condition du glissement, elles seraient introuvables au clavier et
-   muettes pour un lecteur d'écran : EXPERIENCE.md:46 interdit tout geste caché
-   comme SEUL chemin. `max-height: 0` replie sans retirer de l'ordre de
-   tabulation — contrairement à `display: none` — et `:focus-within` les ouvre
-   dès que la tabulation y arrive. */
-.languettes {
-  display: flex; gap: 0; max-height: 0; opacity: 0;
-  transition: max-height .16s steps(4), opacity .16s steps(2);
-}
-.ligne-glissante[data-ouvert="1"] .languettes,
-.languettes:focus-within { max-height: 72px; opacity: 1; }
-
-/* NFR-8 — 56 px de cible, et la largeur se partage : gants aux mains, une
-   languette étroite au bord de l'écran ne se vise pas. La classe reste `lien`
-   et `lien destructif` : le rouge du produit est COMPTÉ, et une troisième forme
-   de bouton rouge sortirait du compte sans que rien ne le dise. */
-.languettes .lien {
-  flex: 1; min-height: 56px; display: flex; align-items: center;
-  justify-content: center; gap: 6px;
-  /* `border: 0` D'ABORD : le lien porte maintenant un cadre complet, et ici le
-     filet du haut est un SÉPARATEUR entre le tiroir et la ligne, pas le contour
-     d'un bouton. Sans cette remise à zéro, chaque languette se retrouvait
-     encadrée dans un tiroir qui n'a que deux languettes collées. */
-  border: 0; border-top: 1px solid var(--filet); text-decoration: none;
+@media (hover: hover) {
+  .bouton:not(.secondaire, .destructif, [disabled]):hover { background: color-mix(in srgb, var(--marque) 88%, #000); }
+  .bouton.secondaire:not([disabled]):hover { background: var(--encre); color: var(--sur-encre); }
+  .bouton.destructif:hover, .lien.destructif:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .lien:not(.destructif, .discret, [disabled]):hover, .puce:not([data-actif='1']):hover { background: var(--filet); }
+  .onglet:not([data-actif='1']):hover { color: var(--sur-bande); }
 }
 
-/* ─── LE TÉMOIN DE SAUVEGARDE — récit 22.3 ─────────────────────────────────
-   ⚠ UN LISERÉ, PAS UN ROND QUI TOURNE, et la forme était DÉJÀ décidée.
-   EXPERIENCE.md porte les deux lignes : 212 — « Chargement : il n'y en a pas au
-   noyau ; un indicateur de chargement au paddock est un aveu » — et 216 —
-   « Synchronisation en attente : un liseré discret sur la carte concernée,
-   jamais une modale, jamais un blocage ». Le liseré répond exactement à la
-   demande de Julian ; le rond demanderait de lever la 212, et c'est à lui de le
-   dire.
-
-   ⚠ IL EST SUR LA CARTE CONCERNÉE, PAS EN HAUT DE L'ÉCRAN. Un témoin global dit
-   « l'application travaille » ; un liseré dit « CETTE chose-là est gardée ».
-   Il ne devient jamais une alarme : il ne dit rien du réseau, rien de l'envoi,
-   rien de ce qui reste en file — ce qui n'est pas parti n'est pas perdu. */
-.bloc[data-garde="1"] {
-  box-shadow: inset 3px 0 0 var(--miami);
-  transition: box-shadow .2s steps(2);
+/* ─── SUR UN GRAND ÉCRAN, les onglets montent au-dessus de la bande ─────────── */
+@media (min-width: 960px) {
+  .barre { position: sticky; inset: 0 0 auto; order: -1; justify-content: center; padding: 8px 20px; }
+  .onglet { flex: 0 1 11rem; flex-direction: row; gap: 10px; min-height: 48px; font-size: .9375rem; }
+  .app-shell > .bandeau-environnement { order: -2; }
+  .avertissement { padding-bottom: var(--space-8); }
+  .entete { padding-top: calc(28px + var(--place-credits, 0px)); }
 }
-.bloc[data-garde="0"] { transition: box-shadow .5s steps(3); }
 
-/* UX-DR11 — rien ne tourne, et rien ne glisse non plus. Le liseré RESTE : il
-   énonce un fait, et un fait n'a pas besoin d'être animé pour être vrai. */
+/* UX-DR11 — rien ne tourne, et rien ne glisse non plus. Le liseré de sauvegarde RESTE :
+   il énonce un fait, et un fait n'a pas besoin d'être animé pour être vrai. */
 @media (prefers-reduced-motion: reduce) {
   .languettes { transition: none; }
   .bloc[data-garde="1"], .bloc[data-garde="0"] { transition: none; }
 }
-
-/* ─── LE TRACÉ DE L'ARGENT — récit 19.4 ────────────────────────────────────
-   ⚠ CE N'EST PAS UNE JAUGE, et la différence n'est pas dans la feuille : elle
-   est dans l'ÉCHELLE, qui est le plus gros poste et jamais le plafond de la
-   saison (Barres.tsx). Une barre mesurée contre un plafond est un compteur à
-   rebours, et « dépasser son budget n'est pas une faute ».
-
-   ⚠ ET AUCUNE COULEUR NE DISTINGUE LES POSTES. La palette a quatre teintes
-   utiles, et l'une d'elles — `--alerte` — ne sert QU'À CE QUI DÉTRUIT : « un
-   rouge qui sert à deux choses ne sert plus à rien ». Colorier huit postes
-   obligerait à l'emprunter, et un poste « Pneus » en rouge se lirait comme un
-   avertissement sur un montant qui n'en est pas un. C'est la LONGUEUR qui
-   informe ; le mot et le montant sont juste au-dessus (UX-DR8).
-
-   ⚠ LES CLASSES S'APPELLENT `barre-argent` ET PAS `barre` : `.barre` est DÉJÀ
-   la barre de navigation du bas, en `position: fixed; left: 0; right: 0;
-   bottom: 0`. Une seconde déclaration au premier niveau aurait plaqué chaque
-   barre de ce tracé par-dessus la navigation. C'est le deuxième défaut de ce
-   genre en deux jours — `.vignette` était déclarée deux fois et la seconde
-   gagnait en silence — et un essai unitaire refuse désormais tout doublon de
-   sélecteur au premier niveau de cette feuille. */
-.trace-argent { gap: 10px; }
-.barre-argent-ligne { gap: 3px; }
-.barre-argent-fond {
-  height: 8px; background: rgba(8,12,28,.6);
-  border: 1px solid var(--filet);
-}
-/* Aucun rayon, aucun dégradé, aucune transition : un aplat net, comme tout le
-   reste du produit. La barre ne s'anime pas en arrivant — une barre qui pousse
-   fait regarder le mouvement au lieu de la longueur. */
-.barre-argent { height: 100%; background: var(--miami); }
-/* Ce que le produit ne sait pas ranger — « Sans poste », « Sans mois » — se
-   dit en retrait. Jamais absent : le ranger d'office ferait croire qu'un choix
-   a été fait. */
-.barre-argent[data-incertain="1"] { background: var(--encre-tenue); opacity: .55; }
-
-/* ─── L'AVERTISSEMENT PERMANENT — récit 17.5 ───────────────────────────────
-   La contrepartie posée par Julian le 25 août pour lever trois règles écrites
-   d'un coup : le mot « objectif » interdit à l'écran, la cible chiffrée de
-   chrono, et les caps de bravoure. Il paie une chose réelle — une promesse
-   qu'on s'est faite avant de partir pèse sur la décision qu'on prend en piste.
-
-   ⚠ IL NE SE FERME PAS, et il n'a donc aucun bouton. Un avertissement qu'on
-   peut renvoyer d'un tap est un avertissement qu'on renvoie une fois pour
-   toutes le premier jour. Il est discret et il reste : c'est le prix de la
-   levée, et il se paie en continu ou il ne se paie pas.
-
-   La marge du bas laisse passer la barre de navigation, qui est en
-   `position: fixed` : sans elle, la dernière ligne vit derrière les onglets. */
-.avertissement {
-  margin: 18px 0 calc(78px + env(safe-area-inset-bottom));
-  color: var(--encre-tenue); font-size: 11px; line-height: 1.5;
-  text-align: center; padding: 0 4px;
-}
-
-/* CE QU'ON VIENT CHERCHER — récit 17.5. Aucune coche, aucune pastille, aucun
-   décompte : la ligne est un `<span>` et pas un bouton, parce qu'un élément qui
-   réagit au doigt invite à taper dessus, et taper dessus voudrait dire
-   « atteint ». */
-.objectifs .ligne-atelier { align-items: center; }
-
-/* ─── L'ANALYSE — LES TROIS RANGÉES QUI FONT LA PHRASE ─────────────────────
-   Domaine, axe, période : trois rangées de `.puce` qui se lisent de haut en bas
-   comme une phrase de trois mots. L'écart ENTRE les rangées est plus grand que
-   l'écart entre les puces d'une même rangée (8 px dans `.puces`) — sans ça,
-   trois rangées se lisent comme UNE rangée qui aurait débordé, et le pilote
-   croit choisir dans un seul jeu.
-
-   Le filet du bas sépare CE QU'ON CHOISIT de CE QU'ON LIT. Sans lui, la rangée
-   des saisons et le titre du tracé se suivent au même écart, et le titre a l'air
-   d'une quatrième rangée. L'écran retire le cadre entier quand les trois rangées
-   se sont tues, pour ne pas dessiner un trait au-dessus de rien.
-
-   ⚠ AUCUNE CLASSE DE TRACÉ ICI, et c'est délibéré. Les barres portent
-   `barre-argent`, la suite emprunte le `.courbe .trace` qui existe déjà : la
-   feuille garde donc UN SEUL endroit qui règle la taille d'un tracé, et `.trace`
-   n'est jamais déclarée au premier niveau. `.vignette` puis `.barre` ont coûté
-   deux défauts de ce genre en deux jours, dont un qui plaquait chaque barre
-   par-dessus la barre de navigation.
-
-   `.puces` enveloppe déjà (`flex-wrap`) : à 375 px la rangée du domaine tient
-   sur deux lignes quand ses trois mots sont là, et c'est la seule mise en page
-   qui n'en coupe aucun. La cible reste celle de `.puce` — `--cible-min`, 52 px,
-   au-delà des 44 px exigés. */
-.analyse-choix {
-  gap: 12px; padding-bottom: 14px;
-  border-bottom: 1px solid var(--filet);
-}
-
-/* ⚠ `.note` N'EXISTE PAS AU PREMIER NIVEAU DE CETTE FEUILLE : elle n'est
-   habillée que sous un écran — `.garage .note`, `.compte .note`, `.depense
-   .note`. Une note posée hors de ces trois-là retombe sur le corps de texte,
-   16 px en `--encre`, c'est-à-dire aussi forte que ce qu'elle commente. Or
-   l'analyse en pose quatre sortes — la complétude, l'argent non compté, la note
-   du croisement, la légende de l'axe — et ce sont précisément les phrases qui
-   doivent se lire sans couvrir le tracé. Mêmes deux propriétés que les trois
-   autres écrans, au mot près : c'est un quatrième cas du même motif, pas un
-   réglage propre à l'analyse. */
-.analyse-ecran .note { color: var(--encre-tenue); font-size: 13px; }

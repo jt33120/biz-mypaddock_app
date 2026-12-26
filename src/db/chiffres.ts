@@ -1,5 +1,7 @@
 import type { PowerSyncDatabase } from '@powersync/web'
+import { compter, jourDuMois } from '../plan/ecrit'
 import { formaterChrono, formaterEuros } from './depot'
+import { horlogeEnVue } from './usure'
 import { A_EU_LIEU, aujourdhui, TOUTES_JOURNEES } from './vecu'
 
 /**
@@ -25,9 +27,7 @@ import { A_EU_LIEU, aujourdhui, TOUTES_JOURNEES } from './vecu'
 
 export type Cle =
   | 'roulages' | 'circuits' | 'meilleur' | 'sessions' | 'tours'
-  | 'depense_saison' | 'machines' | 'interventions'
-
-export type Chiffre = { cle: Cle; etiquette: string; valeur: string }
+  | 'depense_saison' | 'machines' | 'interventions' | 'usure'
 
 /**
  * ⚠ LE MEILLEUR TOUR PORTE SON CIRCUIT, ici comme au garage.
@@ -41,12 +41,17 @@ export type Chiffre = { cle: Cle; etiquette: string; valeur: string }
  * Le contexte voyage donc à côté de la valeur, pour ce seul chiffre. Les autres
  * n'en ont pas besoin : « 5 roulages » ne dépend d'aucun lieu.
  */
-export type Valeur = { valeur: string; ou?: string }
+export type Valeur = {
+  valeur: string; ou?: string
+  /** Remplace l'étiquette du chiffre : une horloge porte le nom de SA pièce. */
+  nom?: string
+}
 
-/** Trois par défaut, et ce sont ceux qui parlent dès le premier roulage. */
-export const DEFAUT: Cle[] = ['roulages', 'circuits', 'meilleur']
+/** Ce qui parle dès le premier roulage. La pièce suivie n'existe que chez qui en suit
+ *  une : sans elle, il en reste trois, et la zone est complète telle quelle. */
+export const DEFAUT: Cle[] = ['meilleur', 'usure', 'roulages', 'circuits']
 
-/** Quatre au maximum : au-delà, la grille passe à deux lignes sur un téléphone
+/** Quatre au maximum : au-delà, la grille passe à trois lignes sur un téléphone
  *  et la zone cesse d'être lisible d'un coup d'œil, ce qui est sa seule raison
  *  d'être. FR-15 dit « trois ou quatre » — la borne est dans l'exigence. */
 export const MAX = 4
@@ -65,6 +70,7 @@ export const ETIQUETTES: Record<Cle, string> = {
   depense_saison: 'dépensé cette saison',
   machines: 'motos',
   interventions: 'gestes consignés',
+  usure: 'pièce suivie',
 }
 
 const CLE_RANGEMENT = 'mypaddock.chiffres'
@@ -94,7 +100,7 @@ export const poserChiffres = (l: Cle[]) => {
  */
 export const valeurs = async (
   db: PowerSyncDatabase, jour = aujourdhui(),
-): Promise<Record<Cle, Valeur>> => {
+): Promise<Record<Cle, Valeur | null>> => {
   const annee = Number(jour.slice(0, 4))
   // ⚠ « X ROULAGES » ET « Y CIRCUITS » COMPTAIENT UNE JOURNÉE QUI N'A PAS EU
   // LIEU. `count(*) FROM roulage`, sans filtre de date ni d'état : le 12
@@ -126,6 +132,17 @@ export const valeurs = async (
       WHERE r.circuit_nom IS NOT NULL
       ORDER BY t.temps_ms ASC LIMIT 1`)
 
+  // FR-40 : une horloge ne s'affiche jamais sans dire sur quoi elle compte.
+  const h = await horlogeEnVue(db, jour)
+  const a = h?.avancement
+  const usure: Valeur | null = !h || !a ? null : {
+    nom: h.operation,
+    valeur: compter(a.ponderes, 'journée', 'journées').replace('.', ','),
+    ou: [a.intervalle != null && `sur ${a.intervalle}`,
+      h.depuis ? `depuis le ${jourDuMois(h.depuis, annee)}` : 'depuis le début',
+      a.completude.sansGroupe > 0 && `${a.completude.sansGroupe} sans groupe`].filter(Boolean).join(', '),
+  }
+
   const n = (v: number | null): Valeur => ({ valeur: String(v ?? 0) })
   return {
     roulages: n(r.roulages),
@@ -143,5 +160,6 @@ export const valeurs = async (
     },
     machines: n(r.machines),
     interventions: n(r.interventions),
+    usure,
   }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CircleUserRound, CloudDownload, KeyRound, LogOut, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { LogOut, Moon, Sun, SunMoon, type LucideIcon } from 'lucide-react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import { supabaseConfigure } from '../db/supabase'
 import {
@@ -15,6 +15,9 @@ import { effacerAuServeur, effacerLeTelephone } from '../db/effacer'
 import { envoiCloudActif, poserEnvoiCloud } from '../db/photos'
 import type { Adoption } from '../App'
 import { direLaProvenance, provenanceRetenue } from '../plan/provenance'
+import { lireTheme, poserTheme, type Theme } from '../theme'
+import { Entete } from './Entete'
+import '../styles/compte.css'
 
 /** Ce que dit l'écran pendant que l'application s'en occupe. Aucune de ces
  *  phrases ne demande quoi que ce soit au pilote : elles énoncent où en est un
@@ -91,24 +94,13 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
     <div className="compte-page"
          data-supabase-configure={supabaseConfigure ? '1' : '0'}
          data-session={identite ? '1' : '0'}>
-      <header className="compte-entete">
-        <div className="compte-heading">
-          <div>
-            <p className="libelle">Ton espace pilote</p>
-            <h1 className="titre">Compte</h1>
-          </div>
-          <span className="compte-avatar" aria-hidden="true"><CircleUserRound size={36} strokeWidth={1.4} /></span>
-        </div>
-        <p className="texte compte-intro">Ta saison t'appartient. Garde le contrôle.</p>
-        <span className={`compte-session ${identite ? 'connecte' : ''}`}>
-          <span aria-hidden="true" />{identite ? 'Compte connecté' : 'Mode local · sans compte'}
-        </span>
-      </header>
+      <Entete titre="Compte" sous={identite?.email ?? 'Sans compte, tout reste sur ce téléphone'} />
 
       {!engage && (
         <>
+          <Affichage />
           <section className="compte compte-groupe" aria-labelledby="compte-connexion">
-            <h2 id="compte-connexion" className="titre-section"><KeyRound size={19} aria-hidden="true" /> Connexion</h2>
+            <h2 id="compte-connexion" className="titre-section">Connexion</h2>
             {!supabaseConfigure ? (
               <>
                 <p className="libelle">Sauvegarde non configurée</p>
@@ -118,10 +110,9 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
                 </p>
               </>
             ) : identite ? (
-              <div className="bloc pile identite-compte">
-                <span className="libelle">Adresse</span>
-                <span className="texte email-compte">{identite.email ?? 'Pilote'}</span>
-                <span className="hud-12 miami">CONNECTÉ</span>
+              <div className="identite-compte">
+                <p className="libelle">Connecté avec</p>
+                <p className="texte email-compte">{identite.email ?? 'Pilote'}</p>
               </div>
             ) : <Anonyme db={db} onLegal={onLegal} />}
           </section>
@@ -147,7 +138,7 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
               on vient est le seul défaut que ce lot s'interdit depuis le début.
               Une fois connecté il ne pèse plus que sa ligne d'adresse. */}
           <details className="compte compte-groupe">
-            <summary className="titre-section"><CloudDownload size={19} aria-hidden="true" /> Sauvegarde</summary>
+            <summary className="titre-section">Sauvegarde</summary>
             {identite && supabaseConfigure && (
               <SauvegardeConnectee db={db} identite={identite} adoption={adoption} />
             )}
@@ -155,7 +146,7 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
           </details>
 
           <details className="compte compte-groupe">
-            <summary className="titre-section"><ShieldCheck size={19} aria-hidden="true" /> Données et confidentialité</summary>
+            <summary className="titre-section">Données et confidentialité</summary>
             <EnvoiDesPhotos />
             <Mesures />
             <DOuTuViens />
@@ -165,9 +156,9 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
           </details>
 
           <details className="compte compte-groupe compte-diagnostic">
-            <summary className="titre-section"><SlidersHorizontal size={19} aria-hidden="true" /> Diagnostic et aide</summary>
+            <summary className="titre-section">Diagnostic et aide</summary>
             <button type="button" className="lien" onClick={onSonde}>
-              Ouvrir — Instruments et sonde
+              Ouvrir les instruments
             </button>
             {/* Le numéro reste atteignable pour distinguer une PWA restée sur
                 un ancien paquet de la production courante. */}
@@ -184,7 +175,7 @@ export function Compte({ db, identite, adoption, onLegal, onSonde }: {
           {!engage && (
             <>
               <button type="button" className="lien" onClick={() => void seDeconnecter()}>
-                <LogOut size={17} aria-hidden="true" /> Se déconnecter de cet appareil
+                <LogOut aria-hidden="true" /> Se déconnecter de cet appareil
               </button>
               <p className="note">
                 La déconnexion ne touche que cet appareil et n'efface aucune saisie.
@@ -246,8 +237,8 @@ function Effacer({ db, onEngager }: {
   if (fini) {
     return (
       <>
-        <p className="libelle">compte effacé</p>
-        <h1 className="titre">Il ne reste rien</h1>
+        <p className="libelle">Compte effacé</p>
+        <h3 className="titre">Il ne reste rien</h3>
         {/* ⚠ CE NOMBRE A MENTI, ET SUR UN DROIT. Il ne comptait que l'OPFS —
             donc zéro sur tout iPhone d'avant Safari 26, pendant que les photos
             restaient dans IndexedDB. Il vient maintenant de `viderLeCoffre()`,
@@ -276,18 +267,17 @@ function Effacer({ db, onEngager }: {
           parce que Legal.tsx cite ce bouton par son nom exact pour dire au
           pilote où exercer son droit d'effacement. Un nom de bouton cité dans un
           texte légal ne peut pas désigner un bouton qui n'existe pas. */}
-      <p className="libelle">ton droit d'effacement</p>
       {!ouvert ? (
         <button className="lien destructif" onClick={() => setOuvert(true)}>
           Effacer mon compte
         </button>
       ) : (
         <div className="bloc pile">
-          <div className="libelle">{serveurEfface === null ? 'ce qui part, et ne revient pas' : 'terminer sur ce téléphone'}</div>
+          <div className="libelle">{serveurEfface === null ? 'Ce qui part, et ne revient pas' : 'Terminer sur ce téléphone'}</div>
           <p className="texte">
             {lignes.length
               ? lignes.map(([t, n]) => direCombien(t, n)).join(' · ')
-              : 'rien de saisi'}
+              : 'Rien de saisi'}
             {' — au serveur comme sur ce téléphone, avec les photos et les réglages.'}
           </p>
           <p className="note">
@@ -302,7 +292,7 @@ function Effacer({ db, onEngager }: {
               portrait ». Le geste qui détruit tout avait la forme du geste qu'on
               tape sans lire. */}
           <button className="bouton destructif" disabled={occupe} onClick={() => void effacer()}>
-            {occupe ? 'effacement…' : serveurEfface === null ? 'Effacer définitivement' : 'Terminer le nettoyage de ce téléphone'}
+            {occupe ? 'Effacement…' : serveurEfface === null ? 'Effacer définitivement' : 'Terminer le nettoyage de ce téléphone'}
           </button>
           {/* ⚠ LE SORTANT EST UN `.lien`, COMME AUX DEUX AUTRES CONFIRMATIONS.
               Il portait `.bouton` — le dégradé néon, plein, plus gros et plus
@@ -367,26 +357,26 @@ function Emporter({ db }: { db: PowerSyncDatabase }) {
 
   return (
     <>
-      <p className="libelle">emporter ta saison</p>
+      <h3 className="libelle">Emporter ta saison</h3>
       <p className="texte">
         Un fichier, composé dans ce téléphone et sans aucun réseau. Il porte ses propres
         unités, donc il reste lisible sans MyPaddock — le jour où plus rien d'autre ne l'est.
       </p>
       <p className="libelle">
-        {vide ? 'rien de saisi pour le moment'
+        {vide ? 'Rien de saisi pour le moment'
           : `${poids.lignes} ligne${poids.lignes > 1 ? 's' : ''}`
             + (poids.photos ? ` · ${poids.photos} photo${poids.photos > 1 ? 's' : ''}` : '')}
       </p>
 
-      <button className="bouton" disabled={occupe || vide} onClick={() => void emporter(false)}>
-        {occupe ? 'composition…' : 'Emporter'}
+      <button className="bouton secondaire" disabled={occupe || vide} onClick={() => void emporter(false)}>
+        {occupe ? 'Composition…' : 'Emporter'}
       </button>
       {poids.photos > 0 && (
         <button className="lien" disabled={occupe} onClick={() => void emporter(true)}>
           {/* Le poids annoncé est celui DU FICHIER, pas celui des images : le
               base64 gonfle d'un tiers, et annoncer 98 Ko pour en livrer 133
               serait une estimation fausse là où le pilote décide sur elle. */}
-          avec les photos · ≈ {formaterPoids(Math.round(poids.octetsPhotos * 4 / 3))}
+          Avec les photos, environ {formaterPoids(Math.round(poids.octetsPhotos * 4 / 3))}
         </button>
       )}
       {poids.photosAbsentes > 0 && (
@@ -400,7 +390,7 @@ function Emporter({ db }: { db: PowerSyncDatabase }) {
       {souci && <p className="mot-erreur">{souci}</p>}
       {fichier && url && (
         <div className="bloc pile">
-          <div className="libelle">le fichier est prêt · {formaterPoids(fichier.size)}</div>
+          <div className="libelle">Le fichier est prêt, {formaterPoids(fichier.size)}</div>
           <a className="bouton secondaire" href={url} download={fichier.name}>
             Enregistrer {fichier.name}
           </a>
@@ -416,7 +406,7 @@ function DOuTuViens() {
   const [p] = useState(() => provenanceRetenue(localStorage))
   if (!p) return null
   return (
-    <div className="pile" data-provenance="1">
+    <div className="reglage" data-provenance="1">
       <p className="libelle">Le lien qui t'a amené ici</p>
       <p className="texte">{direLaProvenance(p)}</p>
       <p className="note">
@@ -455,7 +445,7 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
   if (etape === 'confirmation') {
     return (
       <>
-        <h3 className="titre neon">Le compte est créé</h3>
+        <h3 className="libelle">Le compte est créé</h3>
         <p className="texte">
           Un message part vers <b>{email}</b>. Ouvre-le et clique le lien.
         </p>
@@ -469,7 +459,7 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
 
         <button type="button" className="bouton" disabled={occupe}
                 onClick={() => void lancer(() => seConnecter(email, mdp))}>
-          {occupe ? 'un instant…' : 'Me connecter'}
+          {occupe ? 'Un instant…' : 'Me connecter'}
         </button>
 
         {/* Chemin secondaire, et il ne marche que si le gabarit d'e-mail porte
@@ -495,7 +485,6 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
 
   return (
     <>
-      <h3 className="titre neon">Créer un compte</h3>
       <p className="texte">
         Tout marche déjà sans compte. Le compte ne sert qu'à une chose : ce que tu as saisi
         ne disparaît pas si tu changes de téléphone ou désinstalles l'application.
@@ -503,15 +492,12 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
 
       <Repris etat={dejaLa} />
 
-      <div className="pile">
+      <div className="pile formulaire">
         <label className="libelle" htmlFor="email">Adresse</label>
         <input id="email" className="champ" value={email} onChange={(e) => setEmail(e.target.value)}
                type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
                spellCheck={false} placeholder="toi@exemple.fr" />
-      </div>
-
-      <div className="pile">
-        <label className="libelle" htmlFor="mdp">Mot de passe · 6 caractères minimum</label>
+        <label className="libelle" htmlFor="mdp">Mot de passe, 6 caractères minimum</label>
         <input id="mdp" className="champ" value={mdp} onChange={(e) => setMdp(e.target.value)}
                type="password" autoComplete="current-password" />
       </div>
@@ -520,7 +506,7 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
 
       <button type="button" className="bouton" disabled={!pret || occupe}
               onClick={() => void lancer(() => sInscrire(email, mdp))}>
-        {occupe ? 'un instant…' : 'Créer mon compte'}
+        {occupe ? 'Un instant…' : 'Créer mon compte'}
       </button>
       <button type="button" className="bouton secondaire" disabled={!pret || occupe}
               onClick={() => void lancer(() => seConnecter(email, mdp))}>
@@ -531,10 +517,8 @@ function Anonyme({ db, onLegal }: { db: PowerSyncDatabase; onLegal: () => void }
           contractait sur rien : ni mention, ni lien, ni texte à lire. Une
           formulation ÉNONCIATIVE, jamais une case à cocher — cocher ne fait pas
           lire, et le produit énonce (FR-13). */}
-      <p className="note">
-        Créer un compte fait partir ta saison vers un serveur en Europe.
-        {' '}<button type="button" className="lien" onClick={onLegal}>Lire tes droits</button>.
-      </p>
+      <p className="note">Créer un compte fait partir ta saison vers un serveur en Europe.</p>
+      <button type="button" className="lien" onClick={onLegal}>Lire tes droits</button>
       {/* AD-26 — ce qui part avec le compte se lit AVANT d'appuyer, au même
           endroit que le reste, et mot pour mot tel qu'il part. */}
       {provenance && (
@@ -629,8 +613,8 @@ function SauvegardeConnectee({ db, identite, adoption }: {
       <div className="bloc pile">
         <div className="rang">
           <span className="libelle">Synchronisation continue</span>
-          <span className={'hud-12 ' + (powersyncConfigure && adopte ? 'miami' : 'faible')}>
-            {!powersyncConfigure ? 'PAS ENCORE BRANCHÉE' : adopte ? 'ACTIVE' : 'EN ATTENTE'}
+          <span className={`etat-reglage ${powersyncConfigure && adopte ? 'mieux' : 'faible'}`}>
+            {!powersyncConfigure ? 'Pas encore branchée' : adopte ? 'Active' : 'En attente'}
           </span>
         </div>
         <p className="texte">
@@ -648,7 +632,7 @@ function SauvegardeConnectee({ db, identite, adoption }: {
         {enAttente != null && enAttente > 0 && (
           <div className="rang">
             <span className="libelle">Changements en attente</span>
-            <span className="chiffre hud-24 miami">{enAttente}</span>
+            <span className="chiffre hud-24">{enAttente}</span>
           </div>
         )}
       </div>
@@ -659,7 +643,7 @@ function SauvegardeConnectee({ db, identite, adoption }: {
           faire est une sauvegarde qu'on n'a pas. */}
       <button type="button" className="bouton" disabled={occupe || adoption.etat === 'en_cours'}
               onClick={() => void envoyer()}>
-        {occupe || adoption.etat === 'en_cours' ? 'envoi…' : 'Sauvegarder maintenant'}
+        {occupe || adoption.etat === 'en_cours' ? 'Envoi…' : 'Sauvegarder maintenant'}
       </button>
 
       {erreur && <p className="mot-erreur">{erreur}</p>}
@@ -685,7 +669,7 @@ function SauvegardeConnectee({ db, identite, adoption }: {
 
       {bilan && !erreur && (
         <div className="bloc pile">
-          <div className="libelle">Envoyé · {total} ligne{total > 1 ? 's' : ''}</div>
+          <div className="libelle">Envoyé, {total} ligne{total > 1 ? 's' : ''}</div>
           {Object.entries(bilan).filter(([, n]) => n > 0).map(([table, n]) => (
             <div className="rang" key={table}>
               <span className="libelle">{table}</span>
@@ -697,6 +681,43 @@ function SauvegardeConnectee({ db, identite, adoption }: {
       )}
 
     </>
+  )
+}
+
+const AFFICHAGES: [Theme, string, LucideIcon][] = [
+  ['auto', 'Auto', SunMoon], ['jour', 'Jour', Sun], ['nuit', 'Nuit', Moon],
+]
+
+/**
+ * AUTO, JOUR, NUIT — « Livrée, avec un mode nuit ? », Julian, 26 décembre 2026.
+ *
+ * ⚠ TROIS CHOIX ET NON UN INTERRUPTEUR. Un interrupteur « nuit » qu'on allume un soir
+ * reste allumé le lendemain à midi, en plein soleil au paddock, et c'est l'écran qu'on
+ * accuse. « Auto » suit le téléphone, qui sait déjà quand il fait nuit.
+ *
+ * ⚠ IL EST LE PREMIER DE L'ÉCRAN, avant la connexion : c'est le seul réglage qu'on
+ * cherche sans savoir où il est, et le seul dont l'effet se voit en le tapant.
+ */
+function Affichage() {
+  const [choix, setChoix] = useState<Theme>(lireTheme)
+  return (
+    <section className="compte compte-groupe" aria-labelledby="compte-affichage">
+      <h2 id="compte-affichage" className="titre-section">Affichage</h2>
+      <div className="puces affichages" role="group" aria-labelledby="compte-affichage">
+        {AFFICHAGES.map(([theme, mot, Dessin]) => (
+          <button key={theme} type="button" className="puce" data-actif={choix === theme ? '1' : '0'}
+                  aria-pressed={choix === theme}
+                  onClick={() => { poserTheme(theme); setChoix(theme) }}>
+            <Dessin size={20} aria-hidden="true" /> {mot}
+          </button>
+        ))}
+      </div>
+      <p className="note">
+        {choix === 'auto' ? 'Auto suit ton téléphone : clair le jour, sombre quand il passe en mode nuit.'
+          : choix === 'jour' ? 'Clair tout le temps, même si ton téléphone passe en mode nuit.'
+            : 'Sombre tout le temps, même en plein jour.'}
+      </p>
+    </section>
   )
 }
 
@@ -712,13 +733,13 @@ function Mesures() {
   const basculer = () => { const v = !oui; accepterMesures(v); setOui(v) }
 
   return (
-    <div className="plat repris">
+    <div className="reglage">
       <div className="rang">
         <span className="libelle">Mesures sur le produit</span>
         <button type="button" className="puce" data-actif={oui ? '1' : '0'}
                 aria-label="Mesures sur le produit" aria-pressed={oui}
                 onClick={basculer}>
-          {oui ? 'ACTIVES' : 'REFUSÉES'}
+          {oui ? 'Actives' : 'Refusées'}
         </button>
       </div>
       <p className="note">
@@ -758,13 +779,13 @@ function Mesures() {
 function EnvoiDesPhotos() {
   const [actif, setActif] = useState(envoiCloudActif())
   return (
-    <div className="bloc pile">
+    <div className="reglage">
       <div className="rang">
         <span className="libelle">Envoyer les photos</span>
         <button type="button" className="puce" data-actif={actif ? '1' : '0'}
                 aria-label="Envoyer les photos" aria-pressed={actif}
                 onClick={() => { poserEnvoiCloud(!actif); setActif(!actif) }}>
-          {actif ? 'OUI' : 'NON'}
+          {actif ? 'Oui' : 'Non'}
         </button>
       </div>
       {/* ⚠ CE QUI PART EST DIT AU GRAMME PRÈS, pas « vos photos ». Une vignette

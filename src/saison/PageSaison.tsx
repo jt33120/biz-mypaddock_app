@@ -266,7 +266,7 @@ function Ligne({ r, centimes, total, journees, sur }: {
           <span key={f.source.nom}>{i > 0 && ' · '}{insecable(f.texte)} (<Source de={f.source} />)</span>
         ))}
         {r.par === 'journée' && total > 0 && journees > 1 && (
-          <span> · soit {formaterEuros(total)}</span>
+          <span>. Soit {formaterEuros(total)} en tout</span>
         )}
       </p>
     </div>
@@ -343,7 +343,7 @@ function Sortir({ gardees, annee, jour }: { gardees: DateRecue[]; annee: number;
         réseau. S’il est déjà sur ton écran d’accueil, envoie-toi le lien et ouvre-le dans « Reprendre
         une saison ».
       </p>
-      <label>Ton prénom, si tu envoies le lien · facultatif
+      <label>Ton prénom, si tu envoies le lien (facultatif)
         <input className="champ" value={nom} maxLength={40} autoComplete="given-name"
                onChange={(e) => { setNom(e.target.value); setSortie(null) }} />
       </label>

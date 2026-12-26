@@ -1,5 +1,5 @@
 /**
- * LA TÊTE D'UN BLOC QUI SE REPLIE — une seule, pour cinq plis.
+ * LA TÊTE D'UN BLOC QUI SE REPLIE — une seule, pour tous les plis.
  *
  * Le lot 3 a commencé par replier le bilan de saison (637 px), puis trois blocs
  * du bilan d'une journée. À la quatrième copie du même en-tête, la question
@@ -40,7 +40,7 @@ export function TeteRepli({ titre, etat, chiffre, ouvert, onBasculer }: {
     // `type="button"` : posé dans un formulaire, un bouton sans type l'ENVOIE.
     // Déplier « À côté » enregistrait la date à moitié remplie.
     <button type="button" className="rang atelier-tete" onClick={onBasculer} aria-expanded={ouvert}>
-      <span className="pile" style={{ gap: 1 }}>
+      <span className="pile">
         <span className="libelle">{titre}</span>
         {etat && <span className="sous-titre">{etat}</span>}
       </span>

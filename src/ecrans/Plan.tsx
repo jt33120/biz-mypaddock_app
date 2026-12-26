@@ -8,32 +8,36 @@ import {
 } from '../plan/calcul'
 import { ecrireAgenda } from '../plan/agenda'
 import {
-  anneeDe, dansLaPhrase, enCentimes, enJournees, enSaisie, estUnJour, formaterEuros, jourDuMois, jourLisible, plageLisible,
+  anneeDe, compter, dansLaPhrase, enCentimes, enJournees, enSaisie, estUnJour, formaterEuros, jourDuMois, joursDe,
+  plageLisible,
 } from '../plan/ecrit'
 import { adresseSure, aPartager, ecrireFichier, ecrireFragment, NOTE_MAX } from '../plan/lien'
+import { LigneDate } from '../saison/LigneDate'
 import { envoyerLien, sortirFichier, type Sortie } from '../saison/sortir'
 import {
-  changerDate, dernierACote, lireSaison, poserDate, reserver, retirerDate, type SaisieDate, type SaisonDuPlan,
+  anneesAVenir, changerDate, dernierACote, lireSaison, poserDate, reserver, retirerDate, type SaisieDate, type SaisonDuPlan,
 } from '../db/plan'
-import { poserBudget } from '../db/depot'
+import { classerRoulages, poserBudget } from '../db/depot'
 import { aujourdhui } from '../db/vecu'
 import { PLAN_SYNCHRONISE, PRODUCT_NAME } from '../product'
 import { ChoixCircuit } from './ChoixCircuit'
+import { Entete } from './Entete'
+import { Evenements } from './Evenements'
 import { useGeste } from './geste'
+import { LigneRoulage, type Liste } from './LigneRoulage'
 import { TeteRepli } from './Repli'
+import { Saison } from './Saison'
 import '../styles/plan.css'
 
 /**
- * MA SAISON — épique 24.
+ * MA SAISON — épique 24, et depuis le 26 décembre 2026 le carnet avec elle.
  *
- * L'écran qui sert QUAND ON NE ROULE PAS : en décembre, on choisit ses dates, on
- * regarde ce qu'elles coûtent, on attend un tarif. Il montre une saison entière
- * en une liste, projets et journées du carnet confondus.
+ * Le plan et les journées roulées vivaient sur deux écrans, avec un bouton pour passer de
+ * l'un à l'autre. C'est la même saison : ce qui vient, puis ce qui est fait.
  *
- * ⚠ IL ÉNONCE, IL NE POUSSE PAS. Ce qui manque au total se lit avant lui ; un
- * tarif a une date de fin, jamais un compte à rebours ; le plafond se lit à côté
- * du total, sans soustraction ni jauge — ce qu'il reste à dépenser est une
- * invitation à dépenser.
+ * ⚠ IL ÉNONCE, IL NE POUSSE PAS. Ce qui manque au total se lit avant lui ; un tarif a une
+ * date de fin, jamais un compte à rebours ; le plafond se lit à côté du total, sans
+ * soustraction ni jauge — ce qu'il reste à dépenser est une invitation à dépenser.
  */
 type Vue =
   | { genre: 'liste' } | { genre: 'date'; entree: Entree | null }
@@ -43,16 +47,28 @@ const NOM_GROUPE: Record<Groupe, string> = {
   acquise: 'Réservées', retenue: 'Retenues', etude: 'À l’étude',
 }
 
-export function Plan({ db, annee: depart, onJournee, onReprendre, onEcrit }: {
+/** Ce que « Déjà roulé » montre avant de proposer le reste. Trois journées : la profondeur
+ *  à laquelle on se souvient encore de ce qu'on cherche. */
+const JOURNEES_MONTREES = 3
+
+export function Plan({ db, annee: depart, liste, onJournee, onModifier, onNouveau, onReprendre, onEcrit, onArgentParPoste }: {
   db: PowerSyncDatabase
   /** L'année sur laquelle l'écran s'ouvre : celle de la prochaine date. */
   annee: number
+  /** Tout le carnet, tel que l'application le tient. */
+  liste: Liste
   onJournee: (roulageId: string) => void
+  onModifier: (roulageId: string) => void
+  onNouveau: () => void
   onReprendre: () => void
   onEcrit: () => void
+  /** La porte du bilan de saison vers l'analyse — FINANCE · POSTE. `null` quand aucune
+   *  dépense n'est saisie : le bilan ne montre alors rien à ouvrir. */
+  onArgentParPoste: ((annee: number) => void) | null
 }) {
   const [annee, setAnnee] = useState(depart)
   const [saison, setSaison] = useState<SaisonDuPlan | null>(null)
+  const [ailleurs, setAilleurs] = useState<{ annee: number; dates: number }[]>([])
   const [vue, poserVue] = useState<Vue>({ genre: 'liste' })
   const [passage, setPassage] = useState(0)
   /** Où la liste en était. On corrige sa huitième date, on revient à la huitième. */
@@ -65,13 +81,16 @@ export function Plan({ db, annee: depart, onJournee, onReprendre, onEcrit }: {
     window.scrollTo({ top: vue.genre === 'liste' ? defile.current : 0, behavior: 'instant' })
   }, [vue.genre])
 
+  // `liste` compte parmi les déclencheurs : une journée retirée ici, ou descendue d'un
+  // autre appareil, change aussi le total et la case de sa date.
   useEffect(() => {
     let vivant = true
-    // L'année affichée est celle de la donnée REÇUE, pas celle qu'on demande :
-    // deux taps rapides ne peuvent pas montrer 2028 au-dessus de dates de 2027.
-    void lireSaison(db, annee, aujourdhui()).then((s) => { if (vivant) setSaison(s) })
+    // L'année affichée est celle de la donnée REÇUE, pas celle qu'on demande : deux taps
+    // rapides ne peuvent pas montrer 2028 au-dessus de dates de 2027.
+    void Promise.all([lireSaison(db, annee, aujourdhui()), anneesAVenir(db, aujourdhui())])
+      .then(([s, a]) => { if (vivant) { setSaison(s); setAilleurs(a) } })
     return () => { vivant = false }
-  }, [db, annee, passage])
+  }, [db, annee, passage, liste])
 
   const relire = (vers?: number) => {
     if (vers != null) setAnnee(vers)
@@ -89,61 +108,148 @@ export function Plan({ db, annee: depart, onJournee, onReprendre, onEcrit }: {
   if (vue.genre === 'envoi') return <Envoyer saison={saison} onRetour={revenir} />
   if (vue.genre === 'agenda') return <DansMonAgenda saison={saison} onRetour={revenir} />
 
-  const vide = !saison.entrees.length
-  const ouvrir = (e: Entree) =>
-    e.carnet[0] ? onJournee(e.carnet[0].id) : setVue({ genre: 'date', entree: e })
+  const jour = aujourdhui()
+  const { entrees } = saison
+  const vide = !entrees.length
+  /* TROIS TEMPS, SANS RECOUVREMENT. Une date de deux jours entamée hier est encore
+     d'aujourd'hui ; son premier jour, lui, est déjà roulé et se lit plus bas. */
+  const duJour = entrees.filter((e) => !e.passee && joursDe(e.date, e.jours).includes(jour))
+  const prochaines = entrees.filter((e) => !e.passee && !duJour.includes(e))
+  // Passée sans avoir été roulée : elle se lit, elle ne compte plus, et elle ferme la liste.
+  const manquees = entrees.filter((e) => e.passee && !e.carnet.length)
+  const autres = ailleurs.filter((a) => a.annee !== saison.annee)
+  const passes = classerRoulages(liste, jour).passes
+  const revolue = saison.annee < anneeDe(jour)
+
+  const lignes = (l: Entree[]) => l.map((e) => (
+    <Ligne key={e.cle} e={e} db={db} saison={saison} liste={liste} jour={jour}
+           onJournee={onJournee} onModifierJournee={onModifier} onEcrit={() => relire()}
+           onOuvrir={() => setVue({ genre: 'date', entree: e })} />
+  ))
 
   return (
-    <section className="plan" aria-labelledby="plan-titre">
-      <header className="plan-tete">
-        <h1 id="plan-titre" className="titre">Ma saison {saison.annee}</h1>
-        <nav aria-label="Changer d’année">
-          <button className="lien" aria-label={`Saison ${saison.annee - 1}`}
-                  onClick={() => setAnnee(saison.annee - 1)}><ChevronLeft aria-hidden="true" /></button>
-          <button className="lien" aria-label={`Saison ${saison.annee + 1}`}
-                  onClick={() => setAnnee(saison.annee + 1)}><ChevronRight aria-hidden="true" /></button>
-        </nav>
-      </header>
+    <section className="plan" aria-label={`Ma saison ${saison.annee}`}>
+      <Entete
+        avant={
+          <nav className="entete-annees" aria-label="Changer d’année">
+            <button aria-label={`Saison ${saison.annee - 1}`} onClick={() => setAnnee(saison.annee - 1)}>
+              <ChevronLeft aria-hidden="true" /> {saison.annee - 1}
+            </button>
+            <button aria-label={`Saison ${saison.annee + 1}`} onClick={() => setAnnee(saison.annee + 1)}>
+              {saison.annee + 1} <ChevronRight aria-hidden="true" />
+            </button>
+          </nav>
+        }
+        titre={<>Ma saison <br />{saison.annee}</>}
+        droite={saison.totaux.tout.dates > 0 && <LeTotal saison={saison} />} />
 
-      {!vide && <LeTotal saison={saison} />}
-      <Plafond db={db} saison={saison} onEcrit={() => relire()} />
-
-      {vide ? (
-        <div className="bloc pile">
-          <p className="texte">
-            {saison.annee >= anneeDe(aujourdhui())
-              ? 'Pose ta première date. Circuit et jour suffisent.'
-              : `Rien n’est posé en ${saison.annee}.`}
-          </p>
-        </div>
-      ) : (
-        <ol className="plan-dates" aria-label={`Tes dates ${saison.annee}`}>
-          {saison.entrees.map((e) => (
-            <Ligne key={e.cle} e={e} saison={saison} onOuvrir={() => ouvrir(e)}
-                   onModifier={() => setVue({ genre: 'date', entree: e })} />
+      <div className="plan-corps">
+        <div className="pile plan-suite">
+          {duJour.length > 0 && (
+            <section className="pile groupe-roulages" aria-labelledby="roulages-aujourdhui">
+              <h2 id="roulages-aujourdhui" className="titre-section">Aujourd'hui</h2>
+              <ol className="plan-dates">{lignes(duJour)}</ol>
+            </section>
+          )}
+          {vide && !(revolue && passes.length) && (
+            <div className="bloc">
+              <p className="texte">
+                {!revolue ? 'Pose ta première date. Circuit et jour suffisent.'
+                  : `Rien n’est posé en ${saison.annee}.`}
+              </p>
+            </div>
+          )}
+          {prochaines.length + manquees.length > 0 && (
+            <section className="pile groupe-roulages" aria-labelledby="roulages-a-venir">
+              {/* Seule sur l'écran, la liste n'a pas besoin qu'on la nomme : le titre de la
+                  page l'a déjà fait. Elle le reste pour qui l'écoute. */}
+              <h2 id="roulages-a-venir" className={duJour.length ? 'titre-section' : 'pour-la-voix'}>À venir</h2>
+              <ol className="plan-dates" aria-label={`Tes dates ${saison.annee}`}>
+                {lignes(prochaines)}{lignes(manquees)}
+              </ol>
+            </section>
+          )}
+          {/* ⚠ UNE DATE HORS DE L'ANNÉE REGARDÉE NE DISPARAÎT PAS : elle se compte, et le
+              bouton y mène. En décembre, la saison court sur deux années. */}
+          {autres.map((a) => (
+            <button key={a.annee} className="lien" onClick={() => setAnnee(a.annee)}>
+              {compter(a.dates, 'date', 'dates')} en {a.annee}
+            </button>
           ))}
-        </ol>
-      )}
-
-      <button className="bouton" onClick={() => setVue({ genre: 'date', entree: null })}>
-        Ajouter une date
-      </button>
-      <div className="puces plan-actions">
-        {!vide && <>
-          <button className="lien" onClick={() => setVue({ genre: 'pack' })}>Vérifier un pack</button>
-          <button className="lien" onClick={() => setVue({ genre: 'envoi' })}>Envoyer</button>
-          <button className="lien" onClick={() => setVue({ genre: 'agenda' })}>Mettre dans mon agenda</button>
-        </>}
-        <button className="lien" onClick={onReprendre}>Reprendre une saison</button>
-      </div>
-
-      {!vide && !PLAN_SYNCHRONISE && (
-        <div className="pile plan-abri">
-          <p className="note">Ce plan vit sur ce téléphone. Emporte-le pour ne pas le perdre.</p>
-          <button className="lien" onClick={() => void sortirFichier(
-            ecrireFichier(enDates(saison.entrees), saison.annee),
-            `saison-${saison.annee}.json`, 'application/json')}>Emporter ma saison</button>
+          <button className="bouton" onClick={() => setVue({ genre: 'date', entree: null })}>
+            Ajouter une date
+          </button>
         </div>
+
+        <div className="pile plan-suite">
+          <LeDetail db={db} saison={saison} onEcrit={() => relire()} />
+          <div className="puces plan-actions">
+            {!vide && <>
+              <button className="lien" onClick={() => setVue({ genre: 'pack' })}>Vérifier un pack</button>
+              <button className="lien" onClick={() => setVue({ genre: 'envoi' })}>Envoyer</button>
+              <button className="lien" onClick={() => setVue({ genre: 'agenda' })}>Mettre dans mon agenda</button>
+            </>}
+            <button className="lien" onClick={onReprendre}>Reprendre une saison</button>
+          </div>
+          {!vide && !PLAN_SYNCHRONISE && (
+            <div className="pile plan-abri">
+              <p className="note">Ce plan vit sur ce téléphone. Emporte-le pour ne pas le perdre.</p>
+              <button className="lien" onClick={() => void sortirFichier(
+                ecrireFichier(enDates(entrees), saison.annee),
+                `saison-${saison.annee}.json`, 'application/json')}>Emporter ma saison</button>
+            </div>
+          )}
+        </div>
+
+        <div className="pile plan-suite">
+          <DejaRoule db={db} annee={saison.annee} onOuvrir={onJournee} onModifier={onModifier}
+                     onEcrit={() => relire()} tout={revolue}
+                     liste={revolue ? passes.filter((r) => anneeDe(r.date_jour) === saison.annee) : passes} />
+          <button className="bouton secondaire" onClick={onNouveau}>Saisir un roulage</button>
+        </div>
+        <div className="pile plan-suite">
+          {/* Le bilan de saison est la vue d'ensemble de ce que la liste détaille.
+              Consultable à tout moment (FR-55), jamais réservé à une fin de saison. */}
+          <Saison db={db} onArgentParPoste={onArgentParPoste} />
+          {/* FR-54 — L'ÉVÉNEMENT VISÉ vit ici et non au garage : il ne touche pas la
+              machine, il vise une SORTIE. « Désiré avant d'être réservé ». */}
+          <Evenements db={db} onEcrit={onEcrit} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ─── DÉJÀ ROULÉ ───────────────────────────────────────────────────────────── */
+
+function DejaRoule({ db, liste, annee, tout: ouvert, onOuvrir, onModifier, onEcrit }: {
+  db: PowerSyncDatabase; liste: Liste; annee: number
+  /** Une année révolue se montre entière : c'est elle qu'on est venu lire. */
+  tout: boolean
+  onOuvrir: (id: string) => void; onModifier: (id: string) => void; onEcrit: () => void
+}) {
+  /* ⚠ LE RESTE SE DÉPLIE, IL NE DISPARAÎT PAS, ET LE LIEN LE COMPTE. Montrer les trois
+     dernières et DIRE combien il y en a d'autres n'est pas cacher un fait : c'est le nommer.
+     Une liste tronquée en silence, elle, est un mensonge — Julian s'est déjà retrouvé avec
+     vingt-cinq roulages là où il en avait saisi cinq, et c'est précisément une liste à
+     laquelle on ne peut pas se fier qui a coûté le plus cher à ce produit. */
+  const [deplie, setDeplie] = useState(false)
+  if (!liste.length) return null
+  const montrees = deplie || ouvert ? liste : liste.slice(0, JOURNEES_MONTREES)
+  const cachees = liste.length - montrees.length
+  return (
+    <section className="pile groupe-roulages" aria-labelledby="roulages-passes">
+      <h2 id="roulages-passes" className="titre-section">Déjà roulé</h2>
+      <div className="plan-dates">
+        {montrees.map((r) => (
+          <LigneRoulage key={r.id} db={db} r={r} annee={annee} onOuvrir={onOuvrir}
+                        onModifier={onModifier} onEcrit={onEcrit} />
+        ))}
+      </div>
+      {cachees > 0 && (
+        <button className="lien" onClick={() => setDeplie(true)}>
+          {cachees > 1 ? `Voir les ${cachees} autres` : 'Voir l’autre journée'}
+        </button>
       )}
     </section>
   )
@@ -151,39 +257,54 @@ export function Plan({ db, annee: depart, onJournee, onReprendre, onEcrit }: {
 
 /* ─── LE TOTAL ─────────────────────────────────────────────────────────────── */
 
-function LeTotal({ saison }: { saison: SaisonDuPlan }) {
+/** Dans la bande, à droite du titre. ⚠ CE QUI LUI MANQUE S'ÉCRIT AVANT LUI (FR-67) : une
+ *  date sans prix ne vaut pas zéro, et le total annoncerait sinon une saison moins chère
+ *  qu'elle. */
+function LeTotal({ saison: { totaux: { tout: s } } }: { saison: SaisonDuPlan }) {
+  const manque = direCeQuiManque(s)
+  const montant = formaterEuros(s.inscriptionsCentimes)
+  return (
+    <div className="plan-total">
+      {manque && <p>{manque}</p>}
+      {s.inscriptionsCentimes > 0 && (
+        <p className="chiffre" data-long={montant.length > 6 ? '1' : undefined}>{montant}</p>
+      )}
+      <p>{enJournees(s.journees)}</p>
+    </div>
+  )
+}
+
+/** Ce que le total ne dit pas : ce qui vient à côté, où en sont les places, le plafond. */
+function LeDetail({ db, saison, onEcrit }: {
+  db: PowerSyncDatabase; saison: SaisonDuPlan; onEcrit: () => void
+}) {
   const { totaux, entrees, annee } = saison
   const s = totaux.tout
-  const manque = [direCeQuiManque(s), direCeQuiSePartage(entrees)].filter((x): x is string => !!x)
+  const partage = direCeQuiSePartage(entrees)
   const groupes = (['acquise', 'retenue', 'etude'] as const).filter((g) => totaux[g].dates)
-  if (!s.dates) return <p className="note">Toutes les dates de {annee} sont passées sans être roulées.</p>
   return (
-    <div className="bloc pile plan-total">
-      {manque.map((m) => <p key={m} className="note plan-manque">{m.replace(/\.$/, '')}.</p>)}
-      <div className="plan-somme">
-        <span className="libelle">Inscriptions · {enJournees(s.journees)}</span>
-        <span className="chiffre hud-40">{formaterEuros(s.inscriptionsCentimes)}</span>
-      </div>
+    <div className="bloc pile plan-detail">
+      {entrees.length > 0 && !s.dates && (
+        <p className="note">Toutes les dates de {annee} sont passées sans être roulées.</p>
+      )}
+      {partage && <p className="note">{partage}</p>}
       {s.aCoteCentimes > 0 ? (
-        <div className="plan-somme">
+        <div className="rang">
           <span className="libelle">
             Avec ce qui vient à côté{s.sansACote > 0 && `, noté pour ${s.dates - s.sansACote} sur ${s.dates}`}
           </span>
           <span className="chiffre hud-24">{formaterEuros(s.totalCentimes)}</span>
         </div>
-      ) : (
+      ) : s.dates > 0 && (
         <p className="note">Rien de noté à côté : route, pneus, nuit, repas.</p>
       )}
-      {groupes.length > 1 && (
-        <dl className="plan-groupes">
-          {groupes.map((g) => (
-            <div key={g} className="rang">
-              <dt className="libelle">{NOM_GROUPE[g]} · {enJournees(totaux[g].journees)}</dt>
-              <dd className="chiffre">{formaterEuros(totaux[g].inscriptionsCentimes)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {groupes.length > 1 && groupes.map((g) => (
+        <div key={g} className="rang">
+          <span className="libelle">{NOM_GROUPE[g]} · {enJournees(totaux[g].journees)}</span>
+          <span className="chiffre hud-16">{formaterEuros(totaux[g].inscriptionsCentimes)}</span>
+        </div>
+      ))}
+      <Plafond db={db} saison={saison} onEcrit={onEcrit} />
     </div>
   )
 }
@@ -205,7 +326,7 @@ function Plafond({ db, saison, onEcrit }: {
     <div className="rang plan-plafond">
       <span className="libelle">
         Plafond {annee}{plafondCentimes != null && ' · '}
-        {plafondCentimes != null && <b className="chiffre">{formaterEuros(plafondCentimes)}</b>}
+        {plafondCentimes != null && <b className="chiffre hud-16">{formaterEuros(plafondCentimes)}</b>}
       </span>
       <button className="lien" onClick={() => setSaisie(enSaisie(plafondCentimes))}>
         {plafondCentimes == null ? 'Poser un plafond' : 'Changer'}
@@ -213,7 +334,7 @@ function Plafond({ db, saison, onEcrit }: {
     </div>
   )
   return (
-    <form className="bloc pile" onSubmit={(e) => { e.preventDefault(); void poser() }}>
+    <form className="pile" onSubmit={(e) => { e.preventDefault(); void poser() }}>
       <Montant id="plafond" libelle={`Plafond ${annee}`} valeur={saisie} sur={setSaisie} exemple="3000" />
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
       <button className="bouton" disabled={!centimes || occupe}>
@@ -226,35 +347,46 @@ function Plafond({ db, saison, onEcrit }: {
 
 /* ─── UNE LIGNE ────────────────────────────────────────────────────────────── */
 
-function Ligne({ e, saison, onOuvrir, onModifier }: {
-  e: Entree; saison: SaisonDuPlan; onOuvrir: () => void; onModifier: () => void
+function Ligne({ e, db, saison, liste, jour, onOuvrir, onJournee, onModifierJournee, onEcrit }: {
+  e: Entree; db: PowerSyncDatabase; saison: SaisonDuPlan; liste: Liste; jour: string
+  /** La fiche du plan. Une date au carnet s'ouvre, elle, dans le carnet. */
+  onOuvrir: () => void
+  onJournee: (roulageId: string) => void
+  onModifierJournee: (roulageId: string) => void
+  onEcrit: () => void
 }) {
   const { annee, entrees } = saison
   const compte = compteAuTotal(e)
   const memes = compte ? memeJour(e, entrees.filter(compteAuTotal)) : []
   const change = e.prix.genre !== 'absent' && e.prix.genre !== 'fixe'
   const dit = [e.organisateur, change && direLePrix(e.prix, annee)].filter(Boolean).join(' · ')
+  const note = (dit || memes.length > 0) && (<>
+    {dit}{dit && memes.length > 0 && <br />}
+    {memes.length > 0 && `Le même jour que ${memes.map((m) => m.circuit).join(' et ')}.`}
+  </>)
+  const montant = e.inscriptionCentimes == null
+    ? <span className="ligne-sans-prix">sans prix</span>
+    : <span className="chiffre ligne-nombre">{formaterEuros(e.inscriptionCentimes)}</span>
+  const etat = direLEtat(e)
+  const journees = e.carnet.filter((j) => j.date >= jour)
+    .map((j) => liste.find((r) => r.id === j.id)).filter((r) => r != null)
+
   return (
-    <li className="bloc plan-date" data-jour={e.date} data-passee={compte ? undefined : '1'}
+    <li className="plan-date" data-jour={e.date} data-passee={compte ? undefined : '1'}
         data-etat={e.carnet.length ? 'reservee' : e.plan?.etat}>
-      <button className="plan-ouvrir" onClick={onOuvrir} aria-label={direLaDate(e, annee)}>
-        <span className="plan-quand">{plageLisible(e.date, e.jours, annee)}</span>
-        <span className="plan-etat">{direLEtat(e)}</span>
-        <span className="plan-ou">{e.circuit || 'Circuit non noté'}</span>
-        <span className="chiffre plan-prix">
-          {e.inscriptionCentimes == null ? 'sans prix' : formaterEuros(e.inscriptionCentimes)}
-        </span>
-        {dit && <span className="note">{dit}</span>}
-        {memes.length > 0 && (
-          <span className="note">Le même jour que {memes.map((m) => m.circuit).join(' et ')}.</span>
-        )}
-      </button>
-      {/* Une date au carnet s'ouvre dans le carnet. Ce que le plan est seul à
-          porter — l'à-côté prévu, la note — garde son chemin ici. */}
-      {e.plan && e.carnet.length > 0 && (
-        <button className="lien discret" onClick={onModifier}
-                aria-label={`À côté et note pour ${e.circuit}, ${jourLisible(e.date, annee)}`}>
-          à côté et note
+      {/* Une place prise pour deux jours fait deux journées au carnet : chacune se corrige,
+          se prépare et se retire à part. Le prix, lui, est celui de la place entière. */}
+      {journees.length > 0 ? journees.map((r, i) => (
+        <LigneRoulage key={r.id} db={db} r={r} annee={annee}
+                      montant={i === 0 ? montant : undefined}
+                      note={i === 0 ? note : 'même inscription'}
+                      onOuvrir={onJournee} onModifier={onModifierJournee} onEcrit={onEcrit}
+                      onACote={e.plan && i === 0 ? onOuvrir : undefined} />
+      )) : e.plan && (
+        <button className="plan-ouvrir ligne-date" data-etat={e.plan.etat} onClick={onOuvrir}
+                aria-label={direLaDate(e, annee)}>
+          <LigneDate date={e.date} jours={e.jours} annee={annee} circuit={e.circuit || 'Circuit non noté'}
+                     etat={etat[0].toUpperCase() + etat.slice(1)} note={note} droite={montant} />
         </button>
       )}
     </li>
@@ -356,15 +488,14 @@ function FicheDate({ db, entree, annee, onFini, onAnnuler, onJournee }: {
 
   return (
     <form className="plan-fiche" onSubmit={(e) => { e.preventDefault(); if (pret) void enregistrer() }}>
-      <h1 className="titre">{auCarnet ? entree!.circuit : p ? 'Corriger cette date' : 'Une date de plus'}</h1>
+      <Entete titre={auCarnet ? entree!.circuit : p ? 'Corriger cette date' : 'Une date de plus'}
+              sous={auCarnet && `${plageLisible(entree!.date, entree!.jours, annee)}, au carnet`}
+              retour="Ma saison" onRetour={onAnnuler} />
 
       {auCarnet ? (
-        <div className="pile">
-          <p className="texte">{plageLisible(entree!.date, entree!.jours, annee)} · au carnet.</p>
-          <button type="button" className="bouton secondaire" onClick={() => onJournee(entree!.carnet[0].id)}>
-            Ouvrir la journée
-          </button>
-        </div>
+        <button type="button" className="bouton secondaire" onClick={() => onJournee(entree!.carnet[0].id)}>
+          Ouvrir la journée
+        </button>
       ) : (<>
         <div className="pile">
           <div className="libelle">Circuit</div>
@@ -499,7 +630,7 @@ function VerifierUnPack({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: 
 
   return (
     <section className="plan-fiche">
-      <h1 className="titre">Un pack, sur tes dates</h1>
+      <Entete titre="Un pack, sur tes dates" retour="Ma saison" onRetour={onRetour} />
       {libres.length ? (<>
         <p className="texte">
           Compté sur tes {enJournees(libres.reduce((s, e) => s + e.jours, 0))} de {saison.annee} pas
@@ -535,7 +666,6 @@ function VerifierUnPack({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: 
           Un pack se compare à des dates pas encore réservées, et {saison.annee} n’en a aucune.
         </p>
       )}
-      <button className="bouton secondaire" onClick={onRetour}>Retour à ma saison</button>
     </section>
   )
 }
@@ -556,7 +686,7 @@ function Envoyer({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: () => v
   const url = `${location.origin}/saison#${ecrireFragment(aPartager(dates, nom, saison.annee))}`
   return (
     <section className="plan-fiche">
-      <h1 className="titre">Envoyer ma saison</h1>
+      <Entete titre="Envoyer ma saison" retour="Ma saison" onRetour={onRetour} />
       {dates.length ? (<>
         <p className="texte">
           Le lien porte tes {dates.length > 1 ? `${dates.length} dates` : 'date'} à venir : jour,
@@ -579,7 +709,6 @@ function Envoyer({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: () => v
                     onFocus={(e) => e.target.select()} />
         )}
       </>) : <p className="texte">Aucune date à venir en {saison.annee}.</p>}
-      <button className="bouton secondaire" onClick={onRetour}>Retour à ma saison</button>
     </section>
   )
 }
@@ -591,7 +720,7 @@ function DansMonAgenda({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: (
   const [avecTarifs, setAvecTarifs] = useState(false)
   return (
     <section className="plan-fiche">
-      <h1 className="titre">Dans mon agenda</h1>
+      <Entete titre="Dans mon agenda" retour="Ma saison" onRetour={onRetour} />
       {dates.length ? (<>
         <p className="texte">
           Un fichier que Google, Apple et Outlook savent ouvrir. Les rappels sont ceux de ton agenda :
@@ -608,7 +737,6 @@ function DansMonAgenda({ saison, onRetour }: { saison: SaisonDuPlan; onRetour: (
           Prendre le fichier
         </button>
       </>) : <p className="texte">Aucune date à venir en {saison.annee}.</p>}
-      <button className="bouton secondaire" onClick={onRetour}>Retour à ma saison</button>
     </section>
   )
 }
