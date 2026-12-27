@@ -35,7 +35,7 @@ const onglet = async (n) => {
   // COMPTE est descendu dans la barre basse — « ça fait pas app mobile », et il
   // portait la sauvegarde. La SONDE, elle, s'atteint depuis le compte : c'est un
   // instrument, pas un lieu du produit.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   if ((await page.getAttribute('details.compte-diagnostic', 'open')) == null)
     await page.click('summary:has-text("Diagnostic et aide")')
@@ -48,7 +48,7 @@ await page.goto('http://localhost:4173/?de=club-du-banc&quoi=calendrier', { wait
 await page.waitForFunction(() => !document.body.textContent.includes('chargement…'), null, { timeout: 60_000 })
 await page.goto('http://localhost:4173/?de=un-autre', { waitUntil: 'networkidle' })
 await page.waitForFunction(() => !document.body.textContent.includes('chargement…'), null, { timeout: 60_000 })
-await onglet('COMPTE')
+await onglet('Compte')
 const configure = await page.getAttribute('.compte-page', 'data-supabase-configure') === '1'
 if (!configure) {
   console.log('SKIP confirmation — VITE_SUPABASE_URL/KEY absentes du paquet testé')
@@ -61,8 +61,8 @@ await page.fill('#email', 'julian@exemple.fr')
 await page.fill('#mdp', 'motdepasse')
 await page.click('section.compte .bouton')
 await page.waitForSelector('text=Le compte est créé', { timeout: 15_000 })
-console.log('écran :', (await page.textContent('section.compte')).replace(/\s+/g, ' ').slice(0, 320))
-console.log('bouton principal :', await page.textContent('section.compte > .bouton'))
+console.log('écran :', (await page.textContent('section.compte:has(#compte-connexion)')).replace(/\s+/g, ' ').slice(0, 320))
+console.log('bouton principal :', await page.textContent('section.compte:has(#compte-connexion) > .bouton'))
 console.log('la première provenance accompagne le compte, et elle seule :',
   JSON.stringify(envoye?.data?.provenance) === JSON.stringify({ de: 'club-du-banc', quoi: 'calendrier' })
     ? 'oui' : 'NON — ' + JSON.stringify(envoye?.data))

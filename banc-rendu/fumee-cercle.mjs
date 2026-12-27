@@ -54,7 +54,7 @@ console.log('   et revient :', (await page.textContent('.lien.discret')).include
    Se contenter du texte déplié aurait laissé passer un en-tête muet. */
 const replie = (await page.textContent('.ecran')).replace(/\s+/g, ' ')
 console.log('② sans compte, dit SANS ouvrir :',
-  /cercle[\s\S]{0,40}demande un compte/.test(replie) ? 'annoncé' : 'NON — ' + replie.slice(0, 90))
+  /cercle[\s\S]{0,40}demande un compte/i.test(replie) ? 'annoncé' : 'NON — ' + replie.slice(0, 90))
 await ouvrirTousLesPlis(page)
 const c = (await page.textContent('.ecran')).replace(/\s+/g, ' ')
 console.log('   et la phrase entière est dedans :',

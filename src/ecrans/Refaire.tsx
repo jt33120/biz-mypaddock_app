@@ -131,7 +131,7 @@ function RefairePixels({ aUnPortrait, enCours, onFabriquer }: {
 
   return (
     <div className="bloc pile">
-      <div className="libelle">ce que ça consomme</div>
+      <div className="libelle">Ce que ça consomme</div>
       {/* Aucune phrase ne commence par un chiffre, et le solde n'apparaît
           qu'une fois connu : « 0 crédit » pendant que la requête revient serait
           un chiffre faux, le même défaut que les trois cases du garage avaient

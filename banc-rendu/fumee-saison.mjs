@@ -21,7 +21,7 @@ await pret()
 
 // La saison de Julian : quatre roulages chronométrés, plus un à venir SANS
 // chrono — c'est exactement le trou que la complétude doit énoncer.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.fill('.champ[placeholder="Honda"]', 'Honda')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'CBR 1000 RR · 83')
 await page.click('text=Déclarer ma moto')
@@ -29,7 +29,7 @@ await page.waitForSelector('.garage .modele', { timeout: 20_000 })
 await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 await page.waitForTimeout(1500)
 
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
+await page.click('nav.barre .onglet:has-text("Saison")')
 await page.waitForSelector('.saison', { timeout: 20_000 })
 // ⚠ LE BILAN DE SAISON EST REPLIÉ PAR DÉFAUT depuis le lot 3 : il pesait 637 px
 // sur 759 utiles, avant même que la liste commence. Ce qu'il dit n'a pas changé,

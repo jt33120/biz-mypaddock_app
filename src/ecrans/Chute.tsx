@@ -17,7 +17,6 @@ import { comprimer } from '../video/comprimer'
 import { formaterPoids } from '../db/emporter'
 import { enCentimes, formaterEuros } from '../db/depot'
 import type { Categorie } from '../db/atelier'
-import { Icone } from './Icones'
 import { ecrirePuisRelire, useGeste } from './geste'
 import { aujourdhui } from '../db/vecu'
 
@@ -85,13 +84,10 @@ export function Chutes({ db, roulageId, machineId, date, onEcrit }: Props) {
     : statut === 'aucun' ? 'Aucun crash' : 'À renseigner'
 
   return (
-    <section className="pile dossier-crash" aria-labelledby={`crash-${roulageId}`}>
+    <section className="bloc pile dossier-crash" aria-labelledby={`crash-${roulageId}`}>
       <div className="rang">
-        <span className="rang" style={{ gap: 7 }}>
-          <Icone nom="impact" taille={16} />
-          <span id={`crash-${roulageId}`} className="libelle">Crash</span>
-        </span>
-        <span className="hud-12 faible statut-crash">{texteStatut}</span>
+        <h2 id={`crash-${roulageId}`} className="titre-section">Crash</h2>
+        <span className="note statut-crash">{texteStatut}</span>
       </div>
 
       {liste.map((c) => (
@@ -104,19 +100,19 @@ export function Chutes({ db, roulageId, machineId, date, onEcrit }: Props) {
         {liste.length === 0 && statut === 'a_renseigner' && (
           <button type="button" className="lien" disabled={declare}
                   onClick={() => void declarerAucun()}>
-            {declare ? 'enregistrement…' : 'Déclarer aucun crash'}
+            {declare ? 'Enregistrement…' : 'Déclarer aucun crash'}
           </button>
         )}
         {liste.length === 0 && statut === 'aucun' && (
           <button type="button" className="lien" disabled={reinitialise}
                   onClick={() => void reinitialiser()}>
-            {reinitialise ? 'enregistrement…' : 'Remettre à renseigner'}
+            {reinitialise ? 'Enregistrement…' : 'Remettre à renseigner'}
           </button>
         )}
         <button type="button" className="lien" disabled={occupe}
                 onClick={() => void consigner()}>
           {occupe
-            ? 'enregistrement…'
+            ? 'Enregistrement…'
             : liste.length ? 'Documenter un autre crash' : 'Documenter un crash'}
         </button>
       </div>
@@ -176,14 +172,14 @@ function UneChute({ db, c, ouverte, machineId, date, onEcrit }: {
                    placeholder="Virage 3, épingle…" autoComplete="off" />
           </label>
           <label className="pile mini-espace">
-            <span className="libelle">Récit · facultatif</span>
+            <span className="libelle">Récit, facultatif</span>
             <textarea className="champ" rows={4} value={recit}
                       onChange={(e) => setRecit(e.target.value)}
                       placeholder="Ce qui s'est passé, dans tes mots" />
           </label>
           <button type="button" className="bouton secondaire" disabled={occupe}
                   onClick={() => void garder()}>
-            {occupe ? 'enregistrement…' : 'Enregistrer le crash'}
+            {occupe ? 'Enregistrement…' : 'Enregistrer le crash'}
           </button>
           <button type="button" className="lien" onClick={() => setEdite(false)}>
             Fermer la saisie
@@ -196,7 +192,7 @@ function UneChute({ db, c, ouverte, machineId, date, onEcrit }: {
             {cout && cout.reparations > 0 && (
               <span className="libelle faible">
                 {cout.reparations} réparation{cout.reparations > 1 ? 's' : ''}
-                {cout.centimes ? ` · ${formaterEuros(cout.centimes)}` : ''}
+                {cout.centimes ? `, ${formaterEuros(cout.centimes)}` : ''}
               </span>
             )}
           </div>
@@ -216,7 +212,7 @@ function UneChute({ db, c, ouverte, machineId, date, onEcrit }: {
               <div className="rang">
                 <button type="button" className="bouton destructif" disabled={efface}
                         onClick={() => void retirer()}>
-                  {efface ? 'suppression…' : 'Retirer le crash'}
+                  {efface ? 'Suppression…' : 'Retirer le crash'}
                 </button>
                 <button type="button" className="lien" onClick={() => setConfirme(false)}>
                   Garder le crash
@@ -309,9 +305,9 @@ function ReparationsDeChute({ db, chuteId, machineId, dateRoulage, onEcrit }: {
             <span className="libelle">Carnet Atelier</span>
             <div className="puces categories-reparation-crash">
               {([
-                ['reparation_non_vitale', 'BRICOLE'],
-                ['entretien', 'ENTRETIEN'],
-                ['amelioration', 'AMÉLIORATION'],
+                ['reparation_non_vitale', 'Bricole'],
+                ['entretien', 'Entretien'],
+                ['amelioration', 'Amélioration'],
               ] as const).map(([valeur, nom]) => (
                 <button key={valeur} type="button" className="puce"
                         data-actif={categorie === valeur ? '1' : '0'}
@@ -329,7 +325,7 @@ function ReparationsDeChute({ db, chuteId, machineId, dateRoulage, onEcrit }: {
           <button type="button" className="bouton secondaire"
                   disabled={occupe || centimes == null || !libelle.trim() || !categorie}
                   onClick={() => void ajouter()}>
-            {occupe ? 'enregistrement…' : 'Enregistrer la réparation'}
+            {occupe ? 'Enregistrement…' : 'Enregistrer la réparation'}
           </button>
           <button type="button" className="lien" onClick={() => setOuvert(false)}>
             Fermer la saisie
@@ -455,7 +451,7 @@ function PhotosDeChute({ db, chuteId, onEcrit }: {
                   <button type="button" className="bouton destructif"
                           disabled={suppressionEnCours === p.id}
                           onClick={() => void retirer(p)}>
-                    {suppressionEnCours === p.id ? 'suppression…' : 'Retirer la photo'}
+                    {suppressionEnCours === p.id ? 'Suppression…' : 'Retirer la photo'}
                   </button>
                   <button type="button" className="lien"
                           disabled={suppressionEnCours === p.id}
@@ -489,7 +485,7 @@ function PhotosDeChute({ db, chuteId, onEcrit }: {
       )}
       <button type="button" className="lien ajout-photo-crash" disabled={occupe}
               onClick={() => fichier.current?.click()}>
-        {occupe ? 'préparation…' : 'Ajouter des photos'}
+        {occupe ? 'Préparation…' : 'Ajouter des photos'}
       </button>
       <input ref={fichier} type="file" accept="image/*" multiple hidden disabled={occupe}
              onChange={(e) => { void verser(e.target.files); e.target.value = '' }} />
@@ -699,7 +695,7 @@ function VideosDeChute({ db, chuteId, onEcrit }: {
           pour le banc comme pour qui lit l'écran. */}
       <button type="button" className="lien ajout-video-crash" disabled={occupe}
               onClick={() => fichier.current?.click()}>
-        {occupe ? 'préparation…' : 'Ajouter une vidéo'}
+        {occupe ? 'Préparation…' : 'Ajouter une vidéo'}
       </button>
       <input ref={fichier} type="file" accept="video/*" hidden disabled={occupe}
              onChange={(e) => { void verser(e.target.files); e.target.value = '' }} />

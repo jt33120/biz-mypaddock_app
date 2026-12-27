@@ -26,7 +26,7 @@ const onglet = async (n) => {
   // COMPTE est descendu dans la barre basse — « ça fait pas app mobile », et il
   // portait la sauvegarde. La SONDE, elle, s'atteint depuis le compte : c'est un
   // instrument, pas un lieu du produit.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   if ((await page.getAttribute('details.compte-diagnostic', 'open')) == null)
     await page.click('summary:has-text("Diagnostic et aide")')
@@ -85,7 +85,7 @@ await enregistrerSession()
 
 // ── ④ Un second roulage, même circuit, ORTHOGRAPHE LIBRE : la progression
 //    doit continuer de se calculer. C'est la clause qui casse en silence.
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click('text=Saisir un roulage')
 await taper('pau arnos')
 console.log('④ « pau arnos » tapé à la main — propositions :', (await propositions()).join(' · '))
@@ -100,7 +100,7 @@ console.log('   à circuit constant :',
 
 // ── ③ Un circuit qui n'est dans aucune liste reste saisissable, mot pour mot.
 const INEDIT = 'Circuit privé du Val Fleuri'
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click('text=Saisir un roulage')
 await taper(INEDIT)
 console.log('③ circuit inédit — propositions :', JSON.stringify(await propositions()))
@@ -111,13 +111,13 @@ await enregistrerSession()
 console.log('   conservé mot pour mot :', (await page.textContent('h1.titre')) === INEDIT ? 'oui' : 'NON')
 
 // Et il revient en tête des propositions, marqué comme sien.
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click('text=Saisir un roulage')
 await page.waitForTimeout(250)
 const retour = await propositions()
 console.log('   revient en tête :', retour[0] === INEDIT ? 'oui' : `NON — ${retour[0]}`)
-console.log('   marqués « déjà roulé » :',
-  await page.$$eval('.circuit', ns => ns.filter(n => n.textContent.includes('déjà roulé')).length))
+const marques = await page.$$eval('.circuit', ns => ns.filter(n => n.textContent.includes('Déjà roulé')).length)
+console.log('   marqués « Déjà roulé » :', marques > 0 ? marques : 'NON — aucun')
 await page.screenshot({ path: process.argv[2] ?? '/tmp/circuit.png', fullPage: true })
 
 // ── ⑤ AD-12 : la PWA n'a rien écrit dans le référentiel.

@@ -1,0 +1,29 @@
+/* LE COMPTE — une liste de réglages, pas une notice. On y vient pour UNE course :
+   changer l'affichage, se connecter, emporter sa saison, couper un envoi. */
+.compte-page > :not(.entete) { width: 100%; }
+.compte-groupe { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); }
+.compte-groupe :is(.lien, .puce), .compte-groupe .bloc, .compte-groupe .plat { background: var(--surface-2); }
+.compte-groupe .puce[data-actif='1'] { background: var(--encre); }
+.compte-groupe .bloc .lien { background: var(--surface); }
+.compte-groupe .lien.destructif { background: transparent; }
+.affichages .puce { justify-content: center; gap: 8px; min-height: var(--cible-primaire); }
+.affichages svg { flex: none; }
+
+/* `<details>` est LE pli de cet écran. Il porte le même signe que les autres. */
+details.compte-groupe { display: block; padding: 0 16px; }
+details.compte-groupe > summary { display: flex; align-items: center; justify-content: space-between; min-height: 64px; margin-inline: -16px; padding: 12px 16px; list-style: none; cursor: pointer; }
+details.compte-groupe > summary::-webkit-details-marker { display: none; }
+details.compte-groupe > summary::after { content: '+'; width: 28px; color: var(--encre-2); font: 500 1.625rem/1 var(--face); text-align: center; }
+details.compte-groupe[open] > summary::after { content: '–'; }
+details.compte-groupe > :not(summary) { margin-bottom: 14px; }
+/* Une carte déjà grise ne se pose pas dans une carte : un filet sépare deux réglages. */
+.reglage { display: flex; flex-direction: column; gap: 8px; }
+.reglage + .reglage { padding-top: 14px; border-top: 1px solid var(--filet); }
+.reglage .rang { align-items: center; }
+.reglage .libelle { color: var(--encre); font-size: 1rem; }
+.reglage .puce { flex: none; justify-content: center; min-width: 92px; }
+.etat-reglage { flex: none; font-size: .9375rem; font-weight: 600; }
+.identite-compte .email-compte { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
+.repris { display: flex; flex-direction: column; gap: 6px; }
+.repris .detail { font-size: 1rem; line-height: 1.5; }
+.repris .champ { background: var(--surface); }

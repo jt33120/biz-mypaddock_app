@@ -387,19 +387,19 @@ export const CROISEMENTS: readonly Croisement[] = [
   },
 ]
 
-/** Le mot de la rangée du haut. EN CAPITALES comme les onglets de la barre du
- *  bas (`ACCUEIL`, `GARAGE`, `ROULAGES`) : c'est la seule rangée de boutons de
- *  navigation déjà écrite dans le produit, et deux conventions de casse à trois
- *  centimètres d'écart se lisent comme deux natures de bouton.
+/** Le mot de la rangée du haut, dans LA MÊME CASSE que les onglets de la barre du bas
+ *  (« Accueil », « Garage », « Saison ») : deux conventions de casse à trois centimètres
+ *  d'écart se lisent comme deux natures de bouton. Il était en capitales tant que la
+ *  barre l'était ; à 390 px, « PERFORMANCE » s'y coupait en deux.
  *
  *  ⚠ IL VIT ICI ET PAS DANS L'ÉCRAN, parce que la table est indexée par
  *  CROISEMENT : un même domaine y apparaît jusqu'à cinq fois, donc cinq
  *  occasions d'écrire le mot différemment. Un `Record` par domaine n'en offre
  *  qu'une. */
 export const NOM_DOMAINE: Record<Domaine, string> = {
-  maintenance: 'MAINTENANCE',
-  finance: 'FINANCE',
-  performance: 'PERFORMANCE',
+  maintenance: 'Maintenance',
+  finance: 'Finance',
+  performance: 'Performance',
 }
 
 export const croisementDe = (domaine: Domaine, axe: Axe): Croisement | undefined =>

@@ -10,13 +10,13 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await page.waitForFunction(() => !document.body.textContent.includes('chargement…'), null, { timeout: 60_000 })
 
 // La moto d'abord, pour que le récapitulatif ait son portrait.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage .sprite')
 await page.click('text=Reprendre la saison 2026')
 await page.waitForTimeout(1500)
 
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
+await page.click('nav.barre .onglet:has-text("Saison")')
 await page.waitForSelector('.bloc', { timeout: 15_000 })
 // Le premier de la liste est le plus récent DÉJÀ VÉCU ou à venir : on prend
 // celui qui porte un chrono, sinon le récapitulatif n'a rien à montrer.

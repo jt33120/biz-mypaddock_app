@@ -97,7 +97,7 @@ const onglet = async (n) => {
   const bas = `nav.barre .onglet:has-text("${n}")`
   if (await page.isVisible(bas)) return page.click(bas)
   // La SONDE s'atteint depuis le compte : c'est un instrument, pas un lieu.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   if ((await page.getAttribute('details.compte-diagnostic', 'open')) == null)
     await page.click('summary:has-text("Diagnostic et aide")')
@@ -164,8 +164,8 @@ const magasins = () => page.evaluate(async () => {
 const lignesDeSonde = () => page.evaluate(() => {
   const l = {}
   for (const rang of document.querySelectorAll('.bloc .rang')) {
-    const cle = rang.querySelector('.libelle')?.textContent?.trim()
-    const val = rang.querySelector('.hud-12')
+    const cle = rang.querySelector('.note')?.textContent?.trim()
+    const val = rang.querySelector('.etat-sonde')
     if (cle && val) l[cle] = { val: val.textContent.trim(), classe: val.className }
   }
   return l
@@ -198,8 +198,8 @@ const RANGEE = verse.indexeddb[0]
    l'écran après ce point ne peut venir que du disque. */
 await page.reload({ waitUntil: 'networkidle' })
 await pret()
-await onglet('ROULAGES')
-await page.click('.pile > .bloc')
+await onglet('Saison')
+await page.click('.glissable')
 await page.waitForSelector('.bloc:has-text("Photos et gestes")', { timeout: 30_000 })
 // Le rechargement remet l'album replié : c'est un état de rendu, il ne survit
 // pas au disque — et c'est justement ce que cet essai vient éprouver, la photo.
@@ -241,7 +241,7 @@ await onglet('SONDE')
 await page.waitForSelector('text=Instruments de bord', { timeout: 20_000 })
 const sonde = await lignesDeSonde()
 const magasinEnUsage = sonde['magasin en usage'] ?? { val: '(ligne absente)', classe: '' }
-const ecrireUnFichier = sonde['③ ÉCRIRE UN FICHIER'] ?? { val: '(ligne absente)', classe: '' }
+const ecrireUnFichier = sonde['③ Écrire un fichier'] ?? { val: '(ligne absente)', classe: '' }
 const ranges = sonde['fichiers rangés'] ?? { val: '(ligne absente)', classe: '' }
 console.log('③ sonde · magasin en usage :', magasinEnUsage.val)
 console.log('   l\'écriture du repli est ÉPROUVÉE, pas supposée :',
@@ -261,7 +261,7 @@ console.log('   l\'inventaire dit bien IndexedDB :',
 /* ─── ④ EFFACER LE COMPTE — le droit, et le compte qu'il annonce ──────────
    C'est ici que le bloquant se voyait : « Il ne reste rien … 0 fichier de
    photo » pendant que la photo de ① était toujours dans IndexedDB. */
-await onglet('COMPTE')
+await onglet('Compte')
 const configure = await page.getAttribute('.compte-page', 'data-supabase-configure') === '1'
 if (!configure) {
   console.log('④–⑤ SKIP effacement serveur — VITE_SUPABASE_URL/KEY absentes du paquet testé')

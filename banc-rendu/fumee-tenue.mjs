@@ -39,7 +39,7 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // ── LE DÉCOR : une moto, un casque, une combinaison ────────────────────────
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.garage.vide')
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
@@ -96,7 +96,7 @@ verifier('   une glacière ne se voit jamais proposer un genre',
   `${await page.locator('.materiel .puces').count()} pièces qualifiables`)
 
 // ── LA JOURNÉE ────────────────────────────────────────────────────────────
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir mon premier roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.click('text=Continuer')
@@ -126,7 +126,7 @@ await page.waitForFunction(() => !!document.querySelector(
 verifier('③ le casque se pose sur la journée', await page.isVisible('.tenue .puce[data-actif="1"]'))
 
 await page.reload({ waitUntil: 'networkidle' }); await pret()
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click('.glissable:has-text("Nogaro")')
 await page.waitForSelector('.tenue', { timeout: 20_000 })
 verifier('   et il est toujours là après un rechargement',

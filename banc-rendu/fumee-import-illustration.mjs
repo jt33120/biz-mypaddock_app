@@ -65,7 +65,7 @@ try {
   for (const result of validation) assert(result.ok, result.name)
 
   const openEquipment = async () => {
-    await page.locator('nav.barre .onglet').filter({ hasText: 'GARAGE' }).click()
+    await page.locator('nav.barre .onglet').filter({ hasText: 'Garage' }).click()
     await page.locator('.atelier.equipement .atelier-tete').click()
   }
   await openEquipment()

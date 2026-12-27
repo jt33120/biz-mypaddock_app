@@ -39,7 +39,7 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // Le décor minimal : une moto, une journée, un crash documenté.
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.garage.vide')
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
@@ -47,7 +47,7 @@ await page.fill('.champ[placeholder="2010"]', '2019')
 await page.click('text=Déclarer ma moto')
 await page.waitForSelector('.garage .modele', { timeout: 20_000 })
 
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await page.click('text=Saisir mon premier roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 await page.click('text=Continuer')
@@ -132,7 +132,7 @@ verifier('   la place consommée est recomptée après le versement',
 // Une pièce qui disparaît au rechargement n'est pas durable : c'est la clause
 // même qui a fait reporter cette fonctionnalité hors du lot 23.
 await page.reload({ waitUntil: 'networkidle' }); await pret()
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.click('.glissable:has-text("Nogaro")')
 await page.waitForSelector('.case-video-crash video', { timeout: 30_000 })
 verifier('④ la vidéo est toujours là après un rechargement',

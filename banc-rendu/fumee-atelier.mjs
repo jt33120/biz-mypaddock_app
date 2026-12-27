@@ -42,13 +42,13 @@ const ouvrirPoste = async (nom) => {
   await page.waitForSelector('.poste-page', { timeout: 20_000 })
 }
 const retourGarage = async () => {
-  await page.click('.poste-page .lien:has-text("garage")')
+  await page.click('.poste-page .entete-retour')
   await page.waitForSelector('.garage-titre .modele', { timeout: 20_000 })
 }
 
 await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.click('text=Reprendre la CBR 83')
 await page.waitForSelector('.garage .sprite', { timeout: 20_000 })
 
@@ -75,7 +75,7 @@ await page.setViewportSize({ width: 390, height: 844 })
 
 // ── ② FR-43 : consigné au moment du geste, SANS montant.
 await ouvrirPoste('Entretien')
-verifier('   la page nomme son poste', (await texte('.poste-page .modele')).includes('Entretien'))
+verifier('   la page nomme son poste', (await texte('.poste-page h1')).includes('Entretien'))
 await page.click('text=Consigner un geste')
 await page.fill('.champ[placeholder="Plaquettes avant"]', 'Plaquettes avant')
 await page.click('.bouton:has-text("C\'est fait aujourd\'hui")')
@@ -87,7 +87,7 @@ verifier('   ni zéro ni tiret sur le montant absent',
 // ── ③ FR-45 : la pièce achetée et non montée, un état de première classe.
 await page.click('text=Consigner un geste')
 await page.fill('.champ[placeholder="Plaquettes avant"]', 'Chaîne et couronne')
-await page.fill('.champ[placeholder="montant, si tu l\'as"]', '145,90')
+await page.fill('.champ[placeholder="Montant, si tu l\'as"]', '145,90')
 await page.click('text=Acheté, pas encore monté')
 await page.waitForFunction(
   () => document.body.textContent.includes('Chaîne et couronne'), null, { timeout: 15_000 })
@@ -107,7 +107,7 @@ const preuve = await texte('.geste-atelier')
 verifier('⑧ photo et facture comptées séparément',
   /1 photo · 1 facture/.test(preuve), preuve.slice(0, 120))
 verifier('   la facture se distingue à l\'œil',
-  (await texte('.piece figcaption')).includes('facture'))
+  /^facture$/i.test((await texte('.piece figcaption')).trim()))
 
 // ── ⑥ « C'est fait aujourd'hui » sur ce qui attendait.
 await page.click('.geste-atelier .bouton:has-text("aujourd")')
@@ -189,7 +189,7 @@ verifier('   et il s\'ouvre', (await page.isVisible('.materiel .lien:has-text("o
 //    31 737 km ». Il se note à la saisie OU après coup, et le tap reste un tap.
 await page.click('text=Consigner un geste')
 await page.fill('.champ[placeholder="Plaquettes avant"]', 'Vidange moteur')
-await page.fill('.champ[placeholder="compteur en km, si tu l\'as"]', '31737')
+await page.fill('.champ[placeholder="Compteur en km, si tu l\'as"]', '31737')
 await page.click('.bouton:has-text("C\'est fait aujourd\'hui")')
 const vidange = '.geste-atelier:has-text("Vidange moteur")'
 await page.waitForSelector(vidange, { timeout: 15_000 })

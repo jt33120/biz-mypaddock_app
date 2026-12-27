@@ -6,6 +6,7 @@ import {
 import { ajouter, cocher, lignes, retirer, type Ligne } from '../db/checklist'
 import { useGeste } from './geste'
 import { TeteRepli } from './Repli'
+import { ChevronRight } from 'lucide-react'
 
 /**
  * AVANT D'Y ALLER — retour de Julian du 23 août :
@@ -126,13 +127,13 @@ export function Preparation({ db, roulage, onAller, ajoutPrimaire = false,
        peut en donner un (FR-44). Promettre autre chose serait promettre un
        verdict sur une plaquette de frein. */
     <div className="pile socle-usure">
-      <p className="sous-titre">
+      <p className="note">
         Aucun poste d'entretien n'est suivi sur cette moto. Les {POSTES_DE_BASE.length} postes
         habituels peuvent être posés d'un geste : ils compteront tes roulages, sans aucune
         échéance tant que le barème de cette moto n'est pas connu.
       </p>
       <button className="bouton secondaire" disabled={occupeSemer} onClick={() => void semer()}>
-        {occupeSemer ? 'en cours…' : 'Suivre les postes de cette moto'}
+        {occupeSemer ? 'En cours…' : 'Suivre les postes de cette moto'}
       </button>
     </div>
   ) : null
@@ -148,7 +149,7 @@ export function Preparation({ db, roulage, onAller, ajoutPrimaire = false,
   if (!su) {
     return (
       <div className="bloc pile preparation" data-etat="attente" data-garde={garde ? '1' : '0'}>
-        <p className="libelle">Avant d'y aller</p>
+        <h2 className="titre-section">Avant d'y aller</h2>
         <Ajout valeur={saisie} sur={setSaisie} occupe={occupe} poser={poser}
                primaire={ajoutPrimaire} doublon={doublon} />
       </div>
@@ -158,7 +159,7 @@ export function Preparation({ db, roulage, onAller, ajoutPrimaire = false,
   if (!taches.length && !propres.length) {
     return (
       <div className="bloc pile preparation" data-etat="su" data-garde={garde ? '1' : '0'}>
-        <p className="libelle">Avant d'y aller</p>
+        <h2 className="titre-section">Avant d'y aller</h2>
         {/* Une liste vide est un ÉTAT JUSTE, pas un écran raté. Elle dit ce
             qu'elle sait — rien n'attend — et propose d'en ajouter, sans jamais
             suggérer qu'il manque quelque chose. */}
@@ -180,24 +181,24 @@ export function Preparation({ db, roulage, onAller, ajoutPrimaire = false,
         <TeteRepli titre="Avant d'y aller"
                    etat={`${taches.length + propres.filter((s) => !s.cochee).length} à voir`}
                    ouvert={ouvert} onBasculer={() => setOuvert(!ouvert)} />
-      ) : <p className="libelle">Avant d'y aller</p>}
+      ) : <h2 className="titre-section">Avant d'y aller</h2>}
       {(!repliable || ouvert) && (<>
 
       {taches.map((t, i) => (
         <button className="rang ligne-atelier tache" key={`d${i}`} onClick={() => onAller(t.vers)}>
-          <span className="pile" style={{ gap: 0 }}>
+          <span className="pile">
             <span className="texte">{t.libelle}</span>
             {/* LE MOTIF EST DIT. Une tâche sans son motif est un ordre ; avec
                 son motif, c'est un constat qu'on peut contester — et qu'on peut
                 donc croire. */}
-            <span className="sous-titre">{NOM_GENRE[t.genre]} · {t.motif}</span>
+            <span className="sous-titre">{NOM_GENRE[t.genre]}, {t.motif}</span>
             {/* FR-40 — LA COMPLÉTUDE À CÔTÉ DU CHIFFRE, ET SANS EXCEPTION
                 D'ÉCRAN. Elle vient du type, pas d'un ternaire : `Tache.complet`
                 existe sur toutes les tâches et vaut `null` sur celles qui
                 n'affichent aucun chiffre. */}
             {t.complet && <span className="note">{t.complet}</span>}
           </span>
-          <span className="signe" aria-hidden>›</span>
+          <ChevronRight aria-hidden="true" />
         </button>
       ))}
 
@@ -213,9 +214,9 @@ export function Preparation({ db, roulage, onAller, ajoutPrimaire = false,
               « retirer » huit fois de suite sans dire quoi. Pas de second temps
               ici : une ligne tapée à la main se retape en cinq secondes, et la
               confirmation garde ce qui ne se retape pas (systeme.css). */}
-          <button className="lien destructif" style={{ minHeight: 40 }}
-                  aria-label={`retirer « ${s.libelle} »`}
-                  onClick={() => void retirer(db, s.id).then(charger)}>retirer</button>
+          <button className="lien destructif"
+                  aria-label={`Retirer « ${s.libelle} »`}
+                  onClick={() => void retirer(db, s.id).then(charger)}>Retirer</button>
         </label>
       ))}
 
@@ -243,7 +244,7 @@ function Ajout({ valeur, sur, occupe, poser, primaire, doublon }: {
     <>
       <div className={primaire ? 'rang ajout-tache primaire' : 'rang ajout-tache'}>
         <input className="champ" value={valeur} onChange={(e) => sur(e.target.value)}
-               placeholder="autre chose à faire" autoComplete="off"
+               placeholder="Autre chose à faire" autoComplete="off"
                onKeyDown={(e) => { if (e.key === 'Enter') poser() }} />
         <button className={primaire ? 'bouton' : 'bouton secondaire'}
                 disabled={!valeur.trim() || occupe} onClick={poser}>

@@ -1,3 +1,20 @@
+# Livrée — ce qui a été fait, 26 décembre 2026
+
+Direction choisie par Julian parmi trois dessins, avec un mode nuit. Aucune donnée, aucune règle de
+calcul n'a bougé : seuls l'allure et l'ordre des écrans changent.
+
+1. **Fondations.** Deux jeux de couleurs dans `tokens.json`, deux familles de police servies par
+   l'application, réglage Auto, Jour, Nuit dans Compte.
+2. **Accueil.** La prochaine date, son compte à rebours, les inscriptions et ce qui reste sous le plafond.
+3. **Saison.** Le plan et le carnet dans un seul onglet, qui remplace « Roulages ».
+4. **Tous les autres écrans.** Garage, chantier, entretien, journée, bilan, analyse, compte, formulaires.
+5. **Ce qui sort de l'application.** La page publique `/saison`, l'image de partage, l'écran d'ouverture,
+   l'icône.
+
+---
+
+*Ce qui suit décrit l'allure de septembre, remplacée.*
+
 # Garage Studio implementation
 
 The user's later native iOS direction supersedes the initial Night Session palette. A final accent pass adds restrained electric-blue-to-violet gradients while keeping the neutral foundation. Implementation and production evidence are described in [VERIFICATION.md](VERIFICATION.md).

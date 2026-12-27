@@ -50,7 +50,7 @@ await prendre('accueil-vide')
 
 // La saison d'essai : le raccourci du garage, celui qui remplit l'application
 // comme une vraie saison la remplirait.
-await onglet('GARAGE')
+await onglet('Garage')
 await prendre('garage-vide')
 // La machine d'abord : le raccourci de saison n'apparaît qu'une fois qu'il y a
 // une moto à qui rattacher les journées.
@@ -63,16 +63,16 @@ await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 await page.waitForTimeout(1500)
 await prendre('garage')
 
-await onglet('ACCUEIL')
+await onglet('Accueil')
 await prendre('accueil')
-await onglet('ROULAGES')
+await onglet('Saison')
 await prendre('roulages')
 
 // Une journée, et ce qu'elle ouvre.
 const journee = await page.$('.bloc button, .journee, li button')
 if (journee) { await journee.click(); await prendre('journee') }
 
-await onglet('COMPTE')
+await onglet('Compte')
 await prendre('compte')
 
 console.log(erreurs.length ? `\n⚠ ${erreurs.length} erreur(s) console :\n  ${erreurs.join('\n  ')}`

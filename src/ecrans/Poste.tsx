@@ -16,6 +16,12 @@ import { Usure } from './Usure'
 import { useGeste } from './geste'
 import { aujourdhui } from '../db/vecu'
 import { anneeDe, jourLisible } from '../plan/ecrit'
+import { Entete } from './Entete'
+import '../styles/garage.css'
+
+const capitale = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+/** « samedi 18 avril » se lit ; « 2026-04-18 » se déchiffre. */
+const jourDit = (jour: string) => jourLisible(jour, anneeDe(aujourdhui()))
 
 /**
  * UN POSTE D'ATELIER, EN PAGE ENTIÈRE — retour de Julian du 19 août 2026.
@@ -65,16 +71,8 @@ export function Poste({ db, machine, categorie, onFermer, onEcrit }: {
 
   return (
     <section className={`garage poste-page ${categorie}`}>
-      <header className="garage-tete">
-        <button className="lien" onClick={onFermer}>← garage</button>
-        <p className="libelle">{machine.modele}</p>
-      </header>
-
-      <div className="garage-titre">
-        <p className="marque">atelier</p>
-        <h1 className="modele">{NOM_CATEGORIE[categorie]}</h1>
-        <p className="sous-titre">{SOUS_TITRE[categorie]}</p>
-      </div>
+      <Entete retour="Garage" onRetour={onFermer} titre={NOM_CATEGORIE[categorie]}
+              sous={`${machine.modele}. ${capitale(SOUS_TITRE[categorie])}.`} />
 
       <div className="chiffres">
         <div>
@@ -87,22 +85,32 @@ export function Poste({ db, machine, categorie, onFermer, onEcrit }: {
         </div>
         <div>
           <p className="et">dépensé</p>
-          <p className="va" style={{ fontSize: 17 }}>{cout ? formaterEuros(cout) : '—'}</p>
+          <p className="va poste-depense">{cout ? formaterEuros(cout) : '—'}</p>
         </div>
       </div>
 
-      {categorie === 'entretien' && <Manuel db={db} machine={machine} onEcrit={onEcrit} />}
+      {/* ⚠ LE GESTE AVANT LE CARNET — 26 décembre 2026. Il était tout en bas, sous le
+          manuel, l'usure et chaque ligne déjà notée : plus on tenait son carnet, plus
+          il fallait descendre pour y écrire. */}
+      {saisie
+        ? <Saisir db={db} machineId={machine.id} categorie={categorie}
+                  onFini={() => { setSaisie(false); void charger().then(onEcrit) }} />
+        : (
+          <>
+            <button type="button" className="bouton" onClick={() => setSaisie(true)}>Consigner un geste</button>
+            {/* FR-47 — une bricole se crée DEPUIS UNE PHOTO, au paddock, sans
+                rien remplir d'autre. Le levier tordu se photographie là où le
+                téléphone est déjà en main, et devient une ligne. Ce chemin a
+                suivi le poste dans sa page : le perdre au passage aurait
+                supprimé la seule saisie du produit qui tienne en un geste. */}
+            {categorie === 'reparation_non_vitale' && (
+              <ParLaPhoto db={db} machineId={machine.id}
+                          onFini={() => void charger().then(onEcrit)} />
+            )}
+          </>
+        )}
 
-      {/* LES HORLOGES D'USURE vivent ici désormais, et pas à la racine du
-          garage. « La prochaine maintenance, son calendrier de maintenance
-          éditable » : c'est exactement ce qu'elles sont, sous un autre nom. Les
-          poser dans le poste d'entretien les met à côté des gestes qui les font
-          repartir, au lieu d'un écran plus bas. */}
-      {categorie === 'entretien' && (
-        <Usure db={db} machineId={machine.id} onEcrit={() => { void charger(); onEcrit() }} />
-      )}
-
-      <p className="libelle">Le carnet</p>
+      <h2 className="titre-section">Le carnet</h2>
       {!liste.length && <p className="note">{VIDE[categorie]}</p>}
 
       {/* CE QUI ATTEND, en tête et sans aucune marque d'urgence (FR-48). */}
@@ -115,23 +123,16 @@ export function Poste({ db, machine, categorie, onFermer, onEcrit }: {
                onEcrit={() => void charger().then(onEcrit)} />
       ))}
 
-      {saisie
-        ? <Saisir db={db} machineId={machine.id} categorie={categorie}
-                  onFini={() => { setSaisie(false); void charger().then(onEcrit) }} />
-        : (
-          <>
-            <button className="bouton" onClick={() => setSaisie(true)}>Consigner un geste</button>
-            {/* FR-47 — une bricole se crée DEPUIS UNE PHOTO, au paddock, sans
-                rien remplir d'autre. Le levier tordu se photographie là où le
-                téléphone est déjà en main, et devient une ligne. Ce chemin a
-                suivi le poste dans sa page : le perdre au passage aurait
-                supprimé la seule saisie du produit qui tienne en un geste. */}
-            {categorie === 'reparation_non_vitale' && (
-              <ParLaPhoto db={db} machineId={machine.id}
-                          onFini={() => void charger().then(onEcrit)} />
-            )}
-          </>
-        )}
+      {/* LES HORLOGES D'USURE vivent ici désormais, et pas à la racine du
+          garage. « La prochaine maintenance, son calendrier de maintenance
+          éditable » : c'est exactement ce qu'elles sont, sous un autre nom. Les
+          poser dans le poste d'entretien les met à côté des gestes qui les font
+          repartir, au lieu d'un écran plus bas. */}
+      {categorie === 'entretien' && (
+        <Usure db={db} machineId={machine.id} onEcrit={() => { void charger(); onEcrit() }} />
+      )}
+
+      {categorie === 'entretien' && <Manuel db={db} machine={machine} onEcrit={onEcrit} />}
     </section>
   )
 }
@@ -202,7 +203,7 @@ function Manuel({ db, machine, onEcrit }: {
 
   return (
     <div className="bloc pile">
-      <p className="libelle">Le manuel et les papiers</p>
+      <h2 className="titre-section">Le manuel et les papiers</h2>
 
       {docs.length > 0
         ? docs.map((d) => (
@@ -210,7 +211,7 @@ function Manuel({ db, machine, onEcrit }: {
                          onEcrit={() => void charger().then(onEcrit)} />
         ))
         : (
-          <p className="sous-titre">
+          <p className="note">
             Rien de gardé. Un manuel gardé ici s'ouvre au paddock, sans réseau, à côté de
             la moto qu'il concerne.
           </p>
@@ -230,8 +231,8 @@ function Manuel({ db, machine, onEcrit }: {
           La source s'affiche après coup, et ce n'est pas décoratif : un document
           rapatrié qui ne dirait pas d'où il vient serait indistinguable d'un
           document qu'on a soi-même choisi. */}
-      <button className="bouton" disabled={cherche} onClick={() => void chercher()}>
-        {cherche ? 'recherche en cours…' : 'Trouver le manuel de cette moto'}
+      <button type="button" className="bouton secondaire" disabled={cherche} onClick={() => void chercher()}>
+        {cherche ? 'Recherche en cours…' : 'Trouver le manuel de cette moto'}
       </button>
       {cherche && (
         <p className="note">
@@ -267,7 +268,7 @@ function Manuel({ db, machine, onEcrit }: {
              }} />
       {/* LES DEUX SECOURS, en petit : chercher soi-même quand l'automatique ne
           trouve rien, et verser un fichier qu'on a déjà. */}
-      <div className="rang actions-materiel">
+      <div className="deux-gestes">
         <a className="lien" href={url} target="_blank" rel="noreferrer noopener">
           Chercher moi-même
         </a>
@@ -310,19 +311,19 @@ function LigneDocument({ db, d, onEcrit }: {
     <div className="pile materiel">
       <span className="texte">{d.nom}</span>
       <div className="rang">
-        <span className="libelle faible">
+        <span className="note">
           {NOM_GENRE[d.genre]}{d.octets ? ` · ${formaterOctets(d.octets)}` : ''}
           {/* La provenance est DITE. Un fichier rapatrié par le serveur et un
               fichier versé à la main ne s'équivalent pas : le premier vient
               d'une adresse que personne n'a vérifiée. */}
           {d.source_url ? ` · ${hote(d.source_url)}` : ''}
         </span>
-        <span className="rang" style={{ gap: 12, flex: '0 0 auto' }}>
+        <span className="ligne-montant">
           <button className="lien" disabled={occupe} onClick={() => void ouvrir()}>
-            {occupe ? 'ouverture…' : 'ouvrir'}
+            {occupe ? 'Ouverture…' : 'Ouvrir'}
           </button>
           <button className="lien destructif" disabled={efface}
-                  onClick={() => void retirer()}>retirer</button>
+                  onClick={() => void retirer()}>Retirer</button>
         </span>
       </div>
       {absent && (
@@ -378,10 +379,10 @@ function Geste({ db, i, onEcrit }: {
           face à « 2026-08-19 · 189,90 € » sur un `rang` de 390 px renvoyait le
           symbole € tout seul à la ligne. Un libellé de geste est libre, la mise
           en page doit le supposer long plutôt que l'espérer court. */}
-      <div className="pile" style={{ gap: 2 }}>
+      <div className="geste-tete">
         <span className="texte">{i.libelle}</span>
-        <span className="libelle faible">
-          {i.date_jour ? jourLisible(i.date_jour, anneeDe(aujourdhui())) : 'en attente'}
+        <span className="note">
+          {i.date_jour ? jourDit(i.date_jour) : 'En attente'}
           {i.compteur_km !== null ? ` · ${formaterKm(i.compteur_km)}` : ''}
           {i.cout_centimes ? ` · ${formaterEuros(i.cout_centimes)}` : ''}
         </span>
@@ -408,7 +409,7 @@ function Geste({ db, i, onEcrit }: {
       <input ref={facture} type="file" accept="image/*" hidden
              onChange={(e) => { const f = e.target.files?.[0]; if (f) void verser(f, 'facture') }} />
 
-      <div className="rang">
+      <div className="deux-gestes">
         <button className="lien" onClick={() => photo.current?.click()}>
           Ajouter une photo
         </button>
@@ -434,7 +435,7 @@ function Geste({ db, i, onEcrit }: {
         <>
           <button className="bouton secondaire" disabled={occupe}
                   onClick={() => void fait(aujourdhui())}>
-            {occupe ? 'enregistrement…' : "C'est fait aujourd'hui"}
+            {occupe ? 'Enregistrement…' : "C'est fait aujourd'hui"}
           </button>
           <button className="lien" onClick={() => setQuand(aujourdhui())}>
             C'était un autre jour
@@ -446,7 +447,7 @@ function Geste({ db, i, onEcrit }: {
                  onChange={(e) => setQuand(e.target.value)} />
           <button className="bouton secondaire" disabled={occupe || !quand}
                   onClick={() => void fait(quand)}>
-            {occupe ? 'enregistrement…' : `C'était le ${quand}`}
+            {occupe ? 'Enregistrement…' : quand ? `C'était le ${jourDit(quand)}` : 'Choisis le jour'}
           </button>
           <button className="lien" onClick={() => setQuand(null)}>Annuler</button>
         </div>
@@ -487,7 +488,7 @@ function Compteur({ db, i, onEcrit }: {
              placeholder="31 737" inputMode="numeric" autoComplete="off" autoFocus />
       <button className="bouton secondaire" disabled={occupe || km === null}
               onClick={() => void noter(km)}>
-        {occupe ? 'enregistrement…' : km === null ? 'Kilométrage au compteur' : `À ${formaterKm(km)}`}
+        {occupe ? 'Enregistrement…' : km === null ? 'Kilométrage au compteur' : `À ${formaterKm(km)}`}
       </button>
       {i.compteur_km !== null && (
         <button className="lien destructif" disabled={occupe} onClick={() => void noter(null)}>
@@ -517,7 +518,7 @@ function Vignette({ p }: { p: Photo }) {
   return (
     <figure className="piece">
       <img src={url} alt={p.genre === 'facture' ? 'facture' : 'photo du geste'} />
-      {p.genre === 'facture' && <figcaption>facture</figcaption>}
+      {p.genre === 'facture' && <figcaption>Facture</figcaption>}
     </figure>
   )
 }
@@ -576,13 +577,14 @@ function Saisir({ db, machineId, categorie, onFini }: {
   })
 
   return (
-    <div className="pile">
+    <div className="bloc pile">
+      <h2 className="titre-section">Consigner un geste</h2>
       <input className="champ" value={libelle} onChange={(e) => setLibelle(e.target.value)}
              placeholder="Plaquettes avant" autoComplete="off" />
       <input className="champ" value={montant} onChange={(e) => setMontant(e.target.value)}
-             placeholder="montant, si tu l'as" inputMode="decimal" />
+             placeholder="Montant, si tu l'as" inputMode="decimal" />
       <input className="champ" value={compteur} onChange={(e) => setCompteur(e.target.value)}
-             placeholder="compteur en km, si tu l'as" inputMode="numeric" autoComplete="off" />
+             placeholder="Compteur en km, si tu l'as" inputMode="numeric" autoComplete="off" />
 
       {/* Même arbitrage qu'au-dessus : un tap par défaut, la date pour qui
           rattrape. Un champ date toujours ouvert ajoute une décision à chaque
@@ -591,8 +593,8 @@ function Saisir({ db, machineId, categorie, onFini }: {
         <input className="champ" type="date" value={jour} max={aujourdhui()}
                onChange={(e) => setJour(e.target.value)} />
       )}
-      <button className="bouton" disabled={!libelle.trim() || occupe} onClick={() => void poser(true)}>
-        {jour === aujourdhui() ? "C'est fait aujourd'hui" : `C'était le ${jour}`}
+      <button className="bouton" disabled={!libelle.trim() || !jour || occupe} onClick={() => void poser(true)}>
+        {jour === aujourdhui() ? "C'est fait aujourd'hui" : jour ? `C'était le ${jourDit(jour)}` : 'Choisis le jour'}
       </button>
       {!dater && (
         <button className="lien" onClick={() => setDater(true)}>C'était un autre jour</button>

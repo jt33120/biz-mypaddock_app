@@ -137,7 +137,7 @@ await pret()
 //    il est gardé par l'essai unitaire, qui lit la source et n'a pas besoin de
 //    session.
 await passer('accueil')
-await onglet('GARAGE')
+await onglet('Garage')
 await page.waitForSelector('.garage.vide', { timeout: 20_000 })
 await passer('garage vide')
 
@@ -162,13 +162,13 @@ await passer('équipement')
 await page.click('button.atelier:has-text("Entretien")')
 await page.waitForSelector('.poste-page.entretien', { timeout: 20_000 })
 await passer("poste d'atelier")
-await page.click('.poste-page .lien:has-text("garage")')
+await page.click('.poste-page .entete-retour')
 await page.waitForSelector('.garage .modele', { timeout: 20_000 })
 
 await page.click('text=Reprendre la saison 2026 · Pau-Arnos')
 await page.waitForTimeout(1200)
-await onglet('ROULAGES')
-await page.waitForSelector('.pile .bloc', { timeout: 20_000 })
+await onglet('Saison')
+await page.waitForSelector('.ligne-glissante', { timeout: 20_000 })
 await passer('roulages')
 
 // ── LA CONFIRMATION S'OUVRE, ET RIEN NE SE CONFIRME. C'est le seul endroit
@@ -194,7 +194,7 @@ verifier('se raviser n\'a rien retiré',
   avant > 0 && (await journees()) === avant,
   `${await journees()} journée(s) restante(s), ${avant} avant le geste`)
 
-await onglet('COMPTE')
+await onglet('Compte')
 await page.waitForSelector('section.compte', { timeout: 20_000 })
 await passer('compte')
 
@@ -204,9 +204,9 @@ await passer('compte')
 //    détruise d'un seul geste.
 await page.click('summary:has-text("Diagnostic et aide")')
 await page.click('.lien:has-text("Instruments et sonde")')
-await page.waitForSelector('text=Sonde 0.1 — instrument', { timeout: 20_000 })
+await page.waitForSelector('text=Sonde 0.1', { timeout: 20_000 })
 await passer('sonde')
-await page.click('.bouton:has-text("Retour au compte")')
+await page.click('.entete-retour:has-text("Compte")')
 await page.waitForSelector('section.compte', { timeout: 20_000 })
 
 // ── ① LE ROUGE VA À CE QUI DÉTRUIT, ET SEULEMENT LÀ.

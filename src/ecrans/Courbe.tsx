@@ -40,34 +40,34 @@ export function Courbe({ d }: { d: Donnees }) {
   return (
     <div className="bloc pile courbe">
       <div className="rang">
-        <span className="libelle">À {d.circuit} · {d.points.length} roulages</span>
+        <h2 className="titre-section">À {d.circuit}</h2>
         {/* Le gain ÉNONCE un écart constaté. Il ne promet rien, ne projette
             rien, et n'existe pas si la courbe n'a jamais baissé. */}
         {d.gainMs != null && (
-          <span className="chiffre hud-16 mieux">{formaterEcart(-d.gainMs)}</span>
+          <span className="chiffre hud-24 mieux">{formaterEcart(-d.gainMs)}</span>
         )}
       </div>
 
       <svg className="trace" viewBox={`0 0 ${L} ${H}`} role="img"
            aria-label={`Meilleur tour à ${d.circuit}, du plus ancien au plus récent : `
              + d.points.map((p) => formaterChrono(p.ms)).join(', ')}>
-        <polyline points={trace} fill="none" stroke="var(--miami)" strokeWidth="2"
-                  shapeRendering="crispEdges" />
+        <polyline className="courbe-trait" points={trace} />
         {d.points.map((p, i) => (
-          // Le violet ne s'allume QUE sur un record — c'est la règle de la
-          // palette, et elle n'a de sens que si elle reste rare.
-          <rect key={p.id} x={x(i) - 3} y={y(p.ms) - 3} width="6" height="6"
-                fill={p.record ? 'var(--record)' : 'var(--miami)'} shapeRendering="crispEdges" />
+          // Un record est PLUS GROS avant d'être rouge : la couleur ne porte jamais le
+          // sens toute seule (UX-DR8), et elle n'a de valeur que si elle reste rare.
+          p.record
+            ? <rect key={p.id} className="courbe-record" x={x(i) - 5} y={y(p.ms) - 5} width="10" height="10" />
+            : <rect key={p.id} className="courbe-point" x={x(i) - 3} y={y(p.ms) - 3} width="6" height="6" />
         ))}
       </svg>
 
       <div className="rang">
-        <span className="libelle faible">{jourDuMois(d.points[0].date, annee)} · {formaterChrono(d.points[0].ms)}</span>
-        <span className="libelle faible">
-          {jourDuMois(d.points[d.points.length - 1].date, annee)} · {formaterChrono(d.points[d.points.length - 1].ms)}
+        <span className="courbe-borne"><b>{formaterChrono(d.points[0].ms)}</b> {jourDuMois(d.points[0].date, annee)}</span>
+        <span className="courbe-borne">
+          <b>{formaterChrono(d.points[d.points.length - 1].ms)}</b> {jourDuMois(d.points[d.points.length - 1].date, annee)}
         </span>
       </div>
-      <p className="note">Plus le tracé descend, plus le tour est rapide.</p>
+      <p className="note">Plus le tracé descend, plus le tour est rapide. {d.points.length} roulages, les gros carrés sont tes records.</p>
     </div>
   )
 }
@@ -161,28 +161,26 @@ export function Suite({ titre, lignes, description }: {
     // des deux tracés, et ils gardent la même hauteur d'une ouverture à l'autre,
     // ce qui est aussi ce qu'on veut à l'écran.
     <div className="bloc pile courbe">
-      <span className="sous-titre">{titre}</span>
+      <h2 className="titre-section lecture">{titre}</h2>
       {description && <p className="note">{description}</p>}
 
       <svg className="trace" viewBox={`0 0 ${L} ${H}`} role="img"
            aria-label={`${titre} : `
              + lignes.map((l) => `${l.nom} ${l.libelle}`).join(', ')}>
-        <polyline points={trace} fill="none" stroke="var(--miami)" strokeWidth="2"
-                  shapeRendering="crispEdges" />
-        {/* TOUS LES POINTS PORTENT LA MÊME TEINTE. Le violet du record ne
+        <polyline className="courbe-trait" points={trace} />
+        {/* TOUS LES POINTS PORTENT LA MÊME TEINTE. Le rouge du record ne
             s'allume que sur un chrono, et il n'a rien à faire ici : il n'existe
             aucun record d'argent ni de décompte, et un mois n'est ni cher ni bon
             marché. Une seconde couleur rangerait les pas les uns par rapport aux
             autres, c'est-à-dire jugerait. */}
         {lignes.map((l, i) => (
-          <rect key={l.cle} x={x(i) - 3} y={y(l.valeur) - 3} width="6" height="6"
-                fill="var(--miami)" shapeRendering="crispEdges" />
+          <rect key={l.cle} className="courbe-point" x={x(i) - 3} y={y(l.valeur) - 3} width="6" height="6" />
         ))}
       </svg>
 
       <div className="rang">
-        <span className="libelle faible">{lignes[0].nom} · {lignes[0].libelle}</span>
-        <span className="libelle faible">{dernier.nom} · {dernier.libelle}</span>
+        <span className="courbe-borne"><b>{lignes[0].libelle}</b> {lignes[0].nom}</span>
+        <span className="courbe-borne"><b>{dernier.libelle}</b> {dernier.nom}</span>
       </div>
       {/* La légende de l'axe n'est pas décorative non plus : le pilote a appris
           sur la courbe que « ça descend » est une bonne nouvelle, et ce tracé-ci

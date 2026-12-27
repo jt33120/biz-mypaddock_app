@@ -47,8 +47,8 @@ console.log('② décompte :', (await page.textContent('.checklist .atelier-tete
 
 await page.reload({ waitUntil: 'networkidle' })
 await pret()
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
-await page.click('.bloc:has-text("Pau-Arnos")')
+await page.click('nav.barre .onglet:has-text("Saison")')
+await page.click('.glissable:has-text("Pau-Arnos")')
 await page.waitForSelector('.checklist', { timeout: 20_000 })
 console.log('   la trace survit au rechargement :',
   (await page.textContent('.checklist .atelier-tete')).includes('2 chargés') ? 'oui' : 'NON')

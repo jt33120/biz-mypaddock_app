@@ -29,7 +29,7 @@ const onglet = async (n) => {
   // COMPTE est descendu dans la barre basse — « ça fait pas app mobile », et il
   // portait la sauvegarde. La SONDE, elle, s'atteint depuis le compte : c'est un
   // instrument, pas un lieu du produit.
-  await page.click('nav.barre .onglet:has-text("COMPTE")')
+  await page.click('nav.barre .onglet:has-text("Compte")')
   await page.waitForSelector('section.compte', { timeout: 10_000 })
   if ((await page.getAttribute('details.compte-diagnostic', 'open')) == null)
     await page.click('summary:has-text("Diagnostic et aide")')
@@ -81,16 +81,16 @@ for (let i = 0; i < 3; i++) {
   await enregistrerSession()
   if (i < 2) await page.click('text=Saisir une session')
 }
-await onglet('ACCUEIL')
+await onglet('Accueil')
 const invite = async () => await page.isVisible('text=Une phrase, une seule fois')
 console.log('② à 3 sessions — invite :', await invite() ? 'NON — présente, retirée à tort' : 'absente')
 
 // Le seuil de l'ancienne invite était QUATRE sessions saisies. On le franchit
 // exprès : c'est le seul point où elle serait réapparue.
-await onglet('ROULAGES'); await page.click('.bloc')
+await onglet('Saison'); await page.click('.glissable')
 await page.click('text=Saisir une session')
 await enregistrerSession()
-await onglet('ACCUEIL')
+await onglet('Accueil')
 console.log('③ à 4 sessions — invite :', await invite() ? 'NON — présente, retirée à tort' : 'absente')
 
 // Et rien ne l'a remplacée par un autre champ à remplir : l'accueil ne réclame

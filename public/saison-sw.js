@@ -6,7 +6,7 @@
  */
 const CASIER = 'page-saison'
 const PAGE = '/saison'
-const fichiersDe = (html) => [...new Set([...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|svg))"/g)].map((m) => m[1]))]
+const fichiersDe = (html) => [...new Set([...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|svg|woff2))"/g)].map((m) => m[1]))]
 
 /** Range la page et ce qu'elle charge, puis jette ce qu'elle ne charge plus. */
 const ranger = async (reponse) => {

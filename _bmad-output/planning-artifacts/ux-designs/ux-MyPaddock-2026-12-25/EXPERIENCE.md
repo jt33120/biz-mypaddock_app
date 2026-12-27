@@ -2,7 +2,7 @@
 title: "Expérience — relance 2027"
 status: final
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 extends: ../ux-MyPaddock-2026-08-18/EXPERIENCE.md
 sources:
   - ../../prds/prd-MyPaddock-2026-12-25/prd.md
@@ -10,14 +10,14 @@ sources:
 
 # Expérience — relance 2027
 
-L'identité visuelle ne change pas : c'est celle qui tourne aujourd'hui (`src/styles/night-tokens.css`).
+L'allure est décrite à part, dans [`DESIGN.md`](DESIGN.md) : « Livrée », choisie le 26 décembre.
 Ce document ne décrit que ce qui s'ajoute.
 
 ## Où ça vit
 
 | Surface | Entrée | Moment |
 |---|---|---|
-| **Plan de saison** (dans l'application) | accueil, onglet Roulages | canapé, réseau, deux mains |
+| **Plan de saison** (dans l'application) | accueil, onglet Saison | canapé, réseau, deux mains |
 | **Reprise d'une saison** | lien reçu, fichier, bouton du plan | premier contact ou retour |
 | **Ma saison** (page publique `/saison`) | lien partagé, lettre d'un organisateur | navigateur d'un téléphone, sans compte |
 

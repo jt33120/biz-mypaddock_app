@@ -1,4 +1,5 @@
 import { CONTACT, EDITEUR, PRODUCT_NAME, REGION } from '../product'
+import { Entete } from './Entete'
 
 /**
  * LES TEXTES QUI DOIVENT EXISTER AVANT LE PREMIER INCONNU — QO-11, §7.
@@ -20,17 +21,17 @@ import { CONTACT, EDITEUR, PRODUCT_NAME, REGION } from '../product'
 export function Legal({ onFermer }: { onFermer: () => void }) {
   return (
     <section className="legal">
-      <p className="libelle">à propos de {PRODUCT_NAME}</p>
+      <Entete titre={`À propos de ${PRODUCT_NAME}`} retour="Compte" onRetour={onFermer} />
 
       {/* ─── CE QUE LE PRODUIT EST, ET CE QU'IL N'EST PAS ─────────────── */}
-      <h1 className="titre">Ce que fait cette application</h1>
+      <h2 className="titre-section">Ce que fait cette application</h2>
       <p className="texte">
         {PRODUCT_NAME} est un carnet de roulage moto. Il enregistre tes journées de piste,
         tes chronos, ce qu'elles coûtent et ce que tu fais sur ta moto. Il fonctionne
         entièrement hors ligne ; le compte ne sert qu'à ce que ta saison survive au téléphone.
       </p>
       <div className="bloc pile">
-        <div className="libelle">ce qu'il n'est pas</div>
+        <h3 className="libelle">Ce qu'il n'est pas</h3>
         <p className="texte">
           Le carnet d'entretien est <b>auto-déclaré</b> : il atteste ce que tu as consigné,
           jamais un historique certifié par un tiers. Rien ici ne certifie la sécurité d'une
@@ -39,7 +40,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       {/* ─── CONFIDENTIALITÉ ──────────────────────────────────────────── */}
-      <h2 className="titre">Tes données</h2>
+      <h2 className="titre-section">Tes données</h2>
       <p className="texte">
         Sans compte, <b>rien ne quitte ton téléphone</b>. Tout le carnet fonctionne ainsi, et
         c'est le mode normal, pas un mode dégradé.
@@ -51,7 +52,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </p>
 
       <div className="bloc pile">
-        <div className="libelle">ce qui part au serveur, avec un compte</div>
+        <h3 className="libelle">Ce qui part au serveur, avec un compte</h3>
         <p className="texte">
           Ton adresse e-mail et ton mot de passe (chiffré, jamais lisible par nous) ·
           tes roulages, sessions et chronos · tes dépenses et ton budget · tes motos et
@@ -86,7 +87,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       <div className="bloc pile">
-        <div className="libelle">les trois mesures, et rien d'autre</div>
+        <h3 className="libelle">Les trois mesures, et rien d'autre</h3>
         <p className="texte">
           Le délai entre un roulage et sa saisie · le nombre de récapitulatifs produits puis
           réellement partagés · le nombre d'ouvertures qui ne saisissent rien.
@@ -98,7 +99,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       <div className="bloc pile">
-        <div className="libelle">qui héberge, et où</div>
+        <h3 className="libelle">Qui héberge, et où</h3>
         <p className="texte">
           <b>Supabase</b> (base de données, compte, stockage des photos) et
           <b> PowerSync</b> (synchronisation), tous deux à {REGION}.
@@ -113,7 +114,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       <div className="bloc pile">
-        <div className="libelle">pas de traceur, pas de publicité</div>
+        <h3 className="libelle">Pas de traceur, pas de publicité</h3>
         <p className="texte">
           Aucun cookie de mesure d'audience, aucun pixel publicitaire, aucun revendeur de
           données. Le stockage du navigateur ne contient que ta session et tes réglages.
@@ -121,7 +122,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       <div className="bloc pile">
-        <div className="libelle">tes droits, et ils sont dans l'écran compte</div>
+        <h3 className="libelle">Tes droits, et ils sont dans l'écran Compte</h3>
         <p className="texte">
           <b>Emporter</b> te rend un fichier complet, lisible sans cette application, composé
           dans ton téléphone et sans réseau. <b>Effacer mon compte</b> supprime le compte, la
@@ -135,7 +136,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       {/* ─── CONDITIONS ───────────────────────────────────────────────── */}
-      <h2 className="titre">Conditions</h2>
+      <h2 className="titre-section">Conditions</h2>
       <div className="bloc pile">
         <p className="texte">
           Le service est fourni tel quel, gratuitement, sans garantie de disponibilité. Tu
@@ -150,7 +151,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
       </div>
 
       {/* ─── MENTIONS ET CONTACT ──────────────────────────────────────── */}
-      <h2 className="titre">Qui écrire</h2>
+      <h2 className="titre-section">Qui écrire</h2>
       <div className="bloc pile">
         {EDITEUR
           ? <p className="texte">Éditeur : {EDITEUR}</p>
@@ -158,7 +159,7 @@ export function Legal({ onFermer }: { onFermer: () => void }) {
         {CONTACT ? (
           <>
             <p className="texte">
-              Une question, un problème, une donnée à corriger : <a className="lien" href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+              Une question, un problème, une donnée à corriger : <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
             </p>
             <p className="note">
               C'est la même adresse pour tout — support, vie privée, réclamation. Il n'y en a

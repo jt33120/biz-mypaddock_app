@@ -33,6 +33,9 @@ const onglet = n => page.click(`nav.barre .onglet:has-text("${n}")`)
  * deux fois trop tard. Une vérification qui ne peut pas faire tomber la suite
  * n'est pas une vérification, c'est un commentaire.
  */
+/** Une journée du carnet, telle que la saison la montre. */
+const LIGNE = '.ligne-glissante[data-roulage-id]'
+
 const manques = []
 const verifier = (titre, vrai, detail = '') => {
   console.log(`${vrai ? '  ok ' : '  ÉCHEC '} ${titre}${detail ? ' — ' + detail : ''}`)
@@ -55,17 +58,18 @@ for (let i = 0; i < 3; i++) {
 }
 await page.waitForSelector('text=Meilleur tour de la session', { timeout: 30_000 })
 
-await page.click('text=Retour')
+await page.click('.bouton:has-text("Annuler")')
 await page.waitForTimeout(400)
-await onglet('ROULAGES')
-await page.waitForSelector('.libelle:has-text("Roulages ·")', { timeout: 20_000 })
-const apres3taps = await page.$$eval('.pile > .bloc', n => n.length)
+await onglet('Saison')
+await page.waitForSelector(LIGNE, { timeout: 20_000 })
+const apres3taps = await page.$$eval(LIGNE, n => n.length)
 verifier('① trois taps sur « Continuer » n\'écrivent qu\'une journée',
   apres3taps === 1, `${apres3taps} journée(s) écrite(s)`)
 
 // Le libellé dit ce qu'on compte : une journée, pas une session.
 verifier('   le compteur nomme la journée',
-  (await page.textContent('.libelle:has-text("Roulages ·")')).includes('journée'))
+  /(^|\D)1 journée$/.test((await page.textContent('.plan-total')).trim()),
+  await page.textContent('.plan-total'))
 
 // ── ② RETIRER LA JOURNÉE ───────────────────────────────────────────────────
 verifier('② le retrait est offert', await page.isVisible('text=Retirer cette journée'))
@@ -81,7 +85,7 @@ verifier('   laisse revenir en arrière', await page.isVisible('text=Garder'))
 // surtout elle TAISAIT les dépenses, que la suppression emporte pourtant. Sur
 // l'unique geste irréversible du produit, promettre moins qu'on ne détruit est
 // la seule faute qui ne se rattrape pas.
-const CONFIRME = '.bloc:has-text("Retirer définitivement") .note'
+const CONFIRME = '.ligne-question:has-text("Retirer définitivement") .note'
 const phrase = (await page.textContent(CONFIRME)).replace(/\s+/g, ' ')
 // Cette journée-ci n'a AUCUNE session enregistrée — trois taps sur « Continuer »
 // écrivent la journée, pas un chrono. La phrase disait pourtant « ses 0 session,
@@ -92,20 +96,20 @@ verifier('   une journée vide le dit, sans énumérer du vide',
 
 await page.click('text=Garder')
 await page.waitForTimeout(200)
-const gardee = await page.$$eval('.pile > .bloc', n => n.length)
+const gardee = await page.$$eval(LIGNE, n => n.length)
 verifier('   « Garder » ne retire rien', gardee === 1, `${gardee} restante(s)`)
 
 // ── ②bis L'ARGENT DE LA JOURNÉE EST ANNONCÉ ────────────────────────────────
 // Un pilote qui retire une journée mal saisie perdait avec elle les 180,50 €
 // d'engagement qu'il y avait notés, sans qu'une ligne le lui dise.
 // ⚠ CETTE JOURNÉE EST DATÉE D'AUJOURD'HUI ET N'A AUCUNE SESSION — le chrono a
-// été abandonné par « Retour ». Depuis le récit 17.2, le tap ouvre donc ce qui
+// été abandonné par « Annuler ». Depuis le récit 17.2, le tap ouvre donc ce qui
 // la PRÉPARE et non son bilan : le matin où l'on charge le camion, l'écran ne
 // réclame pas le meilleur tour d'une journée qui n'a pas commencé.
 // L'argent s'y saisit par la ligne « L'engagement » d'« Avant d'y aller », qui
 // mène au budget. C'est le chemin réel du pilote — et il éprouve au passage la
 // promesse de cette liste : chaque ligne dérivée MÈNE quelque part.
-await page.click('.pile > .bloc .titre')
+await page.click(`${LIGNE} .glissable`)
 await page.waitForSelector('.journee-page .preparation', { timeout: 20_000 })
 await page.click('.preparation .tache:has-text("L\'engagement")')
 await page.waitForSelector('section.depense', { timeout: 20_000 })
@@ -114,7 +118,7 @@ await page.fill('#libelle', 'Engagement')
 await page.click('section.depense .bouton:not(.secondaire)')
 await page.waitForSelector('.journee-page', { timeout: 20_000 })
 // La journée ne se quitte que par la barre : c'est un lieu, pas une modale.
-await onglet('ROULAGES')
+await onglet('Saison')
 await page.waitForSelector('text=Retirer cette journée', { timeout: 20_000 })
 await page.click('text=Retirer cette journée')
 const avecArgent = (await page.textContent(CONFIRME)).replace(/\s+/g, ' ')
@@ -122,13 +126,13 @@ verifier('②bis la dépense de la journée est annoncée avant de la détruire'
   /180,5\d? €/.test(avecArgent), avecArgent)
 
 await page.click('text=Retirer définitivement')
-// ⚠ ON COMPTE LES JOURNÉES, PAS LES BLOCS. L'écran des roulages en porte
-// d'autres — le report de saison, par exemple, dès qu'une dépense existe — et
-// compter les blocs faisait échouer un essai que le produit passait.
+// ⚠ ON COMPTE LES JOURNÉES, PAS LES BLOCS. L'écran de la saison en porte
+// d'autres — le plafond, le bilan — et compter les blocs faisait échouer un essai
+// que le produit passait.
 await page.waitForFunction(
-  () => document.querySelectorAll('.bloc:has(button)').length === 0
-     || !document.body.textContent.includes('Retirer cette journée'),
-  null, { timeout: 20_000 })
+  (ligne) => document.querySelectorAll(ligne).length === 0
+     && !document.body.textContent.includes('Retirer cette journée'),
+  LIGNE, { timeout: 20_000 })
   .then(() => verifier('③ la journée est partie', true))
   .catch(() => verifier('③ la journée est partie', false, 'elle est toujours là'))
 
@@ -137,9 +141,9 @@ await page.waitForFunction(
 // ligne refusée arrête toute la file d'envoi derrière elle. Le vérifier à
 // l'écran ne suffit pas : on compte dans la base.
 await page.reload({ waitUntil: 'networkidle' }); await pret()
-await onglet('COMPTE')
+await onglet('Compte')
 await page.waitForSelector('section.compte', { timeout: 15_000 })
-const restes = (await page.textContent('section.compte')).replace(/\s+/g, ' ')
+const restes = (await page.textContent('section.compte:has(#compte-connexion)')).replace(/\s+/g, ' ')
 verifier('④ plus aucune ligne de roulage en attente d\'envoi',
   !/roulage/i.test(restes), restes.slice(0, 120))
 

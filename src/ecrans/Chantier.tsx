@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Check, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Flag, Plus, Receipt, ShoppingCart,
   Snowflake, Wrench, X, type LucideIcon,
@@ -16,6 +16,7 @@ import {
 import { CATEGORIES_INTERVENTION, NOM_CATEGORIE, type Categorie } from '../db/atelier'
 import { enCentimes, formaterEuros, type Machine } from '../db/depot'
 import { aujourdhui } from '../db/vecu'
+import { Entete } from './Entete'
 import { Icone, type Nom } from './Icones'
 import { useGeste } from './geste'
 import '../styles/chantier.css'
@@ -52,8 +53,8 @@ const TRACE: Record<Categorie, Nom> = {
 }
 
 const NOM_GENRE: Record<GenreChantier, string> = {
-  hivernage: 'hivernage',
-  reparation: 'réparation',
+  hivernage: 'd’hivernage',
+  reparation: 'de réparation',
 }
 
 const plur = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`
@@ -69,8 +70,10 @@ const modeleCourt = (m: Machine) => m.modele.split('·')[0].trim()
  * ouvrir un chantier, ou clore celui en cours — en nommant les étapes qui n'ont
  * pas été cochées. Une clôture annoncée n'est pas une clôture subie.
  */
-export function StatutMoto({ db, machine, onEcrit }: {
+export function StatutMoto({ db, machine, onEcrit, children }: {
   db: PowerSyncDatabase; machine: Machine; onEcrit: () => void
+  /** Ce qui partage sa rangée — le bouton qui modifie la moto. */
+  children?: ReactNode
 }) {
   const [ouvert, setOuvert] = useState(false)
   const [choix, setChoix] = useState<StatutMachine>(machine.statut)
@@ -111,13 +114,14 @@ export function StatutMoto({ db, machine, onEcrit }: {
         <button type="button" className="statut-moto" data-statut={machine.statut}
                 aria-expanded={ouvert} aria-controls={idPanneau}
                 onClick={() => setOuvert(!ouvert)}>
-          <Icone_ size={16} aria-hidden="true" />
+          <Icone_ aria-hidden="true" />
           <span className="statut-mot">{NOM_STATUT[machine.statut]}</span>
           {machine.statut_depuis && (
             <span className="statut-depuis">depuis le {jourCourt(machine.statut_depuis)}</span>
           )}
-          {ouvert ? <X size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+          {ouvert ? <X aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
         </button>
+        {children}
       </div>
 
       {ouvert && (
@@ -130,7 +134,7 @@ export function StatutMoto({ db, machine, onEcrit }: {
                 <button key={s} type="button" className="puce statut-puce"
                         data-actif={choix === s ? '1' : '0'} aria-pressed={choix === s}
                         onClick={() => setChoix(s)}>
-                  <I size={18} aria-hidden="true" />
+                  <I size={20} aria-hidden="true" />
                   <span>{NOM_STATUT[s]}</span>
                 </button>
               )
@@ -153,7 +157,7 @@ export function StatutMoto({ db, machine, onEcrit }: {
 
           <button type="button" className="bouton" disabled={inchange || occupe}
                   onClick={() => void declarer()}>
-            {occupe ? 'enregistrement…'
+            {occupe ? 'Enregistrement…'
               : choix === 'prete' ? 'La déclarer prête'
                 : choix === 'hivernage' ? 'Passer en hivernage' : 'Passer en réparation'}
           </button>
@@ -225,8 +229,8 @@ export function RaccourciChantier({ db, machine, onOuvrir, onEcrit }: {
     return (
       <button type="button" className="lien chantier-ouvrir" disabled={occupe}
               onClick={() => void ouvrir()}>
-        <IconeGenre size={16} aria-hidden="true" />
-        {occupe ? 'ouverture…' : genre === 'hivernage' ? "Ouvrir le chantier d'hivernage" : 'Ouvrir le chantier de réparation'}
+        <IconeGenre aria-hidden="true" />
+        {occupe ? 'Ouverture…' : genre === 'hivernage' ? "Ouvrir le chantier d'hivernage" : 'Ouvrir le chantier de réparation'}
       </button>
     )
   }
@@ -235,28 +239,32 @@ export function RaccourciChantier({ db, machine, onOuvrir, onEcrit }: {
   return (
     <button type="button" className="bloc atelier chantier-raccourci" data-genre={genre}
             onClick={() => onOuvrir(chantier.id)}>
-      <span className="pile chantier-raccourci-corps">
+      <span className="chantier-raccourci-corps">
         <span className="libelle chantier-kicker">
-          <IconeGenre size={14} aria-hidden="true" /> Chantier · {NOM_GENRE[genre]}
+          <IconeGenre size={18} aria-hidden="true" /> Chantier {NOM_GENRE[genre]}
         </span>
         <span className="chantier-raccourci-titre">
           {!r ? '…'
-            : r.prochaine
-              ? <><Icone nom={TRACE[r.prochaine.categorie]} taille={20} className="icone-atelier" />
-                  <span>Prochaine étape : {r.prochaine.libelle}</span></>
+            : r.prochaine ? r.prochaine.libelle
               : etat!.etapes.length ? 'Toutes les étapes sont faites' : 'Aucune étape encore'}
         </span>
         {r && (
           <span className="sous-titre">
-            {plur(r.faites, 'faite', 'faites')} · {r.aVenir} à venir · {plur(r.aAcheter, 'achat noté', 'achats notés')}
+            {r.prochaine ? 'Prochaine étape, ' : ''}
+            {plur(r.faites, 'faite', 'faites')}, {r.aVenir} à venir
+            {r.aAcheter ? `, ${plur(r.aAcheter, 'achat noté', 'achats notés')}` : ''}
           </span>
         )}
       </span>
-      <span className="pile chantier-raccourci-chiffre">
-        <span className="chiffre hud-24">{r ? (r.estimeCentimes ? `≈ ${formaterEuros(r.estimeCentimes)}` : '—') : '…'}</span>
-        <span className="sous-titre">estimés</span>
-      </span>
-      <ChevronRight size={20} className="signe" aria-hidden="true" />
+      {/* Rien à estimer : la case ne se dessine pas. Un tiret suivi de « estimés »
+          occupait un quart de la carte pour dire qu'il n'y avait rien à dire. */}
+      {!!r?.estimeCentimes && (
+        <span className="chantier-raccourci-chiffre">
+          <span className="chiffre hud-24">{formaterEuros(r.estimeCentimes)}</span>
+          <span className="sous-titre">estimés</span>
+        </span>
+      )}
+      <ChevronRight size={22} aria-hidden="true" />
     </button>
   )
 }
@@ -293,33 +301,20 @@ export function PageChantier({ db, machine, chantierId, onFermer, onEcrit }: {
   if (!chantier || !etat) {
     return (
       <section className="garage garage-selection chantier-page">
-        <header className="garage-tete">
-          <button type="button" className="lien" onClick={onFermer}>← garage</button>
-        </header>
+        <Entete titre="Chantier" retour="Garage" onRetour={onFermer} />
         <p className="note">…</p>
       </section>
     )
   }
 
   const r = resumer(etat.etapes, etat.achats)
-  const IconeGenre = chantier.genre === 'hivernage' ? Snowflake : Wrench
   const prochaineId = etat.etapes.find((e) => !e.faite_le)?.id ?? null
 
   return (
     <section className="garage garage-selection chantier-page" data-genre={chantier.genre}>
-      <header className="garage-tete">
-        <button type="button" className="lien" onClick={onFermer}>← garage</button>
-        <p className="libelle">{machine.modele}</p>
-      </header>
-
-      <div className="garage-titre chantier-titre">
-        <p className="marque"><IconeGenre size={14} aria-hidden="true" /> chantier · {NOM_GENRE[chantier.genre]}</p>
-        <h1 className="modele">{chantier.libelle}</h1>
-        <p className="sous-titre">
-          ouvert le {jourCourt(chantier.ouvert_le)}
-          {chantier.clos_le ? ` · clos le ${jourCourt(chantier.clos_le)}` : ''}
-        </p>
-      </div>
+      <Entete titre={chantier.libelle} retour="Garage" onRetour={onFermer}
+              sous={`${machine.modele}, ouvert le ${jourCourt(chantier.ouvert_le)}${
+                chantier.clos_le ? `, clos le ${jourCourt(chantier.clos_le)}` : ''}`} />
 
       <div className="chiffres">
         <div>
@@ -332,14 +327,14 @@ export function PageChantier({ db, machine, chantierId, onFermer, onEcrit }: {
         </div>
         <div>
           <p className="et">achats estimés</p>
-          <p className="va chantier-va-euros">{r.estimeCentimes ? `≈ ${formaterEuros(r.estimeCentimes)}` : '—'}</p>
+          <p className="va chantier-va-euros">{r.estimeCentimes ? formaterEuros(r.estimeCentimes) : '—'}</p>
         </div>
       </div>
 
       {souci && <p className="mot-erreur" role="alert">{souci}</p>}
 
       {/* ─── L'ORDRE DE TRAVAIL ─────────────────────────────────────────── */}
-      <p className="libelle chantier-section">L'ordre de travail</p>
+      <h2 className="titre-section">L'ordre de travail</h2>
       {!etat.etapes.length && (
         <div className="bloc pile">
           <p className="note">
@@ -394,15 +389,15 @@ function LigneEtape({ db, e, rang, premiere, derniere, prochaine, achats, occupe
       <button type="button" className="chantier-etape-tete" aria-expanded={deplie}
               onClick={() => setDeplie(!deplie)}>
         <span className="chantier-rang" aria-hidden="true">
-          {faite ? <Check size={16} strokeWidth={2.4} /> : String(rang).padStart(2, '0')}
+          <span>{faite ? <Check size={18} strokeWidth={2.6} /> : rang}</span>
         </span>
         <span className="pile chantier-etape-nom">
           <span className="texte">{e.libelle}</span>
           <span className="chantier-categorie">
             <Icone nom={TRACE[e.categorie]} taille={14} />
             {NOM_CATEGORIE[e.categorie]}
-            {faite && <> · faite le {jourCourt(e.faite_le!)}</>}
-            {!faite && prochaine && <> · prochaine</>}
+            {faite && <>, faite le {jourCourt(e.faite_le!)}</>}
+            {!faite && prochaine && <>, la prochaine</>}
           </span>
         </span>
         {deplie ? <ChevronUp size={18} className="signe" aria-hidden="true" />
@@ -419,25 +414,25 @@ function LigneEtape({ db, e, rang, premiere, derniere, prochaine, achats, occupe
           )}
           {achats.length > 0 && (
             <p className="sous-titre">
-              <ShoppingCart size={12} aria-hidden="true" />{' '}
+              <ShoppingCart size={16} aria-hidden="true" />{' '}
               {achats.map((a) => `${a.libelle}${a.achete_le ? ' (acheté)' : ''}`).join(' · ')}
             </p>
           )}
 
           {faite ? (
             <>
-              <p className="libelle faible">consignée au carnet · {NOM_CATEGORIE[e.categorie]}</p>
+              <p className="note">Consignée au carnet, {NOM_CATEGORIE[e.categorie].toLowerCase()}</p>
               <button type="button" className="lien destructif" disabled={occupe}
                       onClick={() => void agir(() => rouvrirEtape(db, e.id))}>
                 Pas encore faite
               </button>
             </>
           ) : autreJour ? (
-            <div className="rang chantier-jour">
+            <div className="pile">
               <input className="champ" type="date" value={jour} max={aujourdhui()}
                      aria-label={`Jour où « ${e.libelle} » a été faite`}
                      onChange={(ev) => setJour(ev.target.value)} />
-              <button type="button" className="bouton secondaire" disabled={!jour || occupe}
+              <button type="button" className="bouton" disabled={!jour || occupe}
                       onClick={() => void agir(() => terminerEtape(db, e.id, jour)).then(() => setAutreJour(false))}>
                 C'était le {jour ? jourCourt(jour) : '…'}
               </button>
@@ -445,31 +440,32 @@ function LigneEtape({ db, e, rang, premiere, derniere, prochaine, achats, occupe
             </div>
           ) : (
             <>
-              <button type="button" className="bouton secondaire chantier-fait" disabled={occupe}
+              {/* LE geste de l'écran, et il n'y en a qu'un : celui de la prochaine étape. */}
+              <button type="button" className={`bouton chantier-fait${prochaine ? '' : ' secondaire'}`} disabled={occupe}
                       onClick={() => void agir(() => terminerEtape(db, e.id, aujourdhui()))}>
-                <Check size={18} aria-hidden="true" /> C'est fait aujourd'hui
-              </button>
-              <button type="button" className="lien" onClick={() => setAutreJour(true)}>
-                C'était un autre jour
+                C'est fait aujourd'hui
               </button>
             </>
           )}
 
-          <div className="rang chantier-etape-outils">
+          <div className="chantier-etape-outils">
             <button type="button" className="lien chantier-fleche" disabled={premiere || occupe}
                     aria-label={`Monter « ${e.libelle} »`}
                     onClick={() => void agir(() => deplacerEtape(db, e.id, -1))}>
-              <ChevronUp size={18} aria-hidden="true" />
+              <ChevronUp aria-hidden="true" />
             </button>
             <button type="button" className="lien chantier-fleche" disabled={derniere || occupe}
                     aria-label={`Descendre « ${e.libelle} »`}
                     onClick={() => void agir(() => deplacerEtape(db, e.id, 1))}>
-              <ChevronDown size={18} aria-hidden="true" />
+              <ChevronDown aria-hidden="true" />
             </button>
+            {!faite && !autreJour && (
+              <button type="button" className="lien" onClick={() => setAutreJour(true)}>Un autre jour</button>
+            )}
             <button type="button" className="lien destructif" disabled={occupe}
-                    aria-label={`retirer « ${e.libelle} »`}
+                    aria-label={`Retirer « ${e.libelle} »`}
                     onClick={() => void agir(() => retirerEtape(db, e.id))}>
-              retirer
+              Retirer
             </button>
           </div>
         </div>
@@ -496,7 +492,7 @@ function AjoutEtape({ db, machine, chantierId, occupe, agir }: {
   if (!ouvert) {
     return (
       <button type="button" className="lien chantier-ajout" onClick={() => setOuvert(true)}>
-        <Plus size={16} aria-hidden="true" /> Ajouter une étape
+        <Plus aria-hidden="true" /> Ajouter une étape
       </button>
     )
   }
@@ -507,7 +503,7 @@ function AjoutEtape({ db, machine, chantierId, occupe, agir }: {
     })).then(() => { setLibelle(''); setHorloge('') })
   }
   return (
-    <div className="bloc pile chantier-formulaire">
+    <div className="bloc pile formulaire chantier-formulaire">
       <label className="libelle" htmlFor={`${id}-nom`}>L'étape</label>
       <input id={`${id}-nom`} className="champ" value={libelle} autoComplete="off"
              placeholder="Purge du liquide de frein"
@@ -524,7 +520,7 @@ function AjoutEtape({ db, machine, chantierId, occupe, agir }: {
       </div>
       {categorie === 'entretien' && horloges.length > 0 && (
         <>
-          <label className="libelle" htmlFor={`${id}-horloge`}>Horloge d'usure à faire repartir · facultatif</label>
+          <label className="libelle" htmlFor={`${id}-horloge`}>Horloge d'usure à faire repartir, facultatif</label>
           <select id={`${id}-horloge`} className="champ" value={horloge}
                   onChange={(ev) => setHorloge(ev.target.value)}>
             <option value="">aucune</option>
@@ -557,14 +553,14 @@ function ListeAchats({ db, machine, chantier, etapes, achats, resume, occupe, ag
 
   return (
     <>
-      <p className="libelle chantier-section"><ShoppingCart size={14} aria-hidden="true" /> À acheter</p>
+      <h2 className="titre-section">À acheter</h2>
       <div className="chiffres chantier-sommes">
         <div>
           <p className="et">estimé</p>
-          <p className="va chantier-va-euros">{resume.estimeCentimes ? `≈ ${formaterEuros(resume.estimeCentimes)}` : '—'}</p>
+          <p className="va chantier-va-euros">{resume.estimeCentimes ? formaterEuros(resume.estimeCentimes) : '—'}</p>
           <p className="ou">
             {plur(resume.aAcheter, 'ligne', 'lignes')}
-            {resume.sansPrix ? ` · ${resume.sansPrix} sans prix` : ''}
+            {resume.sansPrix ? `, ${resume.sansPrix} sans prix` : ''}
           </p>
         </div>
         <div>
@@ -587,9 +583,9 @@ function ListeAchats({ db, machine, chantier, etapes, achats, resume, occupe, ag
 
       {achetes.length > 0 && (
         <>
-          <button type="button" className="lien chantier-deplier" aria-expanded={voirAchetes}
+          <button type="button" className="lien" aria-expanded={voirAchetes}
                   onClick={() => setVoirAchetes(!voirAchetes)}>
-            <Receipt size={16} aria-hidden="true" /> Déjà acheté · {achetes.length}
+            <Receipt aria-hidden="true" /> Déjà acheté · {achetes.length}
           </button>
           {voirAchetes && (
             <ul className="chantier-achats">
@@ -599,9 +595,9 @@ function ListeAchats({ db, machine, chantier, etapes, achats, resume, occupe, ag
                     <span className="texte">{a.libelle}</span>
                     <span className="chiffre">{a.paye_centimes != null ? formaterEuros(a.paye_centimes) : '—'}</span>
                   </div>
-                  <p className="libelle faible">
-                    acheté le {jourCourt(a.achete_le!)}
-                    {a.paye_centimes == null ? ' · dépense retirée du budget' : ' · au budget'}
+                  <p className="note">
+                    Acheté le {jourCourt(a.achete_le!)}
+                    {a.paye_centimes == null ? ', dépense retirée du budget' : ', au budget'}
                   </p>
                   <button type="button" className="lien destructif" disabled={occupe}
                           onClick={() => void agir(() => annulerAchat(db, a.id))}>
@@ -635,16 +631,16 @@ function LigneAchat({ db, a, etape, occupe, agir }: {
         <span className="texte">{a.libelle}</span>
         <span className="chiffre hud-16">{total != null ? formaterEuros(total) : '—'}</span>
       </div>
-      <p className="libelle faible">
+      <p className="note">
         {a.prix_centimes != null ? `${a.quantite} × ${formaterEuros(a.prix_centimes)}` : `${a.quantite} × prix à trouver`}
-        {' · '}{a.machine_id ? 'pour la moto' : 'pour le garage'}
-        {etape ? ` · étape « ${etape.libelle} »` : ''}
+        , {a.machine_id ? 'pour la moto' : 'pour le garage'}
+        {etape ? `, étape « ${etape.libelle} »` : ''}
       </p>
       {a.note && <p className="note">{a.note}</p>}
 
       {payer ? (
         <div className="pile chantier-payer">
-          <div className="rang chantier-jour">
+          <div className="chantier-jour">
             <input className="champ chiffre" inputMode="decimal" value={montant}
                    aria-label={`Montant payé pour « ${a.libelle} », en euros`}
                    onChange={(ev) => setMontant(ev.target.value)} />
@@ -657,7 +653,6 @@ function LigneAchat({ db, a, etape, occupe, agir }: {
           <button type="button" className="bouton secondaire" disabled={centimes == null || !jour || occupe}
                   onClick={() => void agir(() => marquerAchete(db, a.id, { centimes: centimes!, jour }))
                     .then(() => setPayer(false))}>
-            <Receipt size={18} aria-hidden="true" />
             {centimes != null ? `Payé ${formaterEuros(centimes)}` : 'Montant à saisir'}
           </button>
           <button type="button" className="lien" onClick={() => setPayer(false)}>Annuler</button>
@@ -665,17 +660,17 @@ function LigneAchat({ db, a, etape, occupe, agir }: {
       ) : (
         <div className="chantier-achat-actions">
           <button type="button" className="bouton secondaire" disabled={occupe} onClick={() => setPayer(true)}>
-            <Receipt size={18} aria-hidden="true" /> Acheté
+            Acheté
           </button>
           {a.url && hote && (
             <a className="lien" href={a.url} target="_blank" rel="noreferrer noopener">
-              <ExternalLink size={16} aria-hidden="true" /> {hote}
+              <ExternalLink aria-hidden="true" /> {hote}
             </a>
           )}
           <button type="button" className="lien destructif" disabled={occupe}
-                  aria-label={`retirer « ${a.libelle} »`}
+                  aria-label={`Retirer « ${a.libelle} »`}
                   onClick={() => void agir(() => retirerAchat(db, a.id))}>
-            retirer
+            Retirer
           </button>
         </div>
       )}
@@ -707,7 +702,7 @@ function AjoutAchat({ db, machine, chantier, etapes, occupe, agir }: {
   if (!ouvert) {
     return (
       <button type="button" className="bouton secondaire chantier-ajout-achat" onClick={() => setOuvert(true)}>
-        <Plus size={18} aria-hidden="true" /> Ajouter un achat
+        <Plus aria-hidden="true" /> Ajouter un achat
       </button>
     )
   }
@@ -730,7 +725,7 @@ function AjoutAchat({ db, machine, chantier, etapes, occupe, agir }: {
   }
 
   return (
-    <div className="bloc pile chantier-formulaire">
+    <div className="bloc pile formulaire chantier-formulaire">
       <label className="libelle" htmlFor={`${id}-nom`}>Quoi</label>
       <input id={`${id}-nom`} className="champ" value={libelle} autoComplete="off"
              placeholder="Plaquettes avant" onChange={(ev) => setLibelle(ev.target.value)} />
@@ -744,7 +739,7 @@ function AjoutAchat({ db, machine, chantier, etapes, occupe, agir }: {
 
       <div className="chantier-prix-qte">
         <div className="pile">
-          <label className="libelle" htmlFor={`${id}-prix`}>Prix unitaire · €</label>
+          <label className="libelle" htmlFor={`${id}-prix`}>Prix unitaire en €</label>
           <input id={`${id}-prix`} className="champ chiffre" inputMode="decimal" value={prix}
                  placeholder="41,67" onChange={(ev) => setPrix(ev.target.value)} />
         </div>
@@ -758,7 +753,7 @@ function AjoutAchat({ db, machine, chantier, etapes, occupe, agir }: {
 
       {pourLaMoto && etapes.length > 0 && (
         <>
-          <label className="libelle" htmlFor={`${id}-etape`}>Pour l'étape · facultatif</label>
+          <label className="libelle" htmlFor={`${id}-etape`}>Pour l'étape, facultatif</label>
           <select id={`${id}-etape`} className="champ" value={etapeId} onChange={(ev) => setEtapeId(ev.target.value)}>
             <option value="">aucune</option>
             {etapes.map((e) => <option key={e.id} value={e.id}>{e.ordre}. {e.libelle}</option>)}
@@ -766,7 +761,7 @@ function AjoutAchat({ db, machine, chantier, etapes, occupe, agir }: {
         </>
       )}
 
-      <label className="libelle" htmlFor={`${id}-lien`}>Le lien de la page · facultatif</label>
+      <label className="libelle" htmlFor={`${id}-lien`}>Le lien de la page, facultatif</label>
       <input id={`${id}-lien`} className="champ" type="url" inputMode="url" value={lien} autoComplete="off"
              placeholder="https://www.dafy-moto.com/…" onChange={(ev) => setLien(ev.target.value)} />
       {lienInvalide && <p className="mot-erreur" role="alert">Ce lien ne se lit pas : il doit commencer par https://.</p>}
@@ -776,7 +771,7 @@ function AjoutAchat({ db, machine, chantier, etapes, occupe, agir }: {
           <a key={m} className="lien" data-inactif={libelle.trim() ? '0' : '1'}
              href={libelle.trim() ? rechercheChez(m, requete) : undefined}
              aria-disabled={!libelle.trim()} target="_blank" rel="noreferrer noopener">
-            <ExternalLink size={16} aria-hidden="true" /> Chercher sur {NOM_MARCHAND[m]}
+            <ExternalLink aria-hidden="true" /> Chercher sur {NOM_MARCHAND[m]}
           </a>
         ))}
       </div>

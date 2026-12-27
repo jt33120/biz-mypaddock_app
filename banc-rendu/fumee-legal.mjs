@@ -24,8 +24,8 @@ await pret()
 
 // ── ① Sans compte, depuis l'accueil, en un tap.
 console.log('① lien « à propos » sur l\'accueil, sans compte :',
-  await page.isVisible('.tete .lien:has-text("à propos")'))
-await page.click('.tete .lien:has-text("à propos")')
+  await page.isVisible('.a-propos'))
+await page.click('.a-propos')
 await page.waitForSelector('section.legal', { timeout: 10_000 })
 const t = (await page.textContent('section.legal')).replace(/\s+/g, ' ')
 console.log('   longueur du texte :', t.length, 'signes')
@@ -47,11 +47,11 @@ console.log('   dit honnêtement qu\'aucune adresse n\'est publiée :',
   dit('Aucune adresse de contact') ? 'oui' : 'une adresse est publiée')
 
 // ── ② L'inscription contracte sur quelque chose.
-await page.click('text=Retour')
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
-await page.click('nav.barre .onglet:has-text("COMPTE")')
+await page.click('.entete-retour')
+await page.click('nav.barre .onglet:has-text("Accueil")')
+await page.click('nav.barre .onglet:has-text("Compte")')
 await page.waitForSelector('section.compte', { timeout: 10_000 })
-const c = (await page.textContent('section.compte')).replace(/\s+/g, ' ')
+const c = (await page.textContent('section.compte:has(#compte-connexion)')).replace(/\s+/g, ' ')
 console.log('② l\'inscription énonce ce qu\'elle engage :',
   c.includes('vers un serveur en Europe') ? 'oui' : 'NON')
 console.log('   et renvoie au texte :', await page.isVisible('.compte .lien:has-text("tes droits")'))

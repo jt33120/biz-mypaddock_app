@@ -28,7 +28,7 @@ function Molette({ n, valeur, sur, libelle }: { n: number; valeur: number; sur: 
 
   return (
     <div className="molette">
-      <div className="libelle hud-10" style={{ textAlign: 'center', marginBottom: 4 }}>{libelle}</div>
+      <div className="libelle">{libelle}</div>
       <div className="molette-cadre" ref={ref} onScroll={auDefilement}
            style={{ height: H * 3 }} aria-label={libelle} role="listbox">
         <div style={{ height: H }} aria-hidden />
@@ -53,11 +53,11 @@ export function Molettes({ sur }: { sur: (ms: number) => void }) {
 
   return (
     <div className="molettes">
-      <Molette n={10} valeur={m} sur={setM} libelle="MIN" />
+      <Molette n={10} valeur={m} sur={setM} libelle="Minutes" />
       <div className="molette-sep" aria-hidden>'</div>
-      <Molette n={60} valeur={s} sur={setS} libelle="SEC" />
+      <Molette n={60} valeur={s} sur={setS} libelle="Secondes" />
       <div className="molette-sep" aria-hidden>"</div>
-      <Molette n={10} valeur={d} sur={setD} libelle="DIX" />
+      <Molette n={10} valeur={d} sur={setD} libelle="Dixièmes" />
     </div>
   )
 }

@@ -66,7 +66,7 @@ const page3 = await ctx.newPage()
 page3.on('pageerror', e => erreurs.push('pageerror: ' + e.message))
 await page3.goto('http://localhost:4173', { waitUntil: 'load' })
 await pret(page3)
-await page3.click('nav.barre .onglet:has-text("ROULAGES")')
+await page3.click('nav.barre .onglet:has-text("Saison")')
 await page3.waitForSelector('.ligne-glissante', { timeout: 20_000 })
 verifier('③ une journée saisie sans réseau est encore là après fermeture',
   (await page3.textContent('.groupe-roulages')).includes('Nogaro'))

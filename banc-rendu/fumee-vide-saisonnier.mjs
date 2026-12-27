@@ -20,7 +20,7 @@ page.on('console', m => { if (m.type() === 'error') erreurs.push('console: ' + m
 page.on('pageerror', e => erreurs.push('pageerror: ' + e.message))
 const pret = () => page.waitForFunction(() => !document.body.textContent.includes('chargement…'), null, { timeout: 60_000 })
 const accueil = async () => {
-  await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+  await page.click('nav.barre .onglet:has-text("Accueil")')
   await page.waitForTimeout(700)
   return (await page.textContent('.ecran')).replace(/\s+/g, ' ')
 }
@@ -29,7 +29,7 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // Une machine, et un roulage PASSÉ : le creux de novembre, à l'identique.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
 await page.click('text=Déclarer ma moto')
@@ -51,7 +51,7 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // ── ② UNE PIÈCE ACHETÉE, RIEN D'AUTRE À VENIR.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.waitForSelector('.garage.vide', { timeout: 20_000 })
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
@@ -65,7 +65,7 @@ await page.click('text=Consigner un geste')
 await page.fill('.champ[placeholder="Plaquettes avant"]', 'Plaquettes avant')
 await page.click('text=Acheté, pas encore monté')
 await page.waitForTimeout(600)
-await page.click('.poste-page .lien:has-text("garage")')
+await page.click('.poste-page .entete-retour')
 await page.waitForTimeout(800)
 const a2 = await accueil()
 console.log('② pièce au garage :', a2.slice(0, 130))
@@ -73,7 +73,7 @@ console.log('   la pièce prend la tête :', a2.includes('Au garage') && a2.incl
 
 // ── ③ UN ÉVÉNEMENT VISÉ passe DEVANT la pièce : il est daté, donc plus proche
 //    dans le temps (FR-11).
-await page.click('nav.barre .onglet:has-text("ROULAGES")')
+await page.click('nav.barre .onglet:has-text("Saison")')
 await page.click('text=Viser un événement')
 await page.fill('.champ[placeholder="Bol d\'Or"]', "Bol d'Or")
 // Relative : une date écrite en dur finit par être passée, et l'événement visé avec.

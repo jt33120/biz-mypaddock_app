@@ -6,9 +6,8 @@
 persistent_facts = [
   "file:{project-root}/_bmad/custom/mypaddock-contraintes.md",
   "file:{project-root}/_bmad/custom/mypaddock-optique-produit.md",
-  "file:{project-root}/_bmad-output/design/DIRECTION.md",
-  "Quatre maquettes existent dans _bmad-output/design/. 04-attract-mode.html est la direction retenue ; 01-chrono-violet, 02-banc-essai et 03-six-ecrans sont du materiau, pas des options a rouvrir. Les quatre portent la meme semantique et les memes six fonctions : seule la peau change.",
-  "Quatre correctifs restent a appliquer a Attract Mode : palette decalee vers un bleu ciel Miami, plus epure, deux polices (Press Start 2P pour le HUD et les chiffres + une script racing pour les titres et les moments d'emotion), et moins d'effets.",
+  "file:{project-root}/_bmad-output/planning-artifacts/ux-designs/ux-MyPaddock-2026-12-25/DESIGN.md",
+  "La direction en vigueur est Livree, choisie par Julian le 26 decembre 2026, avec un mode nuit. Les quatre maquettes de _bmad-output/design/ (01 a 04) et DIRECTION.md sont du materiau, pas des options a rouvrir.",
 ]
 
 # Revue produit au Reviewer Gate — AVANT le polissage, pour que les constats

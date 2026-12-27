@@ -10,7 +10,8 @@ import {
   sommer, totaliser, verifierPack, type DatePlan, type JourneeDuCarnet,
 } from '../../src/plan/calcul'
 import {
-  ajouterJours, anneeAPreparer, enCentimes, enSaisie, estUnJour, joursDe, jourDuMois, jourLisible, plageLisible,
+  ajouterJours, anneeAPreparer, capitale, caseDuJour, enCentimes, enSaisie, estUnJour, joursDe,
+  joursDeLaSemaine, jourDuMois, jourLisible, plageLisible,
 } from '../../src/plan/ecrit'
 import {
   adresseSure, aPartager, ecrireFichier, ecrireFragment, lireFichier, lireFragment, DATES_MAX,
@@ -47,6 +48,13 @@ export const essaisSaison = [
     egal(plageLisible('2027-04-10', 2, 2027), 'sam. 10 et dim. 11 avril')
     egal(plageLisible('2027-04-30', 2, 2027), 'ven. 30 avril et sam. 1er mai')
     egal(plageLisible('2027-04-09', 3, 2027), 'du ven. 9 au dim. 11 avril')
+  }),
+  doit('Livrée — la case dit le jour et le mois, la ligne dit les jours de la semaine', () => {
+    egal(caseDuJour('2027-04-10'), { jour: '10', mois: 'avr.' })
+    egal(caseDuJour('2027-06-26', 2), { jour: '26-27', mois: 'juin' })
+    egal(caseDuJour('2027-04-30', 2), { jour: '30-1', mois: 'avr.' }, 'à cheval sur deux mois')
+    egal([1, 2, 3].map((n) => joursDeLaSemaine('2027-04-09', n)), ['ven.', 'ven. et sam.', 'ven. à dim.'])
+    egal([capitale('à l’étude'), capitale('réservée'), capitale('')], ['À l’étude', 'Réservée', ''])
   }),
   doit('24.1 — un montant enregistré revient à l\'identique dans son champ', () => {
     for (const c of [0, 5, 13500, 13550, 129999])

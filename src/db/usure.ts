@@ -89,6 +89,8 @@ export type Horloge = {
   id: string
   machine_id: string
   operation: string
+  /** Le jour du geste d'où elle repart, ou `null` si elle compte depuis le début. */
+  depuis: string | null
   avancement: Avancement
 }
 
@@ -156,7 +158,7 @@ export const horloges = async (
     }
 
     sortie.push({
-      id: l.id, machine_id: l.machine_id, operation: l.operation,
+      id: l.id, machine_id: l.machine_id, operation: l.operation, depuis,
       avancement: {
         ponderes: Math.round(ponderes * 10) / 10,
         intervalle: l.intervalle_roulages,
@@ -169,6 +171,19 @@ export const horloges = async (
     })
   }
   return sortie
+}
+
+/** LA PIÈCE QUI A LE PLUS ROULÉ, toutes motos confondues : celle que l'accueil
+ *  montre. Avec un barème, c'est la plus avancée dans le sien ; sans barème, la plus
+ *  ancienne. Elle énonce un compte, elle n'annonce aucune échéance. */
+export const horlogeEnVue = async (
+  db: PowerSyncDatabase, jour = aujourdhui(),
+): Promise<Horloge | null> => {
+  const motos = await db.getAll<{ id: string }>(`SELECT DISTINCT machine_id AS id FROM horloge`)
+  const toutes = (await Promise.all(motos.map((m) => horloges(db, m.id, jour)))).flat()
+  const part = ({ avancement: a }: Horloge) => a.intervalle ? a.ponderes / a.intervalle : 0
+  return toutes.sort((x, y) => part(y) - part(x)
+    || y.avancement.ponderes - x.avancement.ponderes)[0] ?? null
 }
 
 /** Poser une horloge. Sans barème connu, `intervalle` reste nul : elle COMPTE

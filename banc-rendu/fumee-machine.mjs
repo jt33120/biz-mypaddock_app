@@ -36,7 +36,7 @@ await page.goto('http://localhost:4173', { waitUntil: 'networkidle' })
 await pret()
 
 // ── ① Un inconnu déclare SA moto, pas celle de quelqu'un d'autre.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 await page.waitForSelector('.garage.vide')
 await page.fill('.champ[placeholder="Honda"]', 'Yamaha')
 await page.fill('.champ[placeholder="CBR 1000 RR"]', 'R6')
@@ -64,7 +64,7 @@ console.log('   la photo et le portrait pixel restent deux objets nommés :',
 
 // ── ② Un roulage, et il doit se rattacher tout seul : une seule machine au
 //    garage, la question « laquelle ? » n'a pas de réponse possible.
-await page.click('nav.barre .onglet:has-text("ACCUEIL")')
+await page.click('nav.barre .onglet:has-text("Accueil")')
 await page.click('text=Saisir mon premier roulage')
 await page.fill('.champ[placeholder="Pau-Arnos"]', 'Nogaro')
 console.log('② une seule machine — aucun choix demandé :',
@@ -74,7 +74,7 @@ await page.waitForSelector('.molettes', { timeout: 10_000 })
 await enregistrerSession()
 
 // ── ③ LE DÉFAUT DÉFINITIF : les chiffres de la machine.
-await page.click('nav.barre .onglet:has-text("GARAGE")')
+await page.click('nav.barre .onglet:has-text("Garage")')
 // ⚠ ON ATTEND QUE LES CHIFFRES SOIENT SUS, pas qu'ils soient à l'écran. La
 // grille apparaît avec le composant ; ses valeurs arrivent d'une requête. Lire
 // entre les deux donnait « roulages 0 » une fois sur deux — un faux échec qui

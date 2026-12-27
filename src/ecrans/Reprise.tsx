@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import { dejaConnue, montantDe, NOM_ETAT, prixAu, type Etat } from '../plan/calcul'
 import { lireAgenda } from '../plan/agenda'
-import { anneeDe, dansLaPhrase, enJournees, jourDuMois, joursDe } from '../plan/ecrit'
+import { anneeDe, capitale, dansLaPhrase, enJournees, jourDuMois, joursDe } from '../plan/ecrit'
 import {
   DIRE_LECTURE, lireFichier, lireFragment, type DateDuFichier, type Lecture, type SaisonRecue,
 } from '../plan/lien'
 import { ChoixDates, cleDe, sansDoublon, type DateACocher } from '../saison/ChoixDates'
 import { garderDates, lireSaison } from '../db/plan'
 import { aujourdhui } from '../db/vecu'
+import { Entete } from './Entete'
 import { useGeste } from './geste'
 import '../styles/plan.css'
 
@@ -86,7 +87,7 @@ export function Reprise({ db, recue, onFini, onAnnuler }: {
                                onFini={onFini} onAnnuler={onAnnuler} />
   return (
     <section className="plan-fiche">
-      <h1 className="titre">Reprendre une saison</h1>
+      <Entete titre="Reprendre une saison" retour="Ma saison" onRetour={onAnnuler} />
       <p className="texte">
         Le lien d’un copain ou d’un organisateur, un fichier de saison, l’export de ton agenda. Tu
         choisis ensuite ce que tu gardes.
@@ -98,7 +99,7 @@ export function Reprise({ db, recue, onFini, onAnnuler }: {
         <button className="bouton secondaire" disabled={!adresse.trim()}>Ouvrir ce lien</button>
       </form>
       <div className="pile">
-        <label className="libelle" htmlFor="reprise-fichier">Un fichier · saison ou agenda (.ics)</label>
+        <label className="libelle" htmlFor="reprise-fichier">Un fichier de saison ou un agenda (.ics)</label>
         <input id="reprise-fichier" className="champ" type="file"
                accept=".json,.ics,application/json,text/calendar"
                onChange={(e) => { void ouvrirFichier(e.target.files?.[0]); e.target.value = '' }} />
@@ -151,7 +152,7 @@ function ACocher({ db, matiere, jour, onFini, onAnnuler }: {
   const annee = anneeDe(dates[0].date)
   return (
     <section className="plan-fiche" data-reprise={matiere.vientDe}>
-      <h1 className="titre">{matiere.titre}</h1>
+      <Entete titre={matiere.titre} retour="Ma saison" onRetour={onAnnuler} />
       {matiere.precision && <p className="note">{matiere.precision}</p>}
       <ChoixDates dates={dates} cochees={cochees} jour={jour} annee={annee}
                   onBasculer={(cle) => setCochees((c) => {
@@ -165,19 +166,19 @@ function ACocher({ db, matiere, jour, onFini, onAnnuler }: {
           <div className="puces">
             {(['etude', 'retenue'] as const).map((x) => (
               <button key={x} type="button" className="puce" data-actif={etat === x ? '1' : '0'}
-                      aria-pressed={etat === x} onClick={() => setEtat(x)}>{NOM_ETAT[x]}</button>
+                      aria-pressed={etat === x} onClick={() => setEtat(x)}>{capitale(NOM_ETAT[x])}</button>
             ))}
           </div>
         </div>
       )}
       <p className="texte" role="status">
         {gardees.length
-          ? `${enJournees(journees)} cochée${journees > 1 ? 's' : ''} · ${dansLaPhrase(total)} d’inscriptions.`
+          ? `${enJournees(journees)} cochée${journees > 1 ? 's' : ''}, ${dansLaPhrase(total)} d’inscriptions.`
           : 'Aucune date cochée.'}
       </p>
       {erreur && <p className="mot-erreur" role="alert">{erreur}</p>}
       <button className="bouton" disabled={!gardees.length || occupe} onClick={() => void garder()}>
-        {occupe ? 'enregistrement…' : gardees.length > 1 ? `Garder ${gardees.length} dates` : 'Garder cette date'}
+        {occupe ? 'Enregistrement…' : gardees.length > 1 ? `Garder ${gardees.length} dates` : 'Garder cette date'}
       </button>
       <button className="bouton secondaire" onClick={onAnnuler}>Ne rien garder</button>
     </section>

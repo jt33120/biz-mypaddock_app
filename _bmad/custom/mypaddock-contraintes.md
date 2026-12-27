@@ -1,7 +1,7 @@
 # Contraintes permanentes — projet MyPaddock (application de roulage moto)
 
 Ces contraintes sont **acquises**. Elles ont été tranchées en amont — brief du 17 août 2026 durci
-par cinq méthodes d'élicitation avancée, direction de design verrouillée le 18 août. Un skill aval
+par cinq méthodes d'élicitation avancée, direction de design choisie le 26 décembre (§ 6). Un skill aval
 les **applique**, il ne les redébat pas. S'il pense devoir en contredire une, il le dit
 explicitement à Julian plutôt que de la contourner en silence.
 
@@ -159,30 +159,23 @@ explicitement à Julian plutôt que de la contourner en silence.
 Ce ne sont pas des métriques produit, ce sont les capteurs du projet lui-même. Sans elles, l'échec
 ne se constate qu'en octobre 2027, quand il est trop tard pour corriger la saison.
 
-## 6. Design — direction verrouillée
+## 6. Design — « Livrée », depuis le 26 décembre 2026
 
-La direction retenue est **Attract Mode** : arcade assumée, référencée sur Hang-On (Sega, 1985) et
-Out Run (Sega, 1986), appliquée aux six écrans. Acquis qui ne se rouvrent pas :
+Julian a choisi **Livrée** parmi trois directions dessinées, avec un mode nuit. Elle remplace Attract
+Mode (août) et Garage Studio (septembre). Le contrat est
+`_bmad-output/planning-artifacts/ux-designs/ux-MyPaddock-2026-12-25/DESIGN.md`, les valeurs sont dans
+`design/tokens.json`. Ce qui tient :
 
-- Le violet `#B026FF` **ne s'allume que sur un record** — meilleur tour, meilleur coût au tour,
-  geste débloqué. Vert = record personnel, jaune = plus lent.
-- Le violet est **le pont du dégradé** : un orange vif posé sur un bleu profond donne un gris
-  brunâtre, il faut un magenta ou un violet saturé entre les deux. Structurel, pas décoratif.
-- **Le fond n'est jamais noir plat** : dégradé vertical multi-arrêts + tramage + scanlines.
-- **Biseaux pixel, pas d'ombres douces.** Aucun coin arrondi, aucun flou.
-- Le budget de saison est un **compteur de crédits** ; le coût au tour est un score qui descend.
+- **Jour, nuit, ou auto.** Tout écran se dessine et se vérifie dans les deux.
+- **Le rouge est la marque**, donc il ne dit plus « danger ». Ce qui détruit porte un contour brique
+  et un mot.
+- **Aucune couleur ne porte un sens seule** : l'état s'écrit, un écart porte son signe.
+- Angles droits, aucune ombre, aucun dégradé. Un rang de boutons est une grille.
+- Un libellé commence par une majuscule, jamais tout en capitales.
+- Le compte à rebours énonce (« 30 jours avant »), il ne presse pas (« plus que »).
 - Aucun drapeau à damier comme signe de marque.
-- `#B026FF` échoue le contraste AA en petit texte (4,1:1) : réservé aux tracés, remplissages et
-  gros chiffres ; le petit texte violet utilise une version éclaircie.
-
-Quatre correctifs restent à appliquer : palette décalée vers un bleu ciel « Miami », plus épuré,
-deux polices (Press Start 2P pour le HUD et les chiffres, plus une script racing pour les titres et
-les moments d'émotion), et moins d'effets — le pixel doit rester un accent, pas une texture
-générale. Détail dans `DIRECTION.md`.
-
-**Piège de licence à ne pas oublier :** Racing Catalogue (Octotype / Thomas Boucherie) est gratuite
-pour usage **personnel uniquement**. Toute diffusion publique de l'application exige une licence
-commerciale. Prévoir une alternative sous licence libre si le produit sort du bac à sable.
+- Les polices sont libres (SIL OFL) et servies par l'application. **Racing Catalogue ne sert plus** :
+  sa licence interdisait toute diffusion publique.
 
 ## 6bis. Le garage est le centre — direction du 18 août 2026
 
@@ -317,5 +310,6 @@ Ne pas recharger ces documents sauf besoin réel — ils sont volumineux :
 - `_bmad-output/planning-artifacts/briefs/brief-MyPaddock-2026-08-17/addendum.md` — registre des 17
   hypothèses, décisions écartées, contraintes techniques, conformité, paysage concurrentiel,
   chaînes de second ordre.
-- `_bmad-output/design/DIRECTION.md` — la direction de design en détail.
+- `_bmad-output/planning-artifacts/ux-designs/ux-MyPaddock-2026-12-25/DESIGN.md` — la direction de
+  design en vigueur. `_bmad-output/design/DIRECTION.md` garde l'ancienne.
 - `_bmad-output/PARCOURS-BMAD.md` — où on en est dans la chaîne BMAD et ce qui reste.

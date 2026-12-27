@@ -56,7 +56,7 @@ const creer = async (circuit, date, avecChrono = true) => {
   await page.click('text=Continuer')
   if (avecChrono) await enregistrerSession()
   else await page.waitForSelector('.journee-page', { timeout: 20_000 })
-  await onglet('ACCUEIL')
+  await onglet('Accueil')
 }
 await creer('Pau-Arnos', jour(-3))
 const passe = await ecran()
@@ -69,6 +69,7 @@ const futur = await ecran()
 console.log('③ à venir :', futur.slice(0, 170))
 console.log('   la source à venir gagne :', futur.includes('Prochain roulage') && futur.includes('Lédenon') ? 'oui' : 'NON')
 console.log('   dit « dans 12 jours » :', futur.includes('dans 12 jours') ? 'oui' : 'NON')
+console.log('   et la plaque le montre :', (await page.textContent('.plaque')).trim() === '12' ? 'oui' : 'NON')
 console.log('   « jamais roulé ici » sur un circuit neuf :', futur.includes('Jamais roulé ici') ? 'oui' : 'NON')
 
 // FR-13 : aucun impératif, aucune exclamation, aucun mot de rareté.
@@ -106,8 +107,8 @@ console.log('   aucune relance, aucune pastille :',
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
   'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const moisCourant = `${MOIS[new Date().getMonth()]} ${new Date().getFullYear()}`
-await onglet('GARAGE')
-await page.click('.atelier-tete:has-text("Budget ·")')
+await onglet('Garage')
+await page.click('.atelier-tete:has-text("Budget, année")')
 const budget = (await page.textContent('.atelier.budget')).replace(/\s+/g, ' ')
 console.log('   la ligne écrite porte son poste :',
   /Engagement[^€]*230 €/.test(budget) ? 'oui' : 'NON')
@@ -116,7 +117,7 @@ console.log('   la ligne écrite porte son poste :',
 // la dépense notée depuis L'ACCUEIL porte bien son jour, donc son mois, jusqu'à
 // l'endroit où le mois se rend. Une dépense sans jour existait, et elle
 // s'affichait sous « Sans mois ».
-await onglet('ANALYSE')
+await onglet('Analyse')
 await page.waitForSelector('.analyse-ecran', { timeout: 20_000 })
 // La rangée des domaines se tait tant qu'un seul a de la matière : on ne clique
 // dessus que si elle est là.
@@ -124,7 +125,7 @@ const fin = page.locator('.analyse-choix .puces[aria-label="Domaine"] .puce:has-
 if (await fin.count()) await fin.first().click()
 await page.click('.analyse-choix .puces[aria-label="Selon quoi"] .puce:has-text("Mois")')
 await page.waitForFunction(() => {
-  const n = document.querySelector('.analyse-ecran .sous-titre')
+  const n = document.querySelector('.analyse-ecran .lecture')
   return !!n && n.textContent.includes('mois après mois')
 }, null, { timeout: 20_000 })
 const parMois = (await page.textContent('.analyse-ecran')).replace(/\s+/g, ' ')
